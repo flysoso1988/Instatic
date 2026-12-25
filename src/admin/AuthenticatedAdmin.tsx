@@ -62,6 +62,7 @@ import { SpotlightRoot } from './spotlight'
 import { prewarmedLazy } from './lib/prewarmedLazy'
 import { useAdminUi } from './state/adminUi'
 import { useBranchWorkspaceKey } from './state/branchStore'
+import { useLocalePreferenceSync } from '@admin/i18n'
 import styles from './AdminEntry.module.css'
 
 // The 10 workspace pages — pre-warmed AND synchronously-renderable once
@@ -225,6 +226,7 @@ export default function AuthenticatedAdmin({ section, currentUser }: Authenticat
   // or update rewrote the branch in place — so every hook inside them reloads
   // against the current content (the site store, entry lists, grids).
   const branchKey = useBranchWorkspaceKey()
+  useLocalePreferenceSync()
 
   // Schedule background preloads for non-active workspace pages AFTER
   // the active page has rendered + painted. `useEffect` fires after

@@ -715,6 +715,19 @@ See [docs/features/plugin-system.md](features/plugin-system.md) for the plugin S
 
 ---
 
+## Admin i18n
+
+The admin UI ships English (`en`) and Simplified Chinese (`zh-CN`) through a small in-house runtime at `src/admin/i18n/` (no third-party i18n dependency). English is the key source of truth; other locales are `DeepPartial<Messages>` and fall back to English per missing key while translations are being migrated.
+
+- **Runtime:** `t(key, params?)` for non-React code and `useT()` for components. Both read the active locale from an external store (`useSyncExternalStore`), so switching locale re-renders subscribers in place without a reload. `useT()` binds the reactive locale into its returned translator so React Compiler recomputes `t('key')` expressions on switch; imperative callbacks (toasts, error handlers) must call module-level `t()` so they read the active locale at call time. `useLocale()` exposes the active code; `useFormat()` returns locale-bound date/number/list/relative-time/collator helpers (`format.ts`).
+- **Catalogs:** `locales/en.ts` is the key source; `locales/zh-CN.ts` is loaded from its own chunk via `catalog.ts` (`loadCatalog`). Leaves are strings with `{param}` placeholders or `plural({ one, other })` nodes resolved with `Intl.PluralRules`.
+- **Locale resolution:** server preference `locale` (after login) → localStorage cache (`instatic.admin.locale`) → `navigator.languages` match → `en`. `ensureBootLocale()` runs inside `useAdminBoot` before the shell becomes ready, so pre-login screens don't flash English; `useLocalePreferenceSync()` in `AuthenticatedAdmin` pulls the persisted preference asynchronously after login.
+- **Persistence:** the per-user `locale` key lives in `src/core/persistence/userPreferences.ts` (`ADMIN_LOCALES`, `LocalePreferenceSchema`) and reuses `/admin/api/cms/me/preferences/locale` — no migration needed. The account page's `LanguageRow` updates the locale immediately, saves the preference, and rolls back with a toast on failure. Changing locale also updates `document.documentElement.lang`.
+- **Adding a locale:** add the code to `ADMIN_LOCALES` in `userPreferences.ts`, add a catalog file in `src/admin/i18n/locales/`, register it in `catalog.ts` and `LOCALE_LABELS`/`locale.ts`.
+- **Scope:** admin UI strings and accessibility text only. Plugin-provided labels and server error strings are not translated by this layer yet.
+
+---
+
 ## Styling
 
 - **CSS Modules only.** `Component.module.css` next to `Component.tsx`. Gated by `noTailwindUtilities.test.ts`.

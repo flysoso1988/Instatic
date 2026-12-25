@@ -9,6 +9,7 @@ import {
   type CmsSetupStatus,
 } from '@core/persistence/auth'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { ensureBootLocale } from '@admin/i18n'
 
 /**
  * Pre-flighted boot probes (see server/static.ts `BOOT_API_KICKOFF`).
@@ -77,6 +78,10 @@ export function useAdminBoot(): AdminBootResult {
 
   useEffect(() => {
     let cancelled = false
+    // Kick off the locale-catalog load in parallel with the auth probes; the
+    // first ready transition awaits it so pre-login screens never flash English
+    // when the cached/browser locale is non-English.
+    const localeReady = ensureBootLocale()
 
     // Preferred path: consume the promises the SSR shell fired at HTML
     // parse time. They started at ~5 ms and are almost certainly already
@@ -105,6 +110,11 @@ export function useAdminBoot(): AdminBootResult {
         setPasswordResetAvailable(setupStatus.passwordResetAvailable)
 
         if (setupStatus.needsSetup) {
+          await localeReady
+          if (cancelled) {
+            void currentUserPromise
+            return
+          }
           // flushSync — see comment on the editor-phase branch below.
           flushSync(() => {
             setPhase('setup')
@@ -134,6 +144,8 @@ export function useAdminBoot(): AdminBootResult {
         // (nav clicks, form submits, etc.) still flow through the
         // concurrent scheduler — this only forces THE initial boot
         // commit through.
+        await localeReady
+        if (cancelled) return
         if (currentUserResult.ok) {
           flushSync(() => {
             setCurrentUser(currentUserResult.user)
@@ -148,6 +160,7 @@ export function useAdminBoot(): AdminBootResult {
           })
         }
       } catch (err) {
+        await localeReady
         if (cancelled) return
         flushSync(() => {
           setInitialError(getErrorMessage(err, 'CMS is unavailable'))
