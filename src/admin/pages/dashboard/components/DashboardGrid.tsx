@@ -39,6 +39,8 @@ import type { DashboardWidgetDefinition } from '@core/dashboard'
 import { Button } from '@ui/components/Button'
 import { WidgetSkeleton } from '@ui/components/Widget'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
+import { widgetName } from '../widgetLabels'
 import {
   EDITING_GRID_GAP,
   GRID_DROP_ID,
@@ -116,6 +118,7 @@ export function DashboardGrid({
   gridRef,
   dropTarget,
 }: DashboardGridProps) {
+  const t = useT()
   /**
    * The "Add block" tile sits in the next row below the lowest widget.
    * We compute it from the max (row + rows) of the items so dropping a
@@ -232,7 +235,7 @@ export function DashboardGrid({
             <span className={styles.addIcon}>
               <PlusIcon size={14} />
             </span>
-            <span className={styles.addLabel}>Add block</span>
+            <span className={styles.addLabel}>{t('dashboard.addBlock')}</span>
           </span>
         </Button>
       )}
@@ -345,7 +348,9 @@ interface DraggableCellProps {
 }
 
 function DraggableCell({ item, definition, onResize, onResizeRows }: DraggableCellProps) {
+  const t = useT()
   const draggable = useDraggable({ id: item.id })
+  const name = widgetName(definition, t)
 
   const containerRef = useRef<HTMLDivElement | null>(null)
   const resizeStateRef = useRef<{
@@ -448,35 +453,35 @@ function DraggableCell({ item, definition, onResize, onResizeRows }: DraggableCe
           resolves to two-axis resize. */}
       <ResizeHandle
         kind="left"
-        label={`Resize ${definition.name} from left`}
+        label={t('dashboard.resizeFrom', { name, edge: t('dashboard.edges.left') })}
         onStart={startResize}
         onMove={moveResize}
         onEnd={endResize}
       />
       <ResizeHandle
         kind="right"
-        label={`Resize ${definition.name} from right`}
+        label={t('dashboard.resizeFrom', { name, edge: t('dashboard.edges.right') })}
         onStart={startResize}
         onMove={moveResize}
         onEnd={endResize}
       />
       <ResizeHandle
         kind="top"
-        label={`Resize ${definition.name} from top`}
+        label={t('dashboard.resizeFrom', { name, edge: t('dashboard.edges.top') })}
         onStart={startResize}
         onMove={moveResize}
         onEnd={endResize}
       />
       <ResizeHandle
         kind="bottom"
-        label={`Resize ${definition.name} from bottom`}
+        label={t('dashboard.resizeFrom', { name, edge: t('dashboard.edges.bottom') })}
         onStart={startResize}
         onMove={moveResize}
         onEnd={endResize}
       />
       <ResizeHandle
         kind="corner"
-        label={`Resize ${definition.name} from corner`}
+        label={t('dashboard.resizeFrom', { name, edge: t('dashboard.edges.corner') })}
         onStart={startResize}
         onMove={moveResize}
         onEnd={endResize}

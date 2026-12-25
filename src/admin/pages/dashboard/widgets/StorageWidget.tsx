@@ -26,6 +26,7 @@ import type { DashboardWidgetRendererProps } from '@core/dashboard'
 import { Widget } from '@ui/components/Widget'
 import { useStorageStats } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useT } from '@admin/i18n'
 
 /**
  * Human-readable byte formatter — drops decimals for B/KB/MB and keeps
@@ -45,11 +46,12 @@ function dialectLabel(dialect: 'sqlite' | 'postgres'): string {
 }
 
 export function StorageWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
   const { data: stats, loading, error, refresh } = useStorageStats()
   return (
     <Widget
       widgetId="storage"
-      title="Storage"
+      title={t('dashboard.widgets.heading.storage')}
       icon={DatabaseSolidIcon}
       tint="sky"
       span={span}
@@ -62,7 +64,7 @@ export function StorageWidget({ span, editing }: DashboardWidgetRendererProps) {
         <>
           <StatValue
             value={formatSize(stats.totalBytes)}
-            sub={<span>used · {dialectLabel(stats.dialect)} · self-hosted</span>}
+            sub={<span>{t('dashboard.widgets.storage.used', { dialect: dialectLabel(stats.dialect) })}</span>}
           />
           {/* The breakdown bar is given `total = totalBytes` so the
               segments stretch to fill the entire width — with no quota
@@ -75,27 +77,27 @@ export function StorageWidget({ span, editing }: DashboardWidgetRendererProps) {
           <StackedBar
             segments={[
               {
-                label: 'Images',
+                label: t('dashboard.widgets.storage.images'),
                 value: stats.imageBytes,
                 color: 'var(--accent-4)',
               },
               {
-                label: 'Videos',
+                label: t('dashboard.widgets.storage.videos'),
                 value: stats.videoBytes,
                 color: 'var(--accent-2)',
               },
               {
-                label: 'Documents',
+                label: t('dashboard.widgets.storage.documents'),
                 value: stats.documentBytes,
                 color: 'var(--accent-5)',
               },
               {
-                label: 'Plugins',
+                label: t('dashboard.widgets.storage.plugins'),
                 value: stats.pluginBytes,
                 color: 'var(--accent-1)',
               },
               {
-                label: 'Database',
+                label: t('dashboard.widgets.storage.database'),
                 value: stats.databaseBytes,
                 color: 'var(--accent-3)',
               },

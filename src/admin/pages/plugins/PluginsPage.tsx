@@ -9,6 +9,7 @@ import { PluginSchedulesDialog } from './components/PluginSchedulesDialog/Plugin
 import { isSandboxRelatedError, usePluginsWorkspace } from './hooks/usePluginsWorkspace'
 import { notifyCmsPluginsChanged } from './utils/pluginEvents'
 import { useAuthenticatedAdminUser } from '@admin/sessionContext'
+import { useT } from '@admin/i18n'
 import {
   canConfigurePlugins,
   canInstallPlugins,
@@ -25,6 +26,7 @@ import { PackageSolidIcon } from 'pixel-art-icons/icons/package-solid'
 const SKELETON_CARD_COUNT = 3
 
 export function PluginsPage() {
+  const t = useT()
   const currentUser = useAuthenticatedAdminUser()
   const canConfigure = canConfigurePlugins(currentUser)
   const canInstall = canInstallPlugins(currentUser)
@@ -48,7 +50,7 @@ export function PluginsPage() {
   return (
     <AdminPageLayout
       workspace="plugins"
-      title="Plugins"
+      title={t('plugins.title')}
       titleId="plugins-title"
       actions={canInstall ? (
         <>
@@ -59,12 +61,12 @@ export function PluginsPage() {
             onClick={() => fileInputRef.current?.click()}
           >
             <UploadIcon size={15} aria-hidden="true" />
-            <span>{uploading ? 'Uploading' : 'Upload Plugin'}</span>
+            <span>{uploading ? t('plugins.uploading') : t('plugins.uploadPlugin')}</span>
           </Button>
           <input
             ref={fileInputRef}
             className={styles.fileInput}
-            aria-label="Plugin file"
+            aria-label={t('plugins.pluginFile')}
             type="file"
             accept="application/json,.json,.plugin.json,.pbplugin,.zip,application/zip"
             onChange={(event) => void vm.handleUpload(event)}
@@ -78,15 +80,15 @@ export function PluginsPage() {
             <p className={styles.error}>{error}</p>
             {isSandboxRelatedError(error) && (
               <p className={styles.errorHint}>
-                This looks like a plugin sandbox issue. See the{' '}
+                {t('plugins.sandboxHint.before')}{' '}
                 <a
                   href="https://github.com/corebunch/instatic/blob/main/docs/features/plugin-system.md"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  sandbox documentation
+                  {t('plugins.sandboxHint.link')}
                 </a>
-                {' '}for what's allowed inside plugin code.
+                {' '}{t('plugins.sandboxHint.after')}
               </p>
             )}
           </div>
@@ -96,9 +98,7 @@ export function PluginsPage() {
           <div role="alert" className={styles.removeFailure}>
             <p className={styles.error}>{removeFailure.message}</p>
             <p className={styles.errorHint}>
-              Removing anyway skips the plugin&rsquo;s cleanup code — external
-              resources it created (webhooks, third-party registrations) may
-              remain.
+              {t('plugins.removeFailureHint')}
             </p>
             <div className={styles.removeFailureActions}>
               <Button
@@ -109,14 +109,14 @@ export function PluginsPage() {
                   vm.setPendingRemove({ plugin: removeFailure.plugin, force: true })
                 }
               >
-                Remove anyway
+                {t('plugins.removeAnyway')}
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => vm.setRemoveFailure(null)}
               >
-                Dismiss
+                {t('plugins.dismiss')}
               </Button>
             </div>
           </div>
@@ -133,7 +133,7 @@ export function PluginsPage() {
 
         <div
           className={styles.pluginsList}
-          aria-label="Installed plugins"
+          aria-label={t('plugins.installedPluginsLabel')}
           aria-busy={loading || undefined}
         >
           {loading ? (
@@ -148,8 +148,8 @@ export function PluginsPage() {
             <EmptyState
               variant="centered"
               icon={<PackageSolidIcon size={28} />}
-              title="No plugins installed yet"
-              description="Upload a plugin package to add features to the CMS."
+              title={t('plugins.emptyTitle')}
+              description={t('plugins.emptyDescription')}
             />
           ) : (
             payload.plugins.map((plugin) => (

@@ -21,6 +21,7 @@ import {
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
 import styles from './widgets.module.css'
 import { userDisplayLabel } from '@core/users/displayName'
+import { useFormat, useT, type TFunction, type TranslationKey } from '@admin/i18n'
 
 /**
  * Diameter of the actor avatar in the feed row. Picked to fit the
@@ -41,95 +42,100 @@ const AVATAR_SIZE = 22
  * newly-added audit event still renders something useful before the
  * widget is updated.
  */
-function actionVerb(action: string): string {
+function actionVerbKey(action: string): TranslationKey | null {
   switch (action) {
     case 'data.row.create':
-      return 'created'
+      return 'dashboard.widgets.activity.verbs.created'
     case 'data.row.update':
-      return 'edited'
+      return 'dashboard.widgets.activity.verbs.edited'
     case 'data.row.delete':
-      return 'deleted'
+      return 'dashboard.widgets.activity.verbs.deleted'
     case 'data.row.publish':
-      return 'published'
+      return 'dashboard.widgets.activity.verbs.published'
     case 'data.row.schedule':
-      return 'scheduled'
+      return 'dashboard.widgets.activity.verbs.scheduled'
     case 'data.row.schedule.cancel':
-      return 'unscheduled'
+      return 'dashboard.widgets.activity.verbs.unscheduled'
     case 'data.row.status':
-      return 'changed status of'
+      return 'dashboard.widgets.activity.verbs.changedStatusOf'
     case 'data.row.publishedAt':
-      return 'changed publish date of'
+      return 'dashboard.widgets.activity.verbs.changedPublishDateOf'
     case 'data.row.move':
-      return 'moved'
+      return 'dashboard.widgets.activity.verbs.moved'
     case 'data.author.assign':
-      return 'reassigned author of'
+      return 'dashboard.widgets.activity.verbs.reassignedAuthorOf'
     case 'data.table.create':
-      return 'created collection'
+      return 'dashboard.widgets.activity.verbs.createdCollection'
     case 'data.table.update':
-      return 'edited collection'
+      return 'dashboard.widgets.activity.verbs.editedCollection'
     case 'data.table.delete':
-      return 'deleted collection'
+      return 'dashboard.widgets.activity.verbs.deletedCollection'
     case 'publish':
-      return 'published the site'
+      return 'dashboard.widgets.activity.verbs.publishedSite'
     case 'plugin.install':
-      return 'installed plugin'
+      return 'dashboard.widgets.activity.verbs.installedPlugin'
     case 'plugin.update':
-      return 'updated plugin'
+      return 'dashboard.widgets.activity.verbs.updatedPlugin'
     case 'plugin.enable':
-      return 'enabled plugin'
+      return 'dashboard.widgets.activity.verbs.enabledPlugin'
     case 'plugin.disable':
-      return 'disabled plugin'
+      return 'dashboard.widgets.activity.verbs.disabledPlugin'
     case 'plugin.delete':
-      return 'removed plugin'
+      return 'dashboard.widgets.activity.verbs.removedPlugin'
     case 'plugin.pack.install':
-      return 'installed plugin pack'
+      return 'dashboard.widgets.activity.verbs.installedPluginPack'
     case 'plugin.settings.update':
-      return 'updated settings for'
+      return 'dashboard.widgets.activity.verbs.updatedSettingsFor'
     case 'mail.connector.create':
-      return 'added an email connector'
+      return 'dashboard.widgets.activity.verbs.addedMailConnector'
     case 'mail.connector.delete':
-      return 'removed an email connector'
+      return 'dashboard.widgets.activity.verbs.removedMailConnector'
     case 'mail.connector.secret':
-      return 'replaced an email connector secret'
+      return 'dashboard.widgets.activity.verbs.replacedMailConnectorSecret'
     case 'mail.defaults.update':
-      return 'updated the email defaults'
+      return 'dashboard.widgets.activity.verbs.updatedMailDefaults'
     case 'mail.template.update':
-      return 'edited email template'
+      return 'dashboard.widgets.activity.verbs.editedMailTemplate'
     case 'mail.template.reset':
-      return 'reset email template'
+      return 'dashboard.widgets.activity.verbs.resetMailTemplate'
     case 'member.app.create':
-      return 'added a member sign-in app'
+      return 'dashboard.widgets.activity.verbs.addedMemberApp'
     case 'member.app.delete':
-      return 'removed a member sign-in app'
+      return 'dashboard.widgets.activity.verbs.removedMemberApp'
     case 'user.invite':
-      return 'invited user'
+      return 'dashboard.widgets.activity.verbs.invitedUser'
     case 'user.invite.accept':
-      return 'accepted an admin invitation'
+      return 'dashboard.widgets.activity.verbs.acceptedInvitation'
     case 'user.create':
-      return 'added user'
+      return 'dashboard.widgets.activity.verbs.addedUser'
     case 'user.update':
-      return 'updated user'
+      return 'dashboard.widgets.activity.verbs.updatedUser'
     case 'user.delete':
-      return 'removed user'
+      return 'dashboard.widgets.activity.verbs.removedUser'
     case 'user.suspend':
-      return 'suspended user'
+      return 'dashboard.widgets.activity.verbs.suspendedUser'
     case 'password.change':
-      return 'changed password for'
+      return 'dashboard.widgets.activity.verbs.changedPasswordFor'
     case 'role.create':
-      return 'created role'
+      return 'dashboard.widgets.activity.verbs.createdRole'
     case 'role.update':
-      return 'updated role'
+      return 'dashboard.widgets.activity.verbs.updatedRole'
     case 'role.delete':
-      return 'removed role'
+      return 'dashboard.widgets.activity.verbs.removedRole'
     case 'role.assign':
-      return 'assigned role'
+      return 'dashboard.widgets.activity.verbs.assignedRole'
     default:
-      return action.replace(/[._]/g, ' ')
+      return null
   }
 }
 
-function renderBody(entry: DashboardActivityEntry): ReactNode {
-  const verb = actionVerb(entry.action)
+function actionVerb(action: string, t: TFunction): string {
+  const key = actionVerbKey(action)
+  return key ? t(key) : action.replace(/[._]/g, ' ')
+}
+
+function renderBody(entry: DashboardActivityEntry, t: TFunction): ReactNode {
+  const verb = actionVerb(entry.action, t)
   if (entry.targetCode) {
     return (
       <>
@@ -161,27 +167,29 @@ function renderBody(entry: DashboardActivityEntry): ReactNode {
  * a future timestamp would mean clock skew; in that case we just
  * render "now" rather than a misleading "in 3h".
  */
-function formatRelative(iso: string): string {
+function formatRelative(iso: string, t: TFunction, format: ReturnType<typeof useFormat>): string {
   const ts = Date.parse(iso)
   if (Number.isNaN(ts)) return ''
   const deltaMs = Date.now() - ts
-  if (deltaMs < 0) return 'now'
+  if (deltaMs < 0) return t('dashboard.widgets.activity.now')
 
   const min = deltaMs / 60_000
-  if (min < 1) return 'now'
-  if (min < 60) return `${Math.round(min)}m`
+  if (min < 1) return t('dashboard.widgets.activity.now')
+  if (min < 60) return t('dashboard.widgets.activity.minutesAgo', { count: Math.round(min) })
 
   const hr = min / 60
-  if (hr < 24) return `${Math.round(hr)}h`
+  if (hr < 24) return t('dashboard.widgets.activity.hoursAgo', { count: Math.round(hr) })
 
   const day = hr / 24
-  if (day < 2) return 'yest.'
-  if (day < 30) return `${Math.round(day)}d`
+  if (day < 2) return t('dashboard.widgets.activity.yesterday')
+  if (day < 30) return t('dashboard.widgets.activity.daysAgo', { count: Math.round(day) })
 
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return format.date(ts, { month: 'short', day: 'numeric' })
 }
 
 export function ActivityWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data: stats, loading: isLoading, error, refresh } = useRecentActivityStats()
   const rows = stats?.rows ?? []
   const isEmpty = stats !== null && rows.length === 0
@@ -189,7 +197,7 @@ export function ActivityWidget({ span, editing }: DashboardWidgetRendererProps) 
   return (
     <Widget
       widgetId="activity"
-      title="Activity"
+      title={t('dashboard.widgets.heading.activity')}
       icon={DashboardSolidIcon}
       tint="peach"
       span={span}
@@ -201,7 +209,7 @@ export function ActivityWidget({ span, editing }: DashboardWidgetRendererProps) 
       <div className={styles.feed}>
         {isEmpty && (
           <p className={styles.widgetHint}>
-            Nothing has happened yet. Edits, publishes and plugin changes will appear here.
+            {t('dashboard.widgets.activity.empty')}
           </p>
         )}
         {rows.map((r) => (
@@ -210,15 +218,15 @@ export function ActivityWidget({ span, editing }: DashboardWidgetRendererProps) 
               <UserAvatar
                 user={r.actor}
                 size={AVATAR_SIZE}
-                alt={`Avatar for ${userDisplayLabel(r.actor)}`}
+                alt={t('dashboard.widgets.activity.avatarAlt', { name: userDisplayLabel(r.actor) })}
               />
             ) : (
-              <span className={styles.feedSystemAvatar} title="System" aria-hidden="true">
+              <span className={styles.feedSystemAvatar} title={t('dashboard.widgets.activity.system')} aria-hidden="true">
                 <SettingsCogSolidIcon size={12} />
               </span>
             )}
-            <span className={styles.feedBody}>{renderBody(r)}</span>
-            <span className={styles.feedTime}>{formatRelative(r.createdAt)}</span>
+            <span className={styles.feedBody}>{renderBody(r, t)}</span>
+            <span className={styles.feedTime}>{formatRelative(r.createdAt, t, format)}</span>
           </div>
         ))}
       </div>

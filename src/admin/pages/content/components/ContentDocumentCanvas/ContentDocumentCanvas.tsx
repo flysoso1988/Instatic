@@ -1,4 +1,5 @@
 import { forwardRef, lazy, Suspense, useLayoutEffect, useRef, type KeyboardEvent, type Ref } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Textarea } from '@ui/components/Input'
 import { SkeletonBlock } from '@ui/components/Skeleton'
@@ -80,12 +81,13 @@ export const ContentDocumentCanvas = forwardRef<TiptapBodyEditorHandle, ContentD
       onInsertDataToken,
       onCreateEntry,
     } = props
+    const t = useT()
 
     const titleFieldRef = useRef<HTMLTextAreaElement | null>(null)
     const bodyEnabled = selectedCollection ? dataTableHasField(selectedCollection, POST_TYPE_FIELD_BODY) : false
     const editorEnabled = Boolean(selectedEntry && canEditEntry)
     const showInsertNotch = bodyEnabled && (editorEnabled || (!selectedEntry && canCreateEntry))
-    const singularLabel = selectedCollection?.singularLabel.toLowerCase() ?? 'entry'
+    const singularLabel = selectedCollection?.singularLabel.toLowerCase() ?? t('content.common.entry')
 
     useLayoutEffect(() => {
       resizeTitleField(titleFieldRef.current)
@@ -114,7 +116,7 @@ export const ContentDocumentCanvas = forwardRef<TiptapBodyEditorHandle, ContentD
     return (
       <div
         role="region"
-        aria-label="Content canvas"
+        aria-label={t('content.canvas.aria')}
         data-testid="content-canvas-root"
         className={cn(canvasStyles.canvas, styles.contentCanvas)}
       >
@@ -157,8 +159,8 @@ export const ContentDocumentCanvas = forwardRef<TiptapBodyEditorHandle, ContentD
                   value={title}
                   rows={1}
                   resize="none"
-                  placeholder="Untitled"
-                  aria-label="Title"
+                  placeholder={t('content.canvas.untitled')}
+                  aria-label={t('content.fields.title')}
                   onChange={(event) => {
                     resizeTitleField(event.currentTarget)
                     onTitleChange(event.target.value)
@@ -188,12 +190,16 @@ export const ContentDocumentCanvas = forwardRef<TiptapBodyEditorHandle, ContentD
             <EmptyState
               variant="centered"
               icon={<ArticleSolidIcon size={28} />}
-              title={`Create the first ${singularLabel}`}
-              description="Select a collection and create an entry to start writing."
+              title={t('content.canvas.createFirst', { label: singularLabel })}
+              description={t('content.canvas.emptyDescription')}
               action={
                 <Button variant="primary" size="md" onClick={onCreateEntry} disabled={!selectedCollection || !canCreateEntry}>
                   <FilePlusSolidIcon size={15} aria-hidden="true" />
-                  <span>New {selectedCollection?.singularLabel ?? 'Entry'}</span>
+                  <span>
+                    {t('content.canvas.newEntry', {
+                      label: selectedCollection?.singularLabel ?? t('content.common.entryCapitalized'),
+                    })}
+                  </span>
                 </Button>
               }
               className={styles.emptyState}
@@ -214,6 +220,7 @@ function resizeTitleField(node: HTMLTextAreaElement | null) {
 }
 
 function ContentCanvasLoading() {
+  const t = useT()
   // Universal three-bar skeleton — matches every other loading region
   // in the editor (dashboard widgets, plugin cards, dialogs, admin
   // page bodies). The bespoke title / line / block shapes this file
@@ -225,7 +232,7 @@ function ContentCanvasLoading() {
       className={styles.canvasLoading}
       data-testid="content-canvas-loading"
       aria-busy="true"
-      aria-label="Loading content"
+      aria-label={t('content.canvas.loading')}
     >
       <SkeletonBlock minHeight={240} />
     </div>

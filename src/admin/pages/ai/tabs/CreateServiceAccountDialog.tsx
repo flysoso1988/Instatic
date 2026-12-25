@@ -3,6 +3,7 @@ import { OWNER_ONLY_CAPABILITY_SET, type CoreCapability } from '@core/capabiliti
 import { useAuthenticatedAdminUser } from '@admin/sessionContext'
 import { hasCapability } from '@admin/access'
 import { CAPABILITY_GROUPS, CapabilityPicker } from '@admin/shared/CapabilityPicker'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { FormField } from '@ui/components/FormField'
@@ -17,6 +18,7 @@ export function CreateServiceAccountDialog({ onClose, onCreate }: {
   onClose: () => void
   onCreate: (grant: Grant) => Promise<void>
 }) {
+  const t = useT()
   const user = useAuthenticatedAdminUser()
   const groups = CAPABILITY_GROUPS.map(group => ({
     title: group.title,
@@ -28,11 +30,11 @@ export function CreateServiceAccountDialog({ onClose, onCreate }: {
   const [busy, setBusy] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
-  return <Dialog open size="xl" initialFocusRef={nameInput} title="Create CLI connection" onClose={() => { if (!busy) onClose() }}
+  return <Dialog open size="xl" initialFocusRef={nameInput} title={t('ai.cli.create')} onClose={() => { if (!busy) onClose() }}
     footer={<>
-      <Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
+      <Button variant="secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>
       <Button variant="primary" type="submit" form="service-account-form" disabled={busy || !label.trim() || !selected.size}>
-        {busy ? 'Creating…' : 'Create connection'}
+        {busy ? t('ai.cli.creating') : t('ai.cli.createConnection')}
       </Button>
     </>}>
     <form id="service-account-form" className={styles.stack} onSubmit={async event => {
@@ -43,14 +45,14 @@ export function CreateServiceAccountDialog({ onClose, onCreate }: {
       setBusy(false)
     }}>
       <div className={styles.fields}>
-        <FormField label="Connection name" htmlFor="service-account-name">
-          <Input ref={nameInput} id="service-account-name" value={label} maxLength={100} placeholder="e.g. Content editor" onChange={event => setLabel(event.currentTarget.value)} />
+        <FormField label={t('ai.cli.connectionName')} htmlFor="service-account-name">
+          <Input ref={nameInput} id="service-account-name" value={label} maxLength={100} placeholder={t('ai.cli.connectionNamePlaceholder')} onChange={event => setLabel(event.currentTarget.value)} />
         </FormField>
         <ServiceAccountLifetime value={ttl} onChange={setTtl} />
       </div>
       <div className={styles.group}>
-        <Text variant="muted" size="sm">Permissions apply across the site, including main.</Text>
-        <CapabilityPicker title="Permissions" groups={groups} disabledCapabilities={OWNER_ONLY_CAPABILITY_SET} selected={selected} onChange={setSelected} />
+        <Text variant="muted" size="sm">{t('ai.cli.permissionsHint')}</Text>
+        <CapabilityPicker title={t('ai.cli.permissionsTitle')} groups={groups} disabledCapabilities={OWNER_ONLY_CAPABILITY_SET} selected={selected} onChange={setSelected} />
       </div>
     </form>
   </Dialog>

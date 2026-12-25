@@ -31,11 +31,13 @@
 import { Button } from '@ui/components/Button'
 import { ExternalLinkSolidIcon } from 'pixel-art-icons/icons/external-link-solid'
 import { useAdminUi } from '@admin/state/adminUi'
+import { useT } from '@admin/i18n'
 
 export function OpenLivePageButton({ labeled = false }: { labeled?: boolean }) {
+  const t = useT()
   const activeLivePath = useAdminUi((s) => s.activeLivePath)
   const target = activeLivePath ?? '/'
-  const tooltip = activeLivePath ? 'Open live page' : 'Open live site'
+  const tooltip = activeLivePath ? t('toolbar.openLivePage') : t('toolbar.openLiveSite')
 
   return (
     <Button
@@ -49,7 +51,7 @@ export function OpenLivePageButton({ labeled = false }: { labeled?: boolean }) {
         window.open(target, '_blank', 'noopener,noreferrer')
       }}
     >
-      {labeled ? 'View live' : <ExternalLinkSolidIcon size={16} aria-hidden="true" />}
+      {labeled ? t('toolbar.viewLive') : <ExternalLinkSolidIcon size={16} aria-hidden="true" />}
     </Button>
   )
 }

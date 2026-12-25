@@ -1,55 +1,57 @@
+import type { TranslationKey } from '@admin/i18n'
+
 export type ProviderId = 'anthropic' | 'openai' | 'openrouter' | 'ollama' | 'openai-compatible'
 export type ProviderAuthMode = 'apiKey' | 'baseUrl'
 
 export interface ProviderSpec {
   id: ProviderId
-  label: string
-  shortLabel: string
-  description: string
+  labelKey: TranslationKey
+  shortLabelKey: TranslationKey
+  descriptionKey: TranslationKey
   authMode: ProviderAuthMode
-  endpointLabel: string
+  endpointLabelKey: TranslationKey
 }
 
 export const PROVIDER_SPECS: ProviderSpec[] = [
   {
     id: 'anthropic',
-    label: 'Anthropic',
-    shortLabel: 'Claude models',
-    description: 'Claude models with strong tool use and long-context reasoning.',
+    labelKey: 'ai.providers.specs.anthropic.label',
+    shortLabelKey: 'ai.providers.specs.anthropic.shortLabel',
+    descriptionKey: 'ai.providers.specs.anthropic.description',
     authMode: 'apiKey',
-    endpointLabel: 'api.anthropic.com',
+    endpointLabelKey: 'ai.providers.specs.anthropic.endpointLabel',
   },
   {
     id: 'openai',
-    label: 'OpenAI',
-    shortLabel: 'GPT models',
-    description: 'General-purpose language and multimodal models from OpenAI.',
+    labelKey: 'ai.providers.specs.openai.label',
+    shortLabelKey: 'ai.providers.specs.openai.shortLabel',
+    descriptionKey: 'ai.providers.specs.openai.description',
     authMode: 'apiKey',
-    endpointLabel: 'api.openai.com',
+    endpointLabelKey: 'ai.providers.specs.openai.endpointLabel',
   },
   {
     id: 'openrouter',
-    label: 'OpenRouter',
-    shortLabel: 'Multi-provider models',
-    description: 'Route requests to models from multiple providers through one API.',
+    labelKey: 'ai.providers.specs.openrouter.label',
+    shortLabelKey: 'ai.providers.specs.openrouter.shortLabel',
+    descriptionKey: 'ai.providers.specs.openrouter.description',
     authMode: 'apiKey',
-    endpointLabel: 'openrouter.ai',
+    endpointLabelKey: 'ai.providers.specs.openrouter.endpointLabel',
   },
   {
     id: 'ollama',
-    label: 'Ollama',
-    shortLabel: 'Local models',
-    description: 'Run local models on infrastructure you control.',
+    labelKey: 'ai.providers.specs.ollama.label',
+    shortLabelKey: 'ai.providers.specs.ollama.shortLabel',
+    descriptionKey: 'ai.providers.specs.ollama.description',
     authMode: 'baseUrl',
-    endpointLabel: 'Local endpoint',
+    endpointLabelKey: 'ai.providers.specs.ollama.endpointLabel',
   },
   {
     id: 'openai-compatible',
-    label: 'Custom endpoint',
-    shortLabel: 'OpenAI-compatible API',
-    description: 'Connect any OpenAI-compatible API endpoint.',
+    labelKey: 'ai.providers.specs.openaiCompatible.label',
+    shortLabelKey: 'ai.providers.specs.openaiCompatible.shortLabel',
+    descriptionKey: 'ai.providers.specs.openaiCompatible.description',
     authMode: 'baseUrl',
-    endpointLabel: 'Custom endpoint',
+    endpointLabelKey: 'ai.providers.specs.openaiCompatible.endpointLabel',
   },
 ]
 

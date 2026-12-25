@@ -27,6 +27,7 @@ import {
 } from '@ui/components/ContextMenu'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import { type AiModel, type CredentialView, listModels } from '@admin/ai/api'
 import styles from './ModelPicker.module.css'
 
@@ -96,12 +97,15 @@ export function ModelPicker({
   onChange,
   onOpen,
   variant = 'field',
-  placeholder = 'Default',
+  placeholder: placeholderProp,
   className,
-  ariaLabel = 'Pick a model',
+  ariaLabel: ariaLabelProp,
   disabled = false,
   searchThreshold = 8,
 }: ModelPickerProps) {
+  const t = useT()
+  const placeholder = placeholderProp ?? t('ai.modelPicker.defaultPlaceholder')
+  const ariaLabel = ariaLabelProp ?? t('ai.modelPicker.ariaLabel')
   const baseId = useId()
   const menuId = `${baseId}-menu`
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -150,7 +154,7 @@ export function ModelPicker({
   if (!credentialsLoaded || credentials.length === 0) {
     return (
       <output className={cn(className, styles.staticState)}>
-        {!credentialsLoaded ? 'Loading credentials…' : 'No credentials yet'}
+        {!credentialsLoaded ? t('ai.modelPicker.loadingCredentials') : t('ai.modelPicker.noCredentials')}
       </output>
     )
   }
@@ -283,7 +287,7 @@ export function ModelPicker({
         onClick={toggle}
         // Inline trigger takes its accessible name from the 'Model' tooltip;
         // the field trigger has no tooltip, so it carries the aria-label.
-        tooltip={variant === 'inline' ? 'Model' : undefined}
+        tooltip={variant === 'inline' ? t('ai.modelPicker.modelTooltip') : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={variant === 'field' ? ariaLabel : undefined}
@@ -320,7 +324,7 @@ export function ModelPicker({
                 setActiveKey(null)
               }}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Search models…"
+              placeholder={t('ai.modelPicker.searchModels')}
               controls={menuId}
               activeOptionId={activeOptionId}
             />
@@ -328,7 +332,7 @@ export function ModelPicker({
         >
           {showEmpty ? (
             <div className={styles.emptyOption} role="presentation">
-              No matches
+              {t('ai.modelPicker.noMatches')}
             </div>
           ) : (
             groups.flatMap((group, groupIndex) => {
@@ -351,7 +355,7 @@ export function ModelPicker({
               if (group.models.length === 0) {
                 items.push(
                   <ContextMenuItem key={`${credentialId}:loading`} disabled>
-                    <span>{group.loaded ? 'No models available' : 'Loading models…'}</span>
+                    <span>{group.loaded ? t('ai.modelPicker.noModels') : t('ai.modelPicker.loadingModels')}</span>
                   </ContextMenuItem>,
                 )
               } else {
@@ -377,12 +381,12 @@ export function ModelPicker({
                       <span className={styles.modelMeta}>
                         {priceLabel && (
                           // in/out price per million tokens
-                          <span className={styles.modelPrice} title="Input / output price per 1M tokens">
+                          <span className={styles.modelPrice} title={t('ai.modelPicker.priceTitle')}>
                             {priceLabel}
                           </span>
                         )}
                         {contextLabel && (
-                          <span className={styles.modelContext} title="Context window">
+                          <span className={styles.modelContext} title={t('ai.modelPicker.contextWindowTitle')}>
                             {contextLabel}
                           </span>
                         )}

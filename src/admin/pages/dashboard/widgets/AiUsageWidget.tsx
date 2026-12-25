@@ -22,6 +22,7 @@ import {
   type AiAuditResponse,
 } from '@admin/ai/api'
 import { ApiError } from '@core/http'
+import { useFormat, useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 function startOfMonthIso(): string {
@@ -29,11 +30,11 @@ function startOfMonthIso(): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
 }
 
-function formatCost(usd: number): string {
+function formatCost(usd: number, lessThanCent: string, number: (value: number, options?: Intl.NumberFormatOptions) => string): string {
   if (usd === 0) return '$0.00'
-  if (usd < 0.01) return '< $0.01'
-  if (usd < 1) return `$${usd.toFixed(2)}`
-  return `$${usd.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+  if (usd < 0.01) return lessThanCent
+  if (usd < 1) return `$${number(usd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `$${number(usd, { maximumFractionDigits: 2 })}`
 }
 
 function topScope(data: AiAuditResponse): string | null {
@@ -77,13 +78,16 @@ function useAiUsageThisMonth(): UsageState {
 }
 
 export function AiUsageWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data, forbidden } = useAiUsageThisMonth()
   const isLoading = data === null && !forbidden
+  const scope = data ? topScope(data) : null
 
   return (
     <Widget
       widgetId="ai-usage"
-      title="AI usage"
+      title={t('dashboard.widgets.heading.aiUsage')}
       icon={ZapSolidIcon}
       tint="lilac"
       span={span}
@@ -92,17 +96,17 @@ export function AiUsageWidget({ span, editing }: DashboardWidgetRendererProps) {
     >
       {forbidden && (
         <p className={styles.feedTime}>
-          You don't have permission to see site-wide AI usage.
+          {t('dashboard.widgets.aiUsage.noPermission')}
         </p>
       )}
       {data && (
         <>
           <StatValue
-            value={formatCost(data.totals.costUsd)}
+            value={formatCost(data.totals.costUsd, t('dashboard.widgets.aiUsage.lessThanCent'), format.number)}
             sub={
               <span>
-                {data.totals.chatCount} chats this month
-                {topScope(data) ? ` · top: ${topScope(data)}` : ''}
+                {t('dashboard.widgets.aiUsage.chats', { count: data.totals.chatCount })}
+                {scope ? t('dashboard.widgets.aiUsage.topScope', { scope }) : ''}
               </span>
             }
           />
@@ -110,7 +114,7 @@ export function AiUsageWidget({ span, editing }: DashboardWidgetRendererProps) {
             <Sparkline
               data={data.byDay.map((d) => d.costUsd)}
               tint="var(--accent-2)"
-              ariaLabel="AI cost per day this month"
+              ariaLabel={t('dashboard.widgets.aiUsage.perDayAria')}
             />
           )}
         </>

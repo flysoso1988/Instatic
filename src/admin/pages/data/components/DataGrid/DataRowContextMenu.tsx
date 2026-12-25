@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useT, type TFunction } from '@admin/i18n'
 import {
   ContextMenu,
   ContextMenuItem,
@@ -37,25 +38,29 @@ interface PrimaryAction {
   label: string
   icon: ReactNode
   run: () => void
+  opensRow?: boolean
 }
 
 function hasPublishWorkflow(table: DataTable): boolean {
   return table.kind === 'postType' || table.kind === 'page' || table.kind === 'component'
 }
 
-function primaryActionForRow({
-  row,
-  table,
-  onOpenRow,
-  onEditInContent,
-  onOpenInSiteEditor,
-}: Pick<
-  DataRowContextMenuProps,
-  'row' | 'table' | 'onOpenRow' | 'onEditInContent' | 'onOpenInSiteEditor'
->): PrimaryAction | null {
+function primaryActionForRow(
+  {
+    row,
+    table,
+    onOpenRow,
+    onEditInContent,
+    onOpenInSiteEditor,
+  }: Pick<
+    DataRowContextMenuProps,
+    'row' | 'table' | 'onOpenRow' | 'onEditInContent' | 'onOpenInSiteEditor'
+  >,
+  t: TFunction,
+): PrimaryAction | null {
   if (table.kind === 'postType' && onEditInContent != null) {
     return {
-      label: 'Edit in Content',
+      label: t('data.actions.editInContent'),
       icon: <ExternalLinkSolidIcon size={13} />,
       run: () => onEditInContent(row),
     }
@@ -63,7 +68,7 @@ function primaryActionForRow({
 
   if ((table.kind === 'page' || table.kind === 'component') && onOpenInSiteEditor != null) {
     return {
-      label: 'Open in Site editor',
+      label: t('data.actions.openInSiteEditor'),
       icon: <LayoutSolidIcon size={13} />,
       run: () => onOpenInSiteEditor(row),
     }
@@ -71,9 +76,10 @@ function primaryActionForRow({
 
   if (onOpenRow != null) {
     return {
-      label: 'Open row',
+      label: t('data.actions.openRow'),
       icon: <OpenSolidIcon size={13} />,
       run: () => onOpenRow(row.id),
+      opensRow: true,
     }
   }
 
@@ -122,14 +128,18 @@ export function DataRowContextMenu({
   onExportRows,
   onDeleteRow,
 }: DataRowContextMenuProps): ReactElement | null {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
-  const primaryAction = primaryActionForRow({
-    row,
-    table,
-    onOpenRow,
-    onEditInContent,
-    onOpenInSiteEditor,
-  })
+  const primaryAction = primaryActionForRow(
+    {
+      row,
+      table,
+      onOpenRow,
+      onEditInContent,
+      onOpenInSiteEditor,
+    },
+    t,
+  )
   const publishable = hasPublishWorkflow(table) && onSetRowStatus != null
   // Publishing only exists on main — the item stays listed but disabled with
   // the reason while a branch is active.
@@ -145,7 +155,7 @@ export function DataRowContextMenu({
   }
 
   return createPortal(
-    <ContextMenu x={x} y={y} ariaLabel="Row actions" onClose={onClose}>
+    <ContextMenu x={x} y={y} ariaLabel={t('data.rowMenu.ariaLabel')} onClose={onClose}>
       {primaryAction !== null && (
         <ContextMenuItem
           ref={firstItemRef}
@@ -156,13 +166,13 @@ export function DataRowContextMenu({
         </ContextMenuItem>
       )}
 
-      {primaryAction?.label !== 'Open row' && (
+      {!primaryAction?.opensRow && (
         <ContextMenuItem
           ref={primaryAction === null ? firstItemRef : undefined}
           onClick={() => runAndClose(onInspectRow)}
         >
           <span aria-hidden="true"><EditSolidIcon size={13} /></span>
-          Inspect row
+          {t('data.actions.inspectRow')}
         </ContextMenuItem>
       )}
 
@@ -173,7 +183,7 @@ export function DataRowContextMenu({
           }}
         >
           <span aria-hidden="true"><CopySolidIcon size={13} /></span>
-          Duplicate row
+          {t('data.actions.duplicateRow')}
         </ContextMenuItem>
       )}
 
@@ -188,7 +198,7 @@ export function DataRowContextMenu({
             }}
           >
             <span aria-hidden="true"><ArrowUpIcon size={13} /></span>
-            Publish
+            {t('data.actions.publish')}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={row.status === 'draft'}
@@ -197,7 +207,7 @@ export function DataRowContextMenu({
             }}
           >
             <span aria-hidden="true"><EditSolidIcon size={13} /></span>
-            Move to draft
+            {t('data.actions.moveToDraft')}
           </ContextMenuItem>
           <ContextMenuItem
             disabled={row.status === 'unpublished'}
@@ -206,7 +216,7 @@ export function DataRowContextMenu({
             }}
           >
             <span aria-hidden="true"><BoxSolidIcon size={13} /></span>
-            Archive
+            {t('data.actions.archive')}
           </ContextMenuItem>
         </>
       )}
@@ -216,14 +226,14 @@ export function DataRowContextMenu({
       {onExportRows != null && (
         <ContextMenuItem onClick={() => runAndClose(() => onExportRows([row.id]))}>
           <span aria-hidden="true"><ArrowDownIcon size={13} /></span>
-          Export row
+          {t('data.actions.exportRow')}
         </ContextMenuItem>
       )}
 
       {onDeleteRow != null && (
         <ContextMenuItem danger onClick={() => runAndClose(() => onDeleteRow(row.id))}>
           <span aria-hidden="true"><TrashSolidIcon size={13} /></span>
-          Delete row
+          {t('data.actions.deleteRow')}
         </ContextMenuItem>
       )}
     </ContextMenu>,

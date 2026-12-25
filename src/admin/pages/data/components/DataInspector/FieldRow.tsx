@@ -4,6 +4,7 @@
  * persistence live in FieldsSection.
  */
 import type { DragEvent, ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { TagPill } from '@ui/components/TagPill'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
@@ -14,7 +15,7 @@ import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
 import { StarSolidIcon } from 'pixel-art-icons/icons/star-solid'
 import { getFieldIcon } from '@admin/pages/data/utils/fieldIcons'
 import type { DataField } from '@core/data/schemas'
-import { FIELD_TYPE_LABELS } from './fieldGuards'
+import { FIELD_TYPE_LABEL_KEYS } from './fieldGuards'
 import styles from './DataInspector.module.css'
 
 interface FieldRowProps {
@@ -73,6 +74,7 @@ export function FieldRow({
   onDrop,
   onDragEnd,
 }: FieldRowProps): ReactElement {
+  const t = useT()
   return (
     <div
       className={[
@@ -100,20 +102,20 @@ export function FieldRow({
 
       {/* Mandatory built-in lock badge */}
       {mandatory && (
-        <span className={styles.lockedBadge} aria-label="Required field — locked">
+        <span className={styles.lockedBadge} aria-label={t('data.fieldRow.requiredLocked')}>
           <LockSolidIcon size={10} aria-hidden="true" />
         </span>
       )}
 
       {/* Optional built-in badge */}
       {!mandatory && optionalBuiltIn && (
-        <span className={styles.builtInBadge}>built-in</span>
+        <span className={styles.builtInBadge}>{t('data.fieldRow.builtIn')}</span>
       )}
 
       {/* Type badge */}
       {!mandatory && (
         <TagPill
-          label={FIELD_TYPE_LABELS[field.type]}
+          label={t(FIELD_TYPE_LABEL_KEYS[field.type])}
           size="xs"
         />
       )}
@@ -127,9 +129,9 @@ export function FieldRow({
           className={styles.primaryFieldButton}
           pressed={primary}
           aria-label={primary
-            ? `${field.label} is the primary field`
-            : `Set ${field.label} as primary field`}
-          tooltip={primary ? 'Primary field' : 'Set as primary field'}
+            ? t('data.fieldRow.primaryIs', { field: field.label })
+            : t('data.fieldRow.setPrimary', { field: field.label })}
+          tooltip={primary ? t('data.fieldRow.primaryTooltip') : t('data.fieldRow.setPrimaryTooltip')}
           onClick={primary ? undefined : onSetPrimary}
         >
           <StarSolidIcon size={11} aria-hidden="true" />
@@ -144,8 +146,8 @@ export function FieldRow({
             size="xs"
             iconOnly
             type="button"
-            aria-label={`Move ${field.label} up`}
-            tooltip={`Move ${field.label} up`}
+            aria-label={t('data.fieldRow.moveUp', { field: field.label })}
+            tooltip={t('data.fieldRow.moveUp', { field: field.label })}
             disabled={!canMoveUp}
             onClick={onMoveUp}
           >
@@ -156,8 +158,8 @@ export function FieldRow({
             size="xs"
             iconOnly
             type="button"
-            aria-label={`Move ${field.label} down`}
-            tooltip={`Move ${field.label} down`}
+            aria-label={t('data.fieldRow.moveDown', { field: field.label })}
+            tooltip={t('data.fieldRow.moveDown', { field: field.label })}
             disabled={!canMoveDown}
             onClick={onMoveDown}
           >
@@ -169,8 +171,8 @@ export function FieldRow({
             size="xs"
             iconOnly
             type="button"
-            aria-label={`Edit ${field.label}`}
-            tooltip={`Edit ${field.label}`}
+            aria-label={t('data.fieldRow.edit', { field: field.label })}
+            tooltip={t('data.fieldRow.edit', { field: field.label })}
             pressed={isEditing}
             onClick={onEditToggle}
           >
@@ -183,8 +185,8 @@ export function FieldRow({
             iconOnly
             tone="danger"
             type="button"
-            aria-label={`Delete ${field.label}`}
-            tooltip={deleteTooltip ?? `Delete ${field.label}`}
+            aria-label={t('data.fieldRow.delete', { field: field.label })}
+            tooltip={deleteTooltip ?? t('data.fieldRow.delete', { field: field.label })}
             disabled={!deletable}
             onClick={deletable ? onDelete : undefined}
           >

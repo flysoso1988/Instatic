@@ -6,6 +6,7 @@
  * the raw `rows` array into the shape the grid renders. Keeping it out of the
  * component body keeps `DataGrid.tsx` focused on wiring + interaction state.
  */
+import { getLocale, type TranslationKey } from '@admin/i18n'
 import type {
   DataField,
   DataRow,
@@ -37,37 +38,37 @@ export interface SortState {
 
 export interface RowGroup {
   key: string
-  label: string | null
+  labelKey: TranslationKey | null
   status: DataRowStatus | null
   rows: DataRow[]
 }
 
 export interface StatusViewChip {
   key: StatusFilter
-  label: string
+  labelKey: TranslationKey
 }
 
 export type StatusCounts = Record<StatusFilter, number>
 
 export const STATUS_VIEW_ORDER_DEFAULT: StatusViewChip[] = [
-  { key: 'all',         label: 'All' },
-  { key: 'published',   label: 'Published' },
-  { key: 'scheduled',   label: 'Scheduled' },
-  { key: 'draft',       label: 'Drafts' },
-  { key: 'unpublished', label: 'Archived' },
+  { key: 'all',         labelKey: 'data.status.all' },
+  { key: 'published',   labelKey: 'data.status.published' },
+  { key: 'scheduled',   labelKey: 'data.status.scheduled' },
+  { key: 'draft',       labelKey: 'data.status.drafts' },
+  { key: 'unpublished', labelKey: 'data.status.archived' },
 ]
 
 /** Pages get extra chips for the template-flag filter, sequenced between
  *  the base 'All' chip and the status chips so the eye reads them as a
  *  scope refinement before drilling into status. */
 export const STATUS_VIEW_ORDER_PAGES: StatusViewChip[] = [
-  { key: 'all',         label: 'All' },
-  { key: 'pages',       label: 'Pages' },
-  { key: 'templates',   label: 'Templates' },
-  { key: 'published',   label: 'Published' },
-  { key: 'scheduled',   label: 'Scheduled' },
-  { key: 'draft',       label: 'Drafts' },
-  { key: 'unpublished', label: 'Archived' },
+  { key: 'all',         labelKey: 'data.status.all' },
+  { key: 'pages',       labelKey: 'data.status.pages' },
+  { key: 'templates',   labelKey: 'data.status.templates' },
+  { key: 'published',   labelKey: 'data.status.published' },
+  { key: 'scheduled',   labelKey: 'data.status.scheduled' },
+  { key: 'draft',       labelKey: 'data.status.drafts' },
+  { key: 'unpublished', labelKey: 'data.status.archived' },
 ]
 
 // ---------------------------------------------------------------------------
@@ -207,7 +208,7 @@ export function groupRowsByStatus(
     hasPublishWorkflow &&
     (statusFilter === 'all' || statusFilter === 'pages' || statusFilter === 'templates')
   if (!groupable) {
-    return [{ key: 'all', label: null, status: null, rows: visibleRows }]
+    return [{ key: 'all', labelKey: null, status: null, rows: visibleRows }]
   }
   const buckets: Record<DataRowStatus, DataRow[]> = {
     published: [],
@@ -218,13 +219,13 @@ export function groupRowsByStatus(
   for (const row of visibleRows) buckets[row.status].push(row)
   const out: RowGroup[] = []
   if (buckets.published.length > 0)
-    out.push({ key: 'published', label: 'Published', status: 'published', rows: buckets.published })
+    out.push({ key: 'published', labelKey: 'data.status.published', status: 'published', rows: buckets.published })
   if (buckets.scheduled.length > 0)
-    out.push({ key: 'scheduled', label: 'Scheduled', status: 'scheduled', rows: buckets.scheduled })
+    out.push({ key: 'scheduled', labelKey: 'data.status.scheduled', status: 'scheduled', rows: buckets.scheduled })
   if (buckets.draft.length > 0)
-    out.push({ key: 'draft', label: 'Drafts', status: 'draft', rows: buckets.draft })
+    out.push({ key: 'draft', labelKey: 'data.status.drafts', status: 'draft', rows: buckets.draft })
   if (buckets.unpublished.length > 0)
-    out.push({ key: 'unpublished', label: 'Archived', status: 'unpublished', rows: buckets.unpublished })
+    out.push({ key: 'unpublished', labelKey: 'data.status.archived', status: 'unpublished', rows: buckets.unpublished })
   return out
 }
 
@@ -268,5 +269,5 @@ function compareCellValues(a: unknown, b: unknown): number {
   const sa = String(a)
   const sb = String(b)
   // Use numeric collation so '10' sorts after '2', and respect locale for dates.
-  return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' })
+  return sa.localeCompare(sb, getLocale(), { numeric: true, sensitivity: 'base' })
 }

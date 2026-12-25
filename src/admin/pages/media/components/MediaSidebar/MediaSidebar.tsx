@@ -13,6 +13,7 @@
  * identical across Site / Content / Media.
  */
 import { useRef, type CSSProperties } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { assignRailAccents, railTintVar } from '@ui/railAccent'
 import { CloudUploadSolidIcon } from 'pixel-art-icons/icons/cloud-upload-solid'
@@ -39,7 +40,7 @@ interface MediaSidebarProps {
 
 interface RailItem {
   id: MediaSidebarPanelId
-  label: string
+  labelKey: TranslationKey
   icon: IconComponent
   iconName: string
 }
@@ -51,16 +52,17 @@ interface RailItem {
  * rather than showing a button that produces a 403 on first click.
  */
 const ALL_RAIL_ITEMS: RailItem[] = [
-  { id: 'folders', label: 'Folders', icon: FolderGlyphIcon, iconName: 'folder' },
-  { id: 'storage', label: 'Storage', icon: CloudUploadSolidIcon, iconName: 'cloud-upload' },
+  { id: 'folders', labelKey: 'media.sidebar.folders', icon: FolderGlyphIcon, iconName: 'folder' },
+  { id: 'storage', labelKey: 'media.sidebar.storage', icon: CloudUploadSolidIcon, iconName: 'cloud-upload' },
 ]
 
-const PANEL_TITLES: Record<MediaSidebarPanelId, string> = {
-  folders: 'Folders',
-  storage: 'Storage',
+const PANEL_TITLE_KEYS: Record<MediaSidebarPanelId, TranslationKey> = {
+  folders: 'media.sidebar.folders',
+  storage: 'media.sidebar.storage',
 }
 
 export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: MediaSidebarProps) {
+  const t = useT()
   const sidebarRef = useRef<HTMLElement | null>(null)
   const leftSidebarWidth = useWorkspaceLayout((s) => s.leftSidebarWidth)
   const setLeftSidebarWidth = useWorkspaceLayout((s) => s.setLeftSidebarWidth)
@@ -81,7 +83,7 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
   })
   const railAccents = assignRailAccents(
     railItems,
-    (item) => `media:${item.id}:${item.label}`,
+    (item) => `media:${item.id}:${t(item.labelKey)}`,
   )
 
   // Defensive: if the user previously had the storage panel open and then
@@ -106,7 +108,7 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
       style={style}
     >
       <nav
-        aria-label="Media panel dock"
+        aria-label={t('media.sidebar.panelDock')}
         className={panelRailStyles.rail}
         data-testid="media-panel-rail"
       >
@@ -114,7 +116,7 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
           {railItems.map((item, index) => {
             const Icon = item.icon
             const active = activePanel === item.id
-            const action = active ? 'Close' : 'Open'
+            const label = t(item.labelKey)
             const accent = railAccents[index] ?? 'mint'
             const buttonStyle = {
               '--rail-icon-tint': railTintVar(accent),
@@ -126,8 +128,8 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
                 size="md"
                 iconOnly
                 pressed={active}
-                aria-label={`${action} ${item.label} panel`}
-                tooltip={`${item.label} panel`}
+                aria-label={t(active ? 'media.sidebar.closePanel' : 'media.sidebar.openPanel', { label })}
+                tooltip={t('media.sidebar.panelLabel', { label })}
                 data-testid={`media-panel-rail-${item.id}`}
                 data-icon={item.iconName}
                 data-accent={accent}
@@ -152,8 +154,8 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
           {activePanel && (
             <Panel
               panelId={`media-${activePanel}`}
-              title={PANEL_TITLES[activePanel]}
-              ariaLabel={`${PANEL_TITLES[activePanel]} panel`}
+              title={t(PANEL_TITLE_KEYS[activePanel])}
+              ariaLabel={t('media.sidebar.panelLabel', { label: t(PANEL_TITLE_KEYS[activePanel]) })}
               testId={`media-${activePanel}-panel`}
               onClose={() => onActivePanelChange(null)}
               // The folder tree owns its own scroll container (`body="bare"`),
@@ -178,7 +180,7 @@ export function MediaSidebar({ workspace, activePanel, onActivePanelChange }: Me
           targetRef={sidebarRef}
           cssVariable="--left-sidebar-panel-width"
           layoutCssVariable="--left-sidebar-panel-layout-width"
-          ariaLabel="Resize media sidebar"
+          ariaLabel={t('media.sidebar.resize')}
           onResize={setLeftSidebarWidth}
         />
       )}

@@ -11,6 +11,7 @@ import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useFormat, useT } from '@admin/i18n'
 import { ArrowRightIcon } from 'pixel-art-icons/icons/arrow-right'
 import { SendSolidIcon } from 'pixel-art-icons/icons/send-solid'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
@@ -33,6 +34,15 @@ import styles from '../EmailPage.module.css'
 
 const ADDRESS_RE = new RegExp(MAIL_ADDRESS_PATTERN)
 
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+}
+
 type Selection = { kind: 'connector'; id: string } | { kind: 'add'; connectorKind: MailConnectorKind }
 
 function isCancelledStepUp(err: unknown): boolean {
@@ -52,6 +62,7 @@ export function ConnectorsTab({
   onChanged: () => void
   onNavigateToDefaults: () => void
 }) {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const [selection, setSelection] = useState<Selection | null>(null)
   const [removeCandidate, setRemoveCandidate] = useState<MailConnector | null>(null)
@@ -73,23 +84,23 @@ export function ConnectorsTab({
       setRemoveCandidate(null)
       setSelection(null)
       onChanged()
-      pushToast({ kind: 'success', title: `${connector.label} removed` })
+      pushToast({ kind: 'success', title: translateNow('email.connectors.removed', { label: connector.label }) })
     } catch (err) {
       if (isCancelledStepUp(err)) return
       console.error('[ConnectorsTab] remove failed:', err)
-      pushToast({ kind: 'error', title: 'Could not remove the connector', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({ kind: 'error', title: translateNow('email.connectors.removeFailed'), body: getErrorMessage(err, translateNow('email.unknownError')) })
     } finally {
       setRemoving(false)
     }
   }
 
   return (
-    <WorkspaceSection title="Connectors">
+    <WorkspaceSection title={t('email.connectors.title')}>
       {error && <Alert tone="danger">{error}</Alert>}
       {(loading || connectors.length > 0) && (
-        <WorkspaceChoices title="Connected">
+        <WorkspaceChoices title={t('email.connectors.connected')}>
           {loading && connectors.length === 0 ? (
-            <p className={ws.settingsBrowserEmpty}>Loading connectors…</p>
+            <p className={ws.settingsBrowserEmpty}>{t('email.connectors.loading')}</p>
           ) : (
             connectors.map((connector) => {
               const active = effective.kind === 'connector' && effective.id === connector.id
@@ -102,7 +113,7 @@ export function ConnectorsTab({
                   label={connector.label}
                   description={<>
                     <span className={healthy ? ws.healthDot : ws.warningDot} />
-                    {healthy ? (isDefault ? 'Sending through this' : getConnectorSpec(connector.kind).label) : 'Needs attention'}
+                    {healthy ? (isDefault ? t('email.status.sendingThrough') : getConnectorSpec(connector.kind).label) : t('email.status.needsAttention')}
                   </>}
                   active={active}
                   onSelect={() => setSelection({ kind: 'connector', id: connector.id })}
@@ -113,7 +124,7 @@ export function ConnectorsTab({
         </WorkspaceChoices>
       )}
 
-      <WorkspaceChoices title="Add connector">
+      <WorkspaceChoices title={t('email.connectors.addTitle')}>
         {CONNECTOR_SPECS.map((spec) => {
           const active = addKind === spec.kind
           return (
@@ -121,7 +132,7 @@ export function ConnectorsTab({
               key={spec.kind}
               icon={<ConnectorMark logo={spec.logo} size="sm" />}
               label={spec.label}
-              description={spec.shortLabel}
+              description={t(spec.shortLabelKey)}
               active={active}
               onSelect={() => setSelection({ kind: 'add', connectorKind: spec.kind })}
             />
@@ -156,24 +167,24 @@ export function ConnectorsTab({
         <Dialog
           open
           onClose={() => setRemoveCandidate(null)}
-          title="Remove connector?"
+          title={t('email.connectors.removeTitle')}
           size="sm"
           footer={(
             <>
               <Button type="button" variant="secondary" size="sm" onClick={() => setRemoveCandidate(null)} disabled={removing}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="button" variant="destructive" size="sm" onClick={() => void handleRemove(removeCandidate)} busy={removing}>
                 <TrashSolidIcon size={13} aria-hidden="true" />
-                <span>Remove connector</span>
+                <span>{t('email.connectors.removeButton')}</span>
               </Button>
             </>
           )}
         >
           <p className={ws.removeDialogCopy}>
-            This permanently removes <strong>{removeCandidate.label}</strong> and its stored secret.
+            {t('email.connectors.removeBodyBefore')}<strong>{removeCandidate.label}</strong>{t('email.connectors.removeBodyAfter')}
             {overview?.defaults.defaultConnectorId === removeCandidate.id
-              && ' It is the connector the site sends through, so email stops going out until you choose another.'}
+              && t('email.connectors.removeDefaultNote')}
           </p>
         </Dialog>
       )}
@@ -194,10 +205,13 @@ function ConnectorDetail({
   onRemove: () => void
   onNavigateToDefaults: () => void
 }) {
+  const t = useT()
+  const format = useFormat()
   const user = useCurrentAdminUser()
   const { runStepUp } = useStepUp()
   const spec = getConnectorSpec(connector.kind)
-  const secretName = spec.secretName
+  const secretLabel = t(spec.secretLabelKey)
+  const secretName = t(spec.secretNameKey)
   const testInputId = useId()
   const secretInputId = useId()
   const [dialog, setDialog] = useState<'test' | 'secret' | null>(null)
@@ -210,12 +224,12 @@ function ConnectorDetail({
   const isDefault = overview.defaults.defaultConnectorId === connector.id
   const hasSender = overview.defaults.fromAddress !== ''
   const status = connector.secretNeedsReentry
-    ? `Re-enter ${secretName}`
+    ? t('email.status.reenterSecret', { secret: secretName })
     : connector.deliveryPaused
-      ? 'Delivery paused'
+      ? t('email.status.deliveryPaused')
       : connector.lastError
-        ? 'Last send failed'
-      : isDefault ? 'Sending through this' : 'Connected'
+        ? t('email.status.lastSendFailed')
+      : isDefault ? t('email.status.sendingThrough') : t('email.status.connected')
   const healthy = !connector.secretNeedsReentry && connector.lastError === null
 
   async function handleTest() {
@@ -224,9 +238,13 @@ function ConnectorDetail({
     try {
       await testCmsMailConnector(connector.id, testTo.trim())
       setDialog(null)
-      pushToast({ kind: 'success', title: 'Test email sent', body: `Check the inbox of ${testTo.trim()}.` })
+      pushToast({
+        kind: 'success',
+        title: translateNow('email.test.sentTitle'),
+        body: translateNow('email.test.sentBody', { email: testTo.trim() }),
+      })
     } catch (err) {
-      setTestError(getErrorMessage(err, 'The test email was not sent.'))
+      setTestError(getErrorMessage(err, translateNow('email.connectors.testFailed')))
     } finally {
       setTesting(false)
       onChanged()
@@ -240,11 +258,15 @@ function ConnectorDetail({
       setSecret('')
       setDialog(null)
       onChanged()
-      pushToast({ kind: 'success', title: `${spec.secretLabel} saved` })
+      pushToast({ kind: 'success', title: translateNow('email.connectors.secretSaved', { secret: translateNow(spec.secretLabelKey) }) })
     } catch (err) {
       if (isCancelledStepUp(err)) return
       console.error('[ConnectorsTab] secret save failed:', err)
-      pushToast({ kind: 'error', title: `Could not save the ${secretName}`, body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.connectors.secretSaveFailed', { secret: translateNow(spec.secretNameKey) }),
+        body: getErrorMessage(err, translateNow('email.unknownError')),
+      })
     } finally {
       setSavingSecret(false)
     }
@@ -269,17 +291,17 @@ function ConnectorDetail({
         <div className={styles.headerActions}>
           {!isDefault && (
             <Button type="button" variant="ghost" size="md" onClick={onNavigateToDefaults}>
-              Use for sending
+              {t('email.connectors.useForSending')}
             </Button>
           )}
           {hasSender ? (
             <Button type="button" variant="secondary" size="md" onClick={() => { setTestError(null); setDialog('test') }}>
               <SendSolidIcon size={14} aria-hidden="true" />
-              <span>Send test</span>
+              <span>{t('email.actions.sendTest')}</span>
             </Button>
           ) : (
-            <Button type="button" variant="secondary" size="md" onClick={onNavigateToDefaults} tooltip="A test needs a sender address">
-              <span>Set a sender address</span>
+            <Button type="button" variant="secondary" size="md" onClick={onNavigateToDefaults} tooltip={t('email.connectors.testNeedsSender')}>
+              <span>{t('email.connectors.setSender')}</span>
               <ArrowRightIcon size={13} aria-hidden="true" />
             </Button>
           )}
@@ -288,50 +310,51 @@ function ConnectorDetail({
 
       {connector.secretNeedsReentry && (
         <Alert tone="danger" role="status">
-          The server secret key changed, so the stored {secretName} can no longer be read. Enter it again.
+          {t('email.connectors.secretChanged', { secret: secretName })}
         </Alert>
       )}
       {connector.lastError && <Alert tone="danger" role="status">{connector.lastError}</Alert>}
       {connector.deliveryPaused && (
         <Alert tone="danger" role="status">
-          Queued email is held. The site tries one email every two minutes and resumes by itself when one gets
-          through; entering the {secretName} again or a test that works resumes it at once.
+          {t('email.connectors.paused', { secret: secretName })}
         </Alert>
       )}
 
       <section className={ws.detailSection}>
         <div className={ws.detailSectionHeader}>
-          <div><h3>Connection</h3></div>
+          <div><h3>{t('email.connectors.connection')}</h3></div>
           <Button type="button" variant="ghost" size="sm" onClick={() => setDialog('secret')}>
-            {connector.secretNeedsReentry ? `Enter ${secretName}` : `Replace ${secretName}`}
+            {connector.secretNeedsReentry
+              ? t('email.connectors.enterSecret', { secret: secretName })
+              : t('email.connectors.replaceSecret', { secret: secretName })}
           </Button>
         </div>
         <dl className={ws.connectionDetails}>
           {connector.kind === 'smtp' ? (
             <>
-              <DetailRow label="Host" value={connector.config.host} code />
-              <DetailRow label="Port" value={String(connector.config.port)} />
-              <DetailRow label="Security" value={connector.config.port === 465 ? 'TLS from the start' : 'STARTTLS before signing in'} />
-              <DetailRow label="Username" value={connector.config.username || 'None (open relay)'} />
+              <DetailRow label={t('email.connectors.host')} value={connector.config.host} code />
+              <DetailRow label={t('email.connectors.port')} value={String(connector.config.port)} />
+              <DetailRow label={t('email.connectors.security')} value={connector.config.port === 465 ? t('email.connectors.tlsFromStart') : t('email.connectors.starttls')} />
+              <DetailRow label={t('email.connectors.username')} value={connector.config.username || t('email.connectors.noUsername')} />
             </>
           ) : connector.kind === 'ses' ? (
             <>
-              <DetailRow label="Region" value={connector.config.region} code />
-              <DetailRow label="Access key ID" value={connector.config.accessKeyId} code />
+              <DetailRow label={t('email.connectors.region')} value={connector.config.region} code />
+              <DetailRow label={t('email.connectors.accessKeyId')} value={connector.config.accessKeyId} code />
             </>
           ) : connector.kind === 'mailgun' ? (
             <>
-              <DetailRow label="Sending domain" value={connector.config.domain} code />
-              <DetailRow label="Region" value={connector.config.region === 'eu' ? 'EU' : 'US'} />
-              <DetailRow label="Sent over" value="HTTPS, to Mailgun's API" />
+              <DetailRow label={t('email.connectors.sendingDomain')} value={connector.config.domain} code />
+              <DetailRow label={t('email.connectors.region')} value={connector.config.region === 'eu' ? t('email.connectors.regionEu') : t('email.connectors.regionUs')} />
+              <DetailRow label={t('email.connectors.sentOver')} value={t('email.connectors.sentOverMailgun')} />
             </>
           ) : (
-            <DetailRow label="Sent over" value={`HTTPS, to ${spec.label}'s API`} />
+            <DetailRow label={t('email.connectors.sentOver')} value={t('email.connectors.sentOverApi', { provider: spec.label })} />
           )}
-          <DetailRow label={spec.secretLabel} value={connector.hasSecret ? 'Stored encrypted' : 'None'} />
+          <DetailRow label={secretLabel} value={connector.hasSecret ? t('email.connectors.secretStored') : t('email.connectors.none')} />
           <DetailRow
-            label="Last used"
-            value={connector.lastUsedAt ? new Date(connector.lastUsedAt).toLocaleString() : 'Not used yet'}
+            label={t('email.connectors.lastUsed')}
+            value={connector.lastUsedAt ? format.date(connector.lastUsedAt, DATE_TIME_OPTIONS) : t('email.connectors.notUsedYet')}
           />
         </dl>
       </section>
@@ -339,31 +362,31 @@ function ConnectorDetail({
       <div className={ws.credentialDangerZone}>
         <Button type="button" variant="ghost" tone="danger" size="sm" onClick={onRemove}>
           <TrashSolidIcon size={14} aria-hidden="true" />
-          <span>Remove connector</span>
+          <span>{t('email.connectors.removeButton')}</span>
         </Button>
-        <p>This permanently deletes the connector and its stored secret.</p>
+        <p>{t('email.connectors.dangerHint')}</p>
       </div>
 
       {dialog === 'test' && (
         <Dialog
           open
           onClose={() => setDialog(null)}
-          title="Send a test email"
+          title={t('email.test.dialogTitle')}
           size="sm"
           footer={(
             <>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setDialog(null)} disabled={testing}>Cancel</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setDialog(null)} disabled={testing}>{t('common.cancel')}</Button>
               <Button type="button" variant="primary" size="sm" onClick={() => void handleTest()} disabled={!ADDRESS_RE.test(testTo.trim())} busy={testing}>
-                Send test
+                {t('email.actions.sendTest')}
               </Button>
             </>
           )}
         >
           <div className={styles.testDialog}>
             <div className={styles.field}>
-              <label htmlFor={testInputId}>Send to</label>
+              <label htmlFor={testInputId}>{t('email.test.sendTo')}</label>
               <Input id={testInputId} type="email" value={testTo} onChange={(event) => setTestTo(event.currentTarget.value)} placeholder="you@example.com" />
-              <p className={styles.hint}>Goes through {connector.label}, whether or not it is the connector the site sends through.</p>
+              <p className={styles.hint}>{t('email.connectors.testGoesThrough', { label: connector.label })}</p>
             </div>
             {testError && <Alert tone="danger">{testError}</Alert>}
           </div>
@@ -374,19 +397,21 @@ function ConnectorDetail({
         <Dialog
           open
           onClose={() => setDialog(null)}
-          title={connector.secretNeedsReentry ? `Enter the ${secretName} again` : `Replace the ${secretName}`}
+          title={connector.secretNeedsReentry
+            ? t('email.connectors.enterSecretTitle', { secret: secretName })
+            : t('email.connectors.replaceSecretTitle', { secret: secretName })}
           size="sm"
           footer={(
             <>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setDialog(null)} disabled={savingSecret}>Cancel</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setDialog(null)} disabled={savingSecret}>{t('common.cancel')}</Button>
               <Button type="button" variant="primary" size="sm" onClick={() => void handleSaveSecret()} disabled={secret === ''} busy={savingSecret}>
-                Save {secretName}
+                {t('email.connectors.saveSecret', { secret: secretName })}
               </Button>
             </>
           )}
         >
           <div className={styles.field}>
-            <label htmlFor={secretInputId}>{spec.secretLabel}</label>
+            <label htmlFor={secretInputId}>{secretLabel}</label>
             <Input
               id={secretInputId}
               type="password"
@@ -397,7 +422,7 @@ function ConnectorDetail({
               data-lpignore="true"
               data-form-type="other"
             />
-            <p className={styles.hint}>Stored encrypted and never shown again.</p>
+            <p className={styles.hint}>{t('email.connectors.secretDialogHint')}</p>
           </div>
         </Dialog>
       )}

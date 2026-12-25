@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { nanoid } from 'nanoid'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
 import { ArrowUpIcon } from 'pixel-art-icons/icons/arrow-up'
@@ -71,6 +72,7 @@ function GalleryItemActions({
   onMove: (offset: -1 | 1) => void
   onRemove: () => void
 }): ReactElement {
+  const t = useT()
   return (
     <>
       <Button
@@ -78,8 +80,8 @@ function GalleryItemActions({
         size="xs"
         iconOnly
         type="button"
-        aria-label={`Move ${label} up`}
-        tooltip="Move up"
+        aria-label={t('data.gallery.moveItemUp', { label })}
+        tooltip={t('data.gallery.moveUp')}
         disabled={index === 0}
         onClick={() => onMove(-1)}
       >
@@ -90,8 +92,8 @@ function GalleryItemActions({
         size="xs"
         iconOnly
         type="button"
-        aria-label={`Move ${label} down`}
-        tooltip="Move down"
+        aria-label={t('data.gallery.moveItemDown', { label })}
+        tooltip={t('data.gallery.moveDown')}
         disabled={index === count - 1}
         onClick={() => onMove(1)}
       >
@@ -103,8 +105,8 @@ function GalleryItemActions({
         iconOnly
         tone="danger"
         type="button"
-        aria-label={`Remove ${label}`}
-        tooltip="Remove from gallery"
+        aria-label={t('data.gallery.removeItem', { label })}
+        tooltip={t('data.gallery.removeTooltip')}
         onClick={onRemove}
       >
         <TrashSolidIcon size={11} aria-hidden="true" />
@@ -132,14 +134,15 @@ function EmptyGalleryItem({
   onMove: (offset: -1 | 1) => void
   onRemove: () => void
 }): ReactElement {
+  const t = useT()
   const label = state === 'loading'
-    ? 'Loading image…'
+    ? t('data.gallery.loadingImage')
     : state === 'missing'
-      ? 'Missing media'
-      : 'Choose media'
+      ? t('data.gallery.missingMedia')
+      : t('data.gallery.chooseMedia')
   const Icon = state === 'missing' ? ImageXSolidIcon : ImageSolidIcon
   const grid = viewMode === 'grid'
-  const itemLabel = `gallery item ${index + 1}`
+  const itemLabel = t('data.gallery.itemFallback', { number: index + 1 })
 
   return (
     <li
@@ -150,7 +153,7 @@ function EmptyGalleryItem({
         variant="ghost"
         size="sm"
         disabled={readOnly || state === 'loading'}
-        aria-label={`${label} for ${itemLabel}`}
+        aria-label={t('data.gallery.chooseFor', { action: label, item: itemLabel })}
         className={grid ? mediaCanvasStyles.tile : mediaCanvasStyles.row}
         onClick={onChoose}
       >
@@ -163,12 +166,12 @@ function EmptyGalleryItem({
         {grid ? (
           <span className={mediaCanvasStyles.tileBody}>
             <span className={mediaCanvasStyles.tileLabel}>{label}</span>
-            <span className={mediaCanvasStyles.tileMeta}>Item {index + 1}</span>
+            <span className={mediaCanvasStyles.tileMeta}>{t('data.gallery.itemNumber', { number: index + 1 })}</span>
           </span>
         ) : (
           <>
             <span className={mediaCanvasStyles.rowLabel}>{label}</span>
-            <span className={mediaCanvasStyles.rowMeta}>Item {index + 1}</span>
+            <span className={mediaCanvasStyles.rowMeta}>{t('data.gallery.itemNumber', { number: index + 1 })}</span>
           </>
         )}
       </Button>
@@ -195,6 +198,7 @@ export function MediaRepeaterGallery({
   onChange,
   onCommit,
 }: MediaRepeaterGalleryProps): ReactElement {
+  const t = useT()
   const confirmDelete = useConfirmDelete()
   const [viewMode, setViewModeState] = useState<MediaViewMode>(readStoredMediaViewMode)
   const [picker, setPicker] = useState<PickerState>(null)
@@ -224,10 +228,10 @@ export function MediaRepeaterGallery({
   }
 
   function requestRemove(item: RepeaterItem, index: number, asset: CmsMediaAsset | null | undefined) {
-    const label = asset?.filename ?? `gallery item ${index + 1}`
+    const label = asset?.filename ?? t('data.gallery.itemFallback', { number: index + 1 })
     confirmDelete({
-      title: `Remove "${label}" from gallery?`,
-      description: 'The media file stays in the library.',
+      title: t('data.gallery.removeTitle', { name: label }),
+      description: t('data.gallery.removeDescription'),
       alwaysConfirm: true,
       commit: () => commit(items.filter((candidate) => candidate.id !== item.id)),
     })
@@ -273,13 +277,13 @@ export function MediaRepeaterGallery({
         <span className={styles.repeaterHeading}>
           <span className={styles.repeaterLabel}>{field.label}</span>
           <span className={styles.repeaterCount}>
-            {items.length} {items.length === 1 ? 'item' : 'items'}
+            {t('data.repeater.itemCount', { count: items.length })}
           </span>
         </span>
         <span className={styles.mediaRepeaterControls}>
           <span
             role="group"
-            aria-label={`${field.label} view`}
+            aria-label={t('data.gallery.viewAria', { field: field.label })}
             className={mediaCanvasStyles.viewGroup}
           >
             <Button
@@ -287,8 +291,8 @@ export function MediaRepeaterGallery({
               size="xs"
               iconOnly
               pressed={viewMode === 'list'}
-              tooltip="List view"
-              aria-label="List view"
+              tooltip={t('data.gallery.listView')}
+              aria-label={t('data.gallery.listView')}
               onClick={() => setViewMode('list')}
             >
               <BulletlistSolidIcon size={13} aria-hidden="true" />
@@ -298,8 +302,8 @@ export function MediaRepeaterGallery({
               size="xs"
               iconOnly
               pressed={viewMode === 'grid'}
-              tooltip="Grid view"
-              aria-label="Grid view"
+              tooltip={t('data.gallery.gridView')}
+              aria-label={t('data.gallery.gridView')}
               onClick={() => setViewMode('grid')}
             >
               <Grid2x22SolidIcon size={13} aria-hidden="true" />
@@ -313,7 +317,7 @@ export function MediaRepeaterGallery({
               onClick={() => setPicker({ mode: 'add' })}
             >
               <PlusIcon size={11} aria-hidden="true" />
-              Add media
+              {t('data.gallery.addMedia')}
             </Button>
           )}
         </span>
@@ -326,8 +330,8 @@ export function MediaRepeaterGallery({
       {items.length === 0 ? (
         <div className={styles.mediaRepeaterEmpty}>
           <ImageSolidIcon size={22} aria-hidden="true" />
-          <span className={styles.mediaRepeaterEmptyTitle}>No media yet</span>
-          <span>Select one or several files from the library.</span>
+          <span className={styles.mediaRepeaterEmptyTitle}>{t('data.gallery.emptyTitle')}</span>
+          <span>{t('data.gallery.emptyHint')}</span>
           {!readOnly && (
             <Button
               variant="secondary"
@@ -336,7 +340,7 @@ export function MediaRepeaterGallery({
               onClick={() => setPicker({ mode: 'add' })}
             >
               <PlusIcon size={12} aria-hidden="true" />
-              Add media
+              {t('data.gallery.addMedia')}
             </Button>
           )}
         </div>
@@ -349,7 +353,7 @@ export function MediaRepeaterGallery({
               <GalleryItemActions
                 index={index}
                 count={items.length}
-                label={asset?.filename ?? `gallery item ${index + 1}`}
+                label={asset?.filename ?? t('data.gallery.itemFallback', { number: index + 1 })}
                 onMove={(offset) => moveItem(index, offset)}
                 onRemove={() => requestRemove(item, index, asset)}
               />
@@ -378,7 +382,7 @@ export function MediaRepeaterGallery({
                 selected={false}
                 canDrag={false}
                 disabled={readOnly}
-                ariaLabel={`Replace ${asset.filename}`}
+                ariaLabel={t('data.gallery.replace', { filename: asset.filename })}
                 actions={actions}
                 onSelect={() => setPicker({ mode: 'replace', itemId: item.id })}
               />

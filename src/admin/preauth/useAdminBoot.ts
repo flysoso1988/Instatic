@@ -9,7 +9,7 @@ import {
   type CmsSetupStatus,
 } from '@core/persistence/auth'
 import { getErrorMessage } from '@core/utils/errorMessage'
-import { ensureBootLocale } from '@admin/i18n'
+import { ensureBootLocale, t as translateNow } from '@admin/i18n'
 
 /**
  * Pre-flighted boot probes (see server/static.ts `BOOT_API_KICKOFF`).
@@ -163,7 +163,7 @@ export function useAdminBoot(): AdminBootResult {
         await localeReady
         if (cancelled) return
         flushSync(() => {
-          setInitialError(getErrorMessage(err, 'CMS is unavailable'))
+          setInitialError(getErrorMessage(err, translateNow('preauth.bootUnavailable')))
           setPhase('login')
           setStatus('ready')
         })

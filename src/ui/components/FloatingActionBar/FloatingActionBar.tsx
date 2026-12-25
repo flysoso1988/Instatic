@@ -38,6 +38,7 @@
 import type { ReactNode } from 'react'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { useDelayedUnmount } from '@ui/lib/useDelayedUnmount'
 import styles from './FloatingActionBar.module.css'
@@ -92,10 +93,12 @@ export function FloatingActionBar({
   label,
   children,
   onClose,
-  closeLabel = 'Close',
+  closeLabel,
   open = true,
   className,
 }: FloatingActionBarProps) {
+  const t = useT()
+  const resolvedCloseLabel = closeLabel ?? t('common.close')
   const { mounted, exiting } = useDelayedUnmount(open, EXIT_DURATION_MS)
 
   if (!mounted) return null
@@ -124,8 +127,8 @@ export function FloatingActionBar({
           size="sm"
           shape="pill"
           iconOnly
-          aria-label={closeLabel}
-          tooltip={closeLabel}
+          aria-label={resolvedCloseLabel}
+          tooltip={resolvedCloseLabel}
           onClick={onClose}
         >
           <CloseIcon size={12} aria-hidden="true" />

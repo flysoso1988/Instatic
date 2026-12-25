@@ -17,6 +17,7 @@
  * dimensions all derive from one source of truth.
  */
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useT } from '@admin/i18n'
 import type { CmsCurrentUser } from '@core/persistence'
 import { resolveAvatarUrl } from '@core/users/avatar'
 import { cn } from '@ui/cn'
@@ -43,11 +44,12 @@ function deriveInitial(user: { displayName: string; email: string }): string {
 }
 
 export function UserAvatar({ user, size, alt, className }: UserAvatarProps): ReactNode {
+  const t = useT()
   const [imageFailed, setImageFailed] = useState(false)
   const url = resolveAvatarUrl(user, { size })
   const showImage = url !== null && !imageFailed
   const displayName = userDisplayLabel(user)
-  const altText = alt === null ? '' : alt ?? `Avatar for ${displayName}`
+  const altText = alt === null ? '' : alt ?? t('shared.avatar.alt', { name: displayName })
 
   const style: CSSProperties = { '--avatar-size': `${size}px` } as CSSProperties
 

@@ -26,6 +26,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { getLocale, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { useConfirmMediaPurge } from '../../hooks/useConfirmMediaPurge'
 import { Input, Textarea } from '@ui/components/Input'
@@ -92,13 +93,14 @@ function arraysEqual(a: string[], b: string[]): boolean {
 
 function formatDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleString()
+    return new Date(iso).toLocaleString(getLocale())
   } catch {
     return iso
   }
 }
 
 function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
+  const t = useT()
   const currentUser = useCurrentAdminUser()
   const { asset } = editor
   const [replaceOpen, setReplaceOpen] = useState(false)
@@ -167,7 +169,7 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
       ref={setPanelRef}
       className={styles.window}
       role="dialog"
-      aria-label={`Viewer: ${asset.filename}`}
+      aria-label={t('media.viewer.dialogAria', { name: asset.filename })}
       data-testid="media-viewer-window"
       style={panelPositionStyle}
       onClick={(event) => event.stopPropagation()}
@@ -184,24 +186,24 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
           <ViewerBody asset={asset} />
         </div>
 
-        <aside className={styles.sidebar} aria-label="Asset metadata">
+        <aside className={styles.sidebar} aria-label={t('media.viewer.metadata')}>
           <Section>
-            <Field label="Title">
+            <Field label={t('media.viewer.title')}>
               <Input
                 value={titleField.local}
                 onChange={(e) => titleField.setLocal(e.target.value)}
                 onBlur={() => void titleField.flush()}
-                placeholder="Untitled"
-                aria-label="Title"
+                placeholder={t('media.viewer.untitled')}
+                aria-label={t('media.viewer.title')}
                 disabled={!canWrite}
               />
             </Field>
-            <Field label="Filename">
+            <Field label={t('media.viewer.filename')}>
               <Input
                 value={filenameField.local}
                 onChange={(e) => filenameField.setLocal(e.target.value)}
                 onBlur={() => void filenameField.flush()}
-                aria-label="Filename"
+                aria-label={t('media.viewer.filename')}
                 disabled={!canWrite}
               />
             </Field>
@@ -212,56 +214,56 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
               <Button
                 variant="ghost"
                 size="xs"
-                aria-label="Copy public URL"
+                aria-label={t('media.viewer.copyPublicUrl')}
                 onClick={() => void copyUrl()}
               >
                 <Copy2SolidIcon size={13} />
-                <span>Copy URL</span>
+                <span>{t('media.actions.copyUrl')}</span>
               </Button>
               <Button
                 variant="ghost"
                 size="xs"
-                aria-label="Open in new tab"
+                aria-label={t('media.viewer.openInNewTab')}
                 onClick={() => window.open(asset.publicPath, '_blank', 'noopener,noreferrer')}
               >
                 <ExternalLinkSolidIcon size={13} />
-                <span>Open</span>
+                <span>{t('media.viewer.open')}</span>
               </Button>
               {canReplace && (
                 <Button
                   variant="ghost"
                   size="xs"
-                  aria-label="Replace file"
+                  aria-label={t('media.actions.replaceFile')}
                   onClick={() => setReplaceOpen(true)}
                   disabled={asset.deletedAt !== null}
                 >
                   <ReloadIcon size={13} />
-                  <span>Replace</span>
+                  <span>{t('media.viewer.replace')}</span>
                 </Button>
               )}
             </div>
           </Section>
 
           {bucket === 'image' && (
-            <Section title="Accessibility">
-              <Field label="Alt text">
+            <Section title={t('media.viewer.accessibility')}>
+              <Field label={t('media.viewer.altText')}>
                 <Textarea
                   value={altField.local}
                   onChange={(e) => altField.setLocal(e.target.value)}
                   onBlur={() => void altField.flush()}
-                  placeholder="Describe the image for screen readers"
-                  aria-label="Alt text"
+                  placeholder={t('media.viewer.altPlaceholder')}
+                  aria-label={t('media.viewer.altText')}
                   rows={2}
                   disabled={!canWrite}
                 />
               </Field>
-              <Field label="Caption">
+              <Field label={t('media.viewer.caption')}>
                 <Textarea
                   value={captionField.local}
                   onChange={(e) => captionField.setLocal(e.target.value)}
                   onBlur={() => void captionField.flush()}
-                  placeholder="Optional caption"
-                  aria-label="Caption"
+                  placeholder={t('media.viewer.captionPlaceholder')}
+                  aria-label={t('media.viewer.caption')}
                   rows={2}
                   disabled={!canWrite}
                 />
@@ -269,7 +271,7 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
             </Section>
           )}
 
-          <Section title="Tags">
+          <Section title={t('media.viewer.tags')}>
             <TagEditor
               value={tagsField.local}
               onChange={(next) => tagsField.setLocal(next)}
@@ -278,32 +280,32 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
             />
           </Section>
 
-          <Section title="Details">
+          <Section title={t('media.viewer.details')}>
             <dl className={styles.detailList}>
               <Detail
-                label="Type"
+                label={t('media.viewer.type')}
                 value={asset.mimeType}
                 icon={bucket === 'video' ? <VideoSolidIcon size={12} /> : null}
               />
-              <Detail label="Size" value={formatBytes(asset.sizeBytes)} />
+              <Detail label={t('media.viewer.size')} value={formatBytes(asset.sizeBytes)} />
               {asset.width !== null && asset.height !== null && (
-                <Detail label="Dimensions" value={`${asset.width} × ${asset.height}`} />
+                <Detail label={t('media.viewer.dimensions')} value={`${asset.width} × ${asset.height}`} />
               )}
               {asset.durationMs !== null && (
-                <Detail label="Duration" value={`${(asset.durationMs / 1000).toFixed(1)}s`} />
+                <Detail label={t('media.viewer.duration')} value={`${(asset.durationMs / 1000).toFixed(1)}s`} />
               )}
-              <Detail label="Uploaded" value={formatDate(asset.createdAt)} />
+              <Detail label={t('media.viewer.uploaded')} value={formatDate(asset.createdAt)} />
               {asset.replacedAt && (
-                <Detail label="Replaced" value={formatDate(asset.replacedAt)} />
+                <Detail label={t('media.viewer.replaced')} value={formatDate(asset.replacedAt)} />
               )}
             </dl>
           </Section>
 
-          <Section title="Folders">
+          <Section title={t('media.viewer.folders')}>
             {folderNames.length === 0 ? (
-              <p className={styles.placeholder}>Uncategorized</p>
+              <p className={styles.placeholder}>{t('media.viewer.uncategorized')}</p>
             ) : (
-              <ul className={styles.folderList} aria-label="Asset folders">
+              <ul className={styles.folderList} aria-label={t('media.viewer.assetFolders')}>
                 {folderNames.map((name) => (
                   <li key={name} className={styles.folderChip}>{name}</li>
                 ))}
@@ -314,7 +316,7 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
           {asset.deletedAt && (
             <Section>
               <p className={styles.warning} role="status">
-                In Trash since {formatDate(asset.deletedAt)}
+                {t('media.viewer.inTrashSince', { date: formatDate(asset.deletedAt) })}
               </p>
               <div className={styles.actionsRow}>
                 {canWrite && (
@@ -323,7 +325,7 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
                     size="sm"
                     onClick={() => void editor.restoreAsset(asset.id)}
                   >
-                    Restore
+                    {t('media.actions.restore')}
                   </Button>
                 )}
                 {canDelete && (
@@ -333,7 +335,7 @@ function ViewerForAsset({ editor, onClose }: ViewerForAssetProps) {
                     onClick={() => confirmPurge(asset)}
                   >
                     <TrashSolidIcon size={13} />
-                    <span>Delete permanently</span>
+                    <span>{t('media.actions.deletePermanently')}</span>
                   </Button>
                 )}
               </div>

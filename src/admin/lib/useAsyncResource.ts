@@ -50,6 +50,7 @@
 import { useCallback, useEffect, useEffectEvent, useState, type DependencyList } from 'react'
 import { isAbortError } from '@core/http'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 interface AsyncResource<T> {
   /** Most recent successfully-loaded value, or null before the first success. */
@@ -82,7 +83,7 @@ export function useAsyncResource<T>(
   deps: DependencyList,
   options: UseAsyncResourceOptions = {},
 ): AsyncResource<T> {
-  const { fallbackError = 'Something went wrong', swallowErrors = false } = options
+  const { fallbackError = translateNow('common.somethingWentWrong'), swallowErrors = false } = options
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

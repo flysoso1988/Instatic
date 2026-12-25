@@ -43,10 +43,12 @@ import { logoutAllOtherCmsSessions, logoutCms } from '@core/persistence'
 import styles from './AccountMenuButton.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { userDisplayLabel } from '@core/users/displayName'
+import { t as translateNow, useT } from '@admin/i18n'
 
 const ACCOUNT_ROUTE = '/admin/account'
 
 export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButtonElement | null> }): ReactNode {
+  const t = useT()
   const user = useAuthenticatedAdminUser()
   const navigate = useAdminNavigate()
   const { runStepUp } = useStepUp()
@@ -78,7 +80,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
       setBusy(null)
       setStatus({
         tone: 'error',
-        message: getErrorMessage(err, 'Could not sign out.'),
+        message: getErrorMessage(err, translateNow('accountMenu.signOutFailed')),
       })
     }
   }
@@ -90,12 +92,11 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
     try {
       const revokedCount = await runStepUp(() => logoutAllOtherCmsSessions())
       setBusy(null)
-      const noun = revokedCount === 1 ? 'device' : 'devices'
       setStatus({
         tone: 'info',
         message: revokedCount === 0
-          ? 'No other devices were signed in.'
-          : `Signed out ${revokedCount} ${noun}.`,
+          ? translateNow('accountMenu.noOtherDevices')
+          : translateNow('accountMenu.signedOutDevices', { count: revokedCount }),
       })
     } catch (err) {
       setBusy(null)
@@ -104,7 +105,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
       console.error('[account-menu] sign out all devices failed:', err)
       setStatus({
         tone: 'error',
-        message: getErrorMessage(err, 'Could not sign out other devices.'),
+        message: getErrorMessage(err, translateNow('accountMenu.signOutOtherFailed')),
       })
     }
   }
@@ -117,7 +118,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
         size="xs"
         type="button"
         active={open}
-        aria-label={`Account menu for ${displayName}`}
+        aria-label={t('accountMenu.trigger', { name: displayName })}
         aria-haspopup="menu"
         aria-expanded={open}
         className={sheetAnchor ? undefined : styles.trigger}
@@ -125,11 +126,11 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
         data-active={open ? 'true' : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        {sheetAnchor ? 'Account' : <UserAvatar user={user} size={26} alt={null} className={styles.triggerAvatar} />}
+        {sheetAnchor ? t('nav.account') : <UserAvatar user={user} size={26} alt={null} className={styles.triggerAvatar} />}
       </Button>
       {open && typeof document !== 'undefined' && createPortal(
         <ContextMenu
-          ariaLabel="Account menu"
+          ariaLabel={t('accountMenu.label')}
           onClose={close}
           anchorRef={triggerRef}
           getAnchorRect={sheetAnchor && (() => sheetAnchor.current?.getBoundingClientRect() ?? null)}
@@ -155,7 +156,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
             data-testid="account-menu-go-to-account"
           >
             <SettingsCogSolidIcon size={12} aria-hidden="true" />
-            <span>Account &amp; security</span>
+            <span>{t('accountMenu.accountAndSecurity')}</span>
           </ContextMenuItem>
           <ContextMenuItem
             onClick={() => void handleSignOut()}
@@ -163,7 +164,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
             data-testid="account-menu-sign-out"
           >
             <PowerOffIcon size={12} aria-hidden="true" />
-            <span>{busy === 'logout' ? 'Signing out…' : 'Sign out'}</span>
+            <span>{busy === 'logout' ? t('accountMenu.signingOut') : t('accountMenu.signOut')}</span>
           </ContextMenuItem>
           <ContextMenuItem
             onClick={() => void handleSignOutAllDevices()}
@@ -171,7 +172,7 @@ export function AccountMenuButton({ sheetAnchor }: { sheetAnchor?: RefObject<HTM
             data-testid="account-menu-sign-out-all"
           >
             <MonitorSolidIcon size={12} aria-hidden="true" />
-            <span>{busy === 'logout-all' ? 'Signing out other devices…' : 'Sign out all devices'}</span>
+            <span>{busy === 'logout-all' ? t('accountMenu.signingOutOther') : t('accountMenu.signOutAll')}</span>
           </ContextMenuItem>
           {status && (
             <p

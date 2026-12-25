@@ -8,6 +8,7 @@
 import { useId, useState } from 'react'
 import { StepUpCancelledMessage, useStepUp } from '@admin/shared/StepUp'
 import ws from '@admin/shared/SettingsWorkspace/SettingsWorkspace.module.css'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
 import { Select } from '@ui/components/Select'
@@ -20,9 +21,9 @@ import { ConnectorGlyph, ConnectorMark } from '../ConnectorMark'
 import { looksLikeLocalMailHost, SMTP_PRESETS, type ConnectorSpec, type SmtpPreset } from '../connectorCatalog'
 import styles from '../EmailPage.module.css'
 
-const MAILGUN_REGIONS = [
-  { value: 'us', label: 'US (api.mailgun.net)' },
-  { value: 'eu', label: 'EU (api.eu.mailgun.net)' },
+const MAILGUN_REGIONS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: 'us', labelKey: 'email.setup.mailgunRegionUs' },
+  { value: 'eu', labelKey: 'email.setup.mailgunRegionEu' },
 ]
 
 /** Password managers must not offer to save or fill a provider secret. */
@@ -43,21 +44,22 @@ export function ConnectorSetupPanel({
   privateHostsAllowed: boolean
   onCreated: (connector: MailConnector) => void
 }) {
+  const t = useT()
   return (
     <article className={styles.connectorSetup} aria-labelledby="connector-setup-title">
       <header className={styles.setupHeading}>
         <ConnectorMark logo={spec.logo} size="lg" />
         <div>
-          <h2 id="connector-setup-title">Connect {spec.label}</h2>
-          <p>{spec.description}</p>
+          <h2 id="connector-setup-title">{t('email.setup.connectTitle', { provider: spec.label })}</h2>
+          <p>{t(spec.descriptionKey)}</p>
         </div>
       </header>
 
       <section className={ws.providerSetupFormSection}>
         <div className={ws.detailSectionHeader}>
           <div>
-            <h3>Connection details</h3>
-            <p>The {spec.secretName} is encrypted before it is stored and never shown again.</p>
+            <h3>{t('email.setup.connectionDetails')}</h3>
+            <p>{t('email.setup.secretEncrypted', { secret: t(spec.secretNameKey) })}</p>
           </div>
         </div>
         <AddConnectorForm spec={spec} privateHostsAllowed={privateHostsAllowed} onCreated={onCreated} />
@@ -75,6 +77,7 @@ function AddConnectorForm({
   privateHostsAllowed: boolean
   onCreated: (connector: MailConnector) => void
 }) {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const ids = {
     label: useId(), host: useId(), port: useId(), username: useId(), region: useId(), key: useId(),
@@ -93,6 +96,7 @@ function AddConnectorForm({
   const [mailgunRegion, setMailgunRegion] = useState<'us' | 'eu'>('us')
   const [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false)
+  const mailgunRegions = MAILGUN_REGIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))
 
   function pickPreset(next: SmtpPreset | null) {
     setPreset(next)
@@ -122,11 +126,19 @@ function AddConnectorForm({
     try {
       const connector = await runStepUp(() => createCmsMailConnector(buildInput()))
       onCreated(connector)
-      pushToast({ kind: 'success', title: `${spec.label} connected`, body: 'Send a test email to check it works.' })
+      pushToast({
+        kind: 'success',
+        title: translateNow('email.setup.connected', { provider: spec.label }),
+        body: translateNow('email.setup.connectedBody'),
+      })
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
       console.error('[ConnectorSetup] create failed:', err)
-      pushToast({ kind: 'error', title: `Could not connect ${spec.label}`, body: getErrorMessage(err, 'Check the details and try again.') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.setup.connectFailed', { provider: spec.label }),
+        body: getErrorMessage(err, translateNow('email.setup.connectFailedBody')),
+      })
     } finally {
       setBusy(false)
     }
@@ -136,7 +148,7 @@ function AddConnectorForm({
     <form className={ws.providerSetupForm} onSubmit={(event) => void handleSubmit(event)}>
       {spec.kind === 'smtp' && (
         <div className={ws.providerSetupField}>
-          <label id={ids.presets}>Mail service</label>
+          <label id={ids.presets}>{t('email.setup.mailService')}</label>
           <div>
             <div className={styles.presetRow} role="group" aria-labelledby={ids.presets}>
               {SMTP_PRESETS.map((option) => (
@@ -164,55 +176,55 @@ function AddConnectorForm({
                 onClick={() => pickPreset(null)}
               >
                 <ConnectorGlyph logo={null} />
-                <span>Other server</span>
+                <span>{t('email.setup.otherServer')}</span>
               </Button>
             </div>
-            <p>{preset ? `Fills in ${preset.label}'s server below. You only add your login.` : 'Pick a service to fill in its server, or enter your own.'}</p>
+            <p>{preset ? t('email.setup.presetHint', { provider: preset.label }) : t('email.setup.presetHintEmpty')}</p>
           </div>
         </div>
       )}
 
       <div className={ws.providerSetupField}>
-        <label htmlFor={ids.label}>Display label</label>
+        <label htmlFor={ids.label}>{t('email.setup.displayLabel')}</label>
         <div>
           <Input
             id={ids.label}
             value={label}
             onChange={(event) => { setLabel(event.currentTarget.value); setLabelEdited(true) }}
-            placeholder={`e.g. ${spec.label} production`}
+            placeholder={t('email.setup.labelPlaceholder', { provider: spec.label })}
             required
           />
-          <p>A name teammates will recognise.</p>
+          <p>{t('email.setup.labelHint')}</p>
         </div>
       </div>
 
       {spec.kind === 'smtp' && (
         <>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.host}>Host</label>
+            <label htmlFor={ids.host}>{t('email.setup.host')}</label>
             <div>
               <Input id={ids.host} value={host} onChange={(event) => setHost(event.currentTarget.value)} placeholder="smtp.example.com" pattern="[a-zA-Z0-9.\-]+" spellCheck={false} required />
               <p>
                 {!looksLikeLocalMailHost(host)
-                  ? 'The mail server’s name, for example smtp.example.com.'
+                  ? t('email.setup.hostHint')
                   : privateHostsAllowed
-                    ? 'A relay on this machine or network. This server allows those.'
-                    : 'This looks like a relay on this machine or network. The server only connects to one when it runs with MAIL_ALLOW_PRIVATE_HOSTS=1.'}
+                    ? t('email.setup.hostLocalAllowed')
+                    : t('email.setup.hostLocalDenied')}
               </p>
             </div>
           </div>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.port}>Port</label>
+            <label htmlFor={ids.port}>{t('email.setup.port')}</label>
             <div>
               <Input id={ids.port} value={port} onChange={(event) => setPort(event.currentTarget.value)} inputMode="numeric" pattern="[0-9]{1,5}" required />
-              <p>465 connects over TLS. Any other port must upgrade with STARTTLS before signing in.</p>
+              <p>{t('email.setup.portHint')}</p>
             </div>
           </div>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.username}>Username{!preset && <span>Optional</span>}</label>
+            <label htmlFor={ids.username}>{t('email.setup.username')}{!preset && <span>{t('email.common.optional')}</span>}</label>
             <div>
               <Input id={ids.username} value={username} onChange={(event) => setUsername(event.currentTarget.value)} autoComplete="off" spellCheck={false} required={preset !== null} />
-              {preset && <p>{preset.usernameHint}</p>}
+              {preset && <p>{t(preset.usernameHintKey)}</p>}
             </div>
           </div>
         </>
@@ -221,17 +233,17 @@ function AddConnectorForm({
       {spec.kind === 'ses' && (
         <>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.region}>Region</label>
+            <label htmlFor={ids.region}>{t('email.setup.region')}</label>
             <div>
               <Input id={ids.region} value={region} onChange={(event) => setRegion(event.currentTarget.value)} placeholder="eu-central-1" pattern="[a-z]{2}(-[a-z]+)+-[0-9]" spellCheck={false} required />
-              <p>The AWS region where your sender address or domain is verified.</p>
+              <p>{t('email.setup.regionHint')}</p>
             </div>
           </div>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.key}>Access key ID</label>
+            <label htmlFor={ids.key}>{t('email.setup.accessKeyId')}</label>
             <div>
               <Input id={ids.key} value={accessKeyId} onChange={(event) => setAccessKeyId(event.currentTarget.value)} placeholder="AKIA…" pattern="[A-Z0-9]{16,128}" autoComplete="off" spellCheck={false} required />
-              <p>Of an IAM user or role allowed to call ses:SendEmail.</p>
+              <p>{t('email.setup.accessKeyIdHint')}</p>
             </div>
           </div>
         </>
@@ -240,22 +252,22 @@ function AddConnectorForm({
       {spec.kind === 'mailgun' && (
         <>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.domain}>Sending domain</label>
+            <label htmlFor={ids.domain}>{t('email.setup.sendingDomain')}</label>
             <div>
               <Input id={ids.domain} value={domain} onChange={(event) => setDomain(event.currentTarget.value)} placeholder="mg.example.com" pattern="[a-zA-Z0-9]([a-zA-Z0-9.\-]*[a-zA-Z0-9])?" spellCheck={false} required />
-              <p>The domain you added and verified in Mailgun.</p>
+              <p>{t('email.setup.sendingDomainHint')}</p>
             </div>
           </div>
           <div className={ws.providerSetupField}>
-            <label htmlFor={ids.mailgunRegion}>Region</label>
+            <label htmlFor={ids.mailgunRegion}>{t('email.setup.region')}</label>
             <div>
               <Select
                 id={ids.mailgunRegion}
                 value={mailgunRegion}
-                options={MAILGUN_REGIONS}
+                options={mailgunRegions}
                 onChange={(event) => setMailgunRegion(event.currentTarget.value === 'eu' ? 'eu' : 'us')}
               />
-              <p>Where the Mailgun account keeps this domain.</p>
+              <p>{t('email.setup.mailgunRegionHint')}</p>
             </div>
           </div>
         </>
@@ -263,8 +275,8 @@ function AddConnectorForm({
 
       <div className={ws.providerSetupField}>
         <label htmlFor={ids.secret}>
-          {spec.secretLabel}
-          {spec.kind === 'smtp' && !preset && <span>Optional</span>}
+          {t(spec.secretLabelKey)}
+          {spec.kind === 'smtp' && !preset && <span>{t('email.common.optional')}</span>}
         </label>
         <div>
           <Input
@@ -274,14 +286,14 @@ function AddConnectorForm({
             required={spec.kind !== 'smtp' || preset !== null}
             {...SECRET_INPUT_PROPS}
           />
-          <p>{spec.kind === 'smtp' && preset ? preset.passwordHint : spec.secretHint}</p>
+          <p>{spec.kind === 'smtp' && preset ? t(preset.passwordHintKey) : t(spec.secretHintKey)}</p>
         </div>
       </div>
 
       <div className={ws.providerSetupActions}>
         <Button type="submit" variant="primary" size="md" busy={busy}>
           <PlusIcon size={14} aria-hidden="true" />
-          <span>Connect {spec.kind === 'smtp' && preset ? preset.label : spec.label}</span>
+          <span>{t('email.setup.connectButton', { provider: spec.kind === 'smtp' && preset ? preset.label : spec.label })}</span>
         </Button>
       </div>
     </form>

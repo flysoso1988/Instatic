@@ -15,6 +15,7 @@ import { isStepUpCancelled } from './securityErrors'
 import { formatSecurityDate } from './securityFormat'
 import styles from '../AccountPage.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
 interface TotpSetup {
   secret: string
@@ -136,7 +137,7 @@ async function renderQrCode(
       dispatch({
         type: 'qrFailed',
         otpauthUrl: setup.otpauthUrl,
-        message: 'Could not render the QR code. Use the setup key instead.',
+        message: translateNow('account.mfa.qrError'),
       })
     }
   }
@@ -161,6 +162,7 @@ function TotpSetupDialog({
   onCopySecret,
   onCodeChange,
 }: TotpSetupDialogProps) {
+  const t = useT()
   const currentTotpQrDataUrl =
     state.totpSetup && state.totpQrCode?.otpauthUrl === state.totpSetup.otpauthUrl ? state.totpQrCode.dataUrl : null
   const currentTotpQrError =
@@ -170,7 +172,7 @@ function TotpSetupDialog({
     <Dialog
       open={state.totpSetup !== null}
       onClose={onClose}
-      title="Enable two-factor authentication"
+      title={t('account.mfa.enableTitle')}
       size="lg"
       footer={
         <>
@@ -181,7 +183,7 @@ function TotpSetupDialog({
             disabled={busy === 'mfa-enable'}
             onClick={onClose}
           >
-            <span>Cancel</span>
+            <span>{t('common.cancel')}</span>
           </Button>
           <Button
             type="submit"
@@ -191,7 +193,7 @@ function TotpSetupDialog({
             disabled={busy === 'mfa-enable' || state.totpCode.trim().length < 6}
             data-testid="security-mfa-submit"
           >
-            <span>{busy === 'mfa-enable' ? 'Enabling...' : 'Enable MFA'}</span>
+            <span>{busy === 'mfa-enable' ? t('account.mfa.enabling') : t('account.mfa.enableSubmit')}</span>
           </Button>
         </>
       }
@@ -204,12 +206,12 @@ function TotpSetupDialog({
                 {currentTotpQrDataUrl ? (
                   <img
                     src={currentTotpQrDataUrl}
-                    alt="Scan this QR code with your authenticator app"
+                    alt={t('account.mfa.qrAlt')}
                     data-testid="security-mfa-qr-code"
                   />
                 ) : (
                   <span className={styles.qrPlaceholder}>
-                    {currentTotpQrError ? 'QR code unavailable' : 'Rendering QR code'}
+                    {currentTotpQrError ? t('account.mfa.qrUnavailable') : t('account.mfa.qrRendering')}
                   </span>
                 )}
               </div>
@@ -218,14 +220,14 @@ function TotpSetupDialog({
 
             <div className={styles.mfaSetupContent}>
               <div className={styles.mfaStep}>
-                <h3>Scan the QR code</h3>
+                <h3>{t('account.mfa.scanQr')}</h3>
                 <p className={styles.secondaryText}>
-                  Use Google Authenticator, 1Password, Microsoft Authenticator, Authy, or any TOTP app.
+                  {t('account.mfa.scanQrBody')}
                 </p>
               </div>
 
               <div className={styles.secretBox}>
-                <span className={styles.dialogLabel}>Manual setup key</span>
+                <span className={styles.dialogLabel}>{t('account.mfa.manualKey')}</span>
                 <code data-testid="security-mfa-secret">{state.totpSetup.secret}</code>
                 <Button
                   type="button"
@@ -235,16 +237,16 @@ function TotpSetupDialog({
                   data-testid="security-mfa-copy-secret"
                 >
                   <CopySolidIcon size={12} aria-hidden="true" />
-                  <span>{state.secretCopied ? 'Copied' : 'Copy key'}</span>
+                  <span>{state.secretCopied ? t('account.mfa.copied') : t('account.mfa.copyKey')}</span>
                 </Button>
               </div>
 
               <a className={styles.authenticatorLink} href={state.totpSetup.otpauthUrl}>
-                Open authenticator app
+                {t('account.mfa.openAuthenticator')}
               </a>
 
               <div className={styles.dialogField}>
-                <label htmlFor={totpCodeId} className={styles.dialogLabel}>Authentication code</label>
+                <label htmlFor={totpCodeId} className={styles.dialogLabel}>{t('account.mfa.authCode')}</label>
                 <Input
                   id={totpCodeId}
                   inputMode="numeric"
@@ -269,21 +271,22 @@ interface RecoveryCodesDialogProps {
 }
 
 function RecoveryCodesDialog({ recoveryCodes, onClose }: RecoveryCodesDialogProps) {
+  const t = useT()
   return (
     <Dialog
       open={recoveryCodes.length > 0}
       onClose={onClose}
-      title="Recovery codes"
+      title={t('account.mfa.recoveryCodes')}
       size="md"
       footer={
         <Button type="button" variant="primary" size="sm" onClick={onClose}>
-          <span>Done</span>
+          <span>{t('common.done')}</span>
         </Button>
       }
     >
       <div className={styles.dialogFields}>
         <p className={styles.secondaryText}>
-          Save these recovery codes now. They will not be shown again.
+          {t('account.mfa.recoverySave')}
         </p>
         <div className={styles.recoveryGrid}>
           {recoveryCodes.map((code) => (
@@ -302,14 +305,15 @@ export function MfaSettingsCards({
   setSessionUser,
   setBusy,
 }: AccountSecurityProps) {
+  const t = useT()
   const [state, dispatch] = useReducer(mfaReducer, initialMfaState)
   const totpCodeId = useId()
 
   const [managing, setManaging] = useState(false)
 
   const recoveryStatus = user.mfaEnabled
-    ? `${user.mfaRecoveryCodesRemaining} recovery ${user.mfaRecoveryCodesRemaining === 1 ? 'code' : 'codes'} remaining.`
-    : 'Available with two-factor authentication'
+    ? t('account.mfa.recoveryCodesRemaining', { count: user.mfaRecoveryCodesRemaining })
+    : t('account.mfa.recoveryCodesUnavailable')
 
   useEffect(() => {
     if (!state.totpSetup) return undefined
@@ -325,7 +329,7 @@ export function MfaSettingsCards({
     if (!state.totpSetup) return
     dispatch({ type: 'setMfaError', message: null })
     if (!navigator.clipboard?.writeText) {
-      dispatch({ type: 'setMfaError', message: 'Clipboard is not available in this browser.' })
+      dispatch({ type: 'setMfaError', message: translateNow('account.mfa.clipboardUnavailable') })
       return
     }
 
@@ -334,7 +338,7 @@ export function MfaSettingsCards({
       dispatch({ type: 'copySecretSucceeded' })
     } catch (err) {
       console.error('[account-security] Copy MFA setup key failed:', err)
-      dispatch({ type: 'setMfaError', message: 'Could not copy the setup key.' })
+      dispatch({ type: 'setMfaError', message: translateNow('account.mfa.copyFailed') })
     }
   }
 
@@ -347,7 +351,7 @@ export function MfaSettingsCards({
       dispatch({ type: 'setupStarted', setup })
     } catch (err) {
       if (!isStepUpCancelled(err)) {
-        reportSecurityError(getErrorMessage(err, 'Could not start MFA setup.'))
+        reportSecurityError(getErrorMessage(err, translateNow('account.mfa.startFailed')))
       }
     } finally {
       setBusy(null)
@@ -365,10 +369,10 @@ export function MfaSettingsCards({
       setSessionUser(result.user)
       dispatch({ type: 'resetSetup' })
       dispatch({ type: 'setRecoveryCodes', recoveryCodes: result.recoveryCodes })
-      reportSecuritySuccess('Two-factor authentication enabled.')
+      reportSecuritySuccess(translateNow('account.mfa.enabledToast'))
     } catch (err) {
       if (!isStepUpCancelled(err)) {
-        dispatch({ type: 'setMfaError', message: getErrorMessage(err, 'Could not enable MFA.') })
+        dispatch({ type: 'setMfaError', message: getErrorMessage(err, translateNow('account.mfa.enableFailed')) })
       }
     } finally {
       setBusy(null)
@@ -383,10 +387,10 @@ export function MfaSettingsCards({
       setSessionUser(updated)
       dispatch({ type: 'clearRecoveryCodes' })
       setManaging(false)
-      reportSecuritySuccess('Two-factor authentication disabled.')
+      reportSecuritySuccess(translateNow('account.mfa.disabledToast'))
     } catch (err) {
       if (!isStepUpCancelled(err)) {
-        reportSecurityError(getErrorMessage(err, 'Could not disable MFA.'))
+        reportSecurityError(getErrorMessage(err, translateNow('account.mfa.disableFailed')))
       }
     } finally {
       setBusy(null)
@@ -400,10 +404,10 @@ export function MfaSettingsCards({
       const result = await runStepUp(() => regenerateCurrentUserRecoveryCodes())
       setSessionUser(result.user)
       dispatch({ type: 'setRecoveryCodes', recoveryCodes: result.recoveryCodes })
-      reportSecuritySuccess('Recovery codes regenerated.')
+      reportSecuritySuccess(translateNow('account.mfa.regeneratedToast'))
     } catch (err) {
       if (!isStepUpCancelled(err)) {
-        reportSecurityError(getErrorMessage(err, 'Could not regenerate recovery codes.'))
+        reportSecurityError(getErrorMessage(err, translateNow('account.mfa.regenerateFailed')))
       }
     } finally {
       setBusy(null)
@@ -414,8 +418,8 @@ export function MfaSettingsCards({
     <>
       <AccountRow
         testId="security-mfa-card"
-        title="Two-factor authentication"
-        status={user.mfaEnabled ? 'On' : 'Off'}
+        title={t('account.mfa.title')}
+        status={user.mfaEnabled ? t('common.on') : t('common.off')}
         statusActive={user.mfaEnabled}
         action={
           user.mfaEnabled ? (
@@ -424,10 +428,10 @@ export function MfaSettingsCards({
               variant="secondary"
               size="md"
               disabled={busy !== null}
-              aria-label="Manage two-factor authentication"
+              aria-label={t('account.mfa.manageLabel')}
               onClick={() => setManaging(true)}
             >
-              Manage
+              {t('account.mfa.manage')}
             </Button>
           ) : (
             <Button
@@ -438,14 +442,14 @@ export function MfaSettingsCards({
               onClick={() => void handleStartMfa()}
               data-testid="security-mfa-enable"
             >
-              <span>{busy === 'mfa-start' ? 'Starting...' : 'Enable'}</span>
+              <span>{busy === 'mfa-start' ? t('account.mfa.starting') : t('account.mfa.enable')}</span>
             </Button>
           )
         }
       />
       <AccountRow
         testId="security-recovery-card"
-        title="Recovery codes"
+        title={t('account.mfa.recoveryCodes')}
         status={recoveryStatus}
         action={
           <Button
@@ -456,27 +460,27 @@ export function MfaSettingsCards({
             onClick={() => void handleRegenerateRecoveryCodes()}
             data-testid="security-recovery-regenerate"
           >
-            <span>{busy === 'recovery' ? 'Generating...' : 'Generate codes'}</span>
+            <span>{busy === 'recovery' ? t('account.mfa.generating') : t('account.mfa.generateCodes')}</span>
           </Button>
         }
       />
 
       <Dialog
         open={managing}
-        title="Two-factor authentication"
+        title={t('account.mfa.title')}
         onClose={() => { if (!busy) setManaging(false) }}
         footer={
           <>
-            <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => setManaging(false)}>Close</Button>
+            <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => setManaging(false)}>{t('common.close')}</Button>
             <Button variant="secondary" tone="danger" size="sm" disabled={busy !== null} onClick={() => void handleDisableMfa()} data-testid="security-mfa-disable">
-              {busy === 'mfa-disable' ? 'Disabling…' : 'Disable two-factor authentication'}
+              {busy === 'mfa-disable' ? t('account.mfa.disabling') : t('account.mfa.disable')}
             </Button>
           </>
         }
       >
         <p className={styles.secondaryText}>
-          {user.mfaEnabledAt ? `Enabled on ${formatSecurityDate(user.mfaEnabledAt)}. ` : ''}
-          Signing in requires a code from your authenticator app. Disabling this also invalidates your recovery codes.
+          {user.mfaEnabledAt ? t('account.mfa.enabledOn', { date: formatSecurityDate(user.mfaEnabledAt) }) : ''}
+          {t('account.mfa.manageBody')}
         </p>
       </Dialog>
       <TotpSetupDialog

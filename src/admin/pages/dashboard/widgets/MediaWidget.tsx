@@ -26,6 +26,7 @@ import { MediaViewerWindow } from '@admin/pages/media/components/MediaViewerWind
 import { useStandaloneMediaEditor } from '@admin/pages/media/hooks/useStandaloneMediaEditor'
 import { useMediaStats } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useFormat, useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 // Indexes that get the accent tint vs. the muted surface in the
@@ -40,6 +41,8 @@ function formatSize(bytes: number): string {
 }
 
 export function MediaWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data: stats, loading: isLoading, error, refresh } = useMediaStats()
   const count = stats?.count
   const totalBytes = stats?.totalBytes
@@ -110,7 +113,7 @@ export function MediaWidget({ span, editing }: DashboardWidgetRendererProps) {
     <>
       <Widget
         widgetId="media"
-        title="Media"
+        title={t('dashboard.widgets.heading.media')}
         icon={ImageSolidIcon}
         tint="peach"
         span={span}
@@ -121,8 +124,8 @@ export function MediaWidget({ span, editing }: DashboardWidgetRendererProps) {
         <WidgetLoadError message={error} />
         {stats && (<>
         <StatValue
-          value={(count ?? 0).toLocaleString()}
-          sub={<span>files · {formatSize(totalBytes ?? 0)}</span>}
+          value={format.number(count ?? 0)}
+          sub={<span>{t('dashboard.widgets.media.sub', { size: formatSize(totalBytes ?? 0) })}</span>}
         />
         {thumbs.length > 0 ? (
           <div className={styles.mediaGrid}>
@@ -150,8 +153,8 @@ export function MediaWidget({ span, editing }: DashboardWidgetRendererProps) {
                   size="sm"
                   className={styles.mediaCellThumb}
                   onClick={() => openViewer(thumb.id)}
-                  aria-label={`Open ${thumb.altText || 'media asset'} in viewer`}
-                  tooltip="Open in viewer"
+                  aria-label={t('dashboard.widgets.media.openAsset', { name: thumb.altText || t('dashboard.widgets.media.assetFallback') })}
+                  tooltip={t('dashboard.widgets.media.openViewer')}
                 >
                   <Image
                     src={thumb.publicPath}
@@ -167,7 +170,7 @@ export function MediaWidget({ span, editing }: DashboardWidgetRendererProps) {
             })}
           </div>
         ) : (
-          <p className={styles.widgetFootHint}>Nothing uploaded yet.</p>
+          <p className={styles.widgetFootHint}>{t('dashboard.widgets.media.nothingUploaded')}</p>
         )}
         </>)}
       </Widget>

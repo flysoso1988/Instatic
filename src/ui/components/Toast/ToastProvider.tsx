@@ -22,6 +22,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { CircleAlertSolidIcon } from 'pixel-art-icons/icons/circle-alert-solid'
@@ -68,6 +69,7 @@ function ToastIcon({ kind }: { kind: ToastKind }) {
 }
 
 export function ToastProvider() {
+  const t = useT()
   const [items, setItems] = useState<ReadonlyArray<Toast>>([])
   const [paused, setPaused] = useState(false)
   const portalRoot = typeof document !== 'undefined' ? getToastRoot() : null
@@ -110,7 +112,7 @@ export function ToastProvider() {
     <div
       className={styles.stack}
       data-testid="toast-stack"
-      aria-label="Notifications"
+      aria-label={t('ui.notifications')}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -137,6 +139,7 @@ async function runToastAction(
 }
 
 function ToastItem({ toast }: { toast: Toast }) {
+  const t = useT()
   const [actionPending, setActionPending] = useState(false)
 
   async function handleAction() {
@@ -177,7 +180,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         variant="ghost"
         size="xs"
         iconOnly
-        aria-label="Dismiss notification"
+        aria-label={t('ui.dismissNotification')}
         onClick={() => dismissToast(toast.id)}
       >
         <CloseIcon size={14} aria-hidden="true" />

@@ -13,6 +13,7 @@
  * (RowDetail) where every cell is an editable input.
  */
 import type { ReactElement } from 'react'
+import { getLocale, useT } from '@admin/i18n'
 import {
   readBooleanCell,
   readFieldSchemaCell,
@@ -56,7 +57,8 @@ interface CellDisplayProps {
 // ---------------------------------------------------------------------------
 
 function Empty(): ReactElement {
-  return <span className={styles.empty} aria-label="Empty">—</span>
+  const t = useT()
+  return <span className={styles.empty} aria-label={t('data.common.empty')}>—</span>
 }
 
 // ---------------------------------------------------------------------------
@@ -69,19 +71,19 @@ function formatNumber(value: number, field: Extract<DataField, { type: 'number' 
     : {} as Intl.NumberFormatOptions
   try {
     if (field.format === 'currency') {
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(getLocale(), {
         style: 'currency',
         currency: field.currency || 'USD',
         ...intOpts,
       }).format(value)
     }
     if (field.format === 'percent') {
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(getLocale(), {
         style: 'percent',
         ...intOpts,
       }).format(value)
     }
-    return new Intl.NumberFormat(undefined, intOpts).format(value)
+    return new Intl.NumberFormat(getLocale(), intOpts).format(value)
   } catch {
     return String(value)
   }
@@ -95,7 +97,7 @@ function formatDate(iso: string, withTime: boolean): string | null {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
   if (withTime) {
-    return d.toLocaleString(undefined, {
+    return d.toLocaleString(getLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -103,7 +105,7 @@ function formatDate(iso: string, withTime: boolean): string | null {
       minute: '2-digit',
     })
   }
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(getLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -147,9 +149,10 @@ function NumberDisplay({
 }
 
 function BooleanDisplay({ value }: { value: boolean }): ReactElement {
+  const t = useT()
   if (value) {
     return (
-      <span className={styles.boolTrue} aria-label="Yes">
+      <span className={styles.boolTrue} aria-label={t('data.common.yes')}>
         <CheckIcon size={12} aria-hidden="true" />
       </span>
     )
@@ -371,6 +374,7 @@ export function CellDisplayRenderer({
   tables,
   rows,
 }: CellDisplayProps): ReactElement {
+  const t = useT()
   switch (field.type) {
     case 'text': {
       return <TextDisplay value={readStringCell(cells, field.id)} />
@@ -431,19 +435,19 @@ export function CellDisplayRenderer({
       if (items.length === 0) return <Empty />
       return (
         <span className={styles.text}>
-          {items.length} {items.length === 1 ? 'item' : 'items'}
+          {t('data.repeater.itemCount', { count: items.length })}
         </span>
       )
     }
     case 'pageTree': {
       const tree = readNodeTreeCell(cells, field.id)
       if (!tree) return <Empty />
-      return <span className={styles.text}>Page tree</span>
+      return <span className={styles.text}>{t('data.fieldTypes.pageTree')}</span>
     }
     case 'fieldSchema': {
       const params = readFieldSchemaCell(cells, field.id)
       if (params.length === 0) return <Empty />
-      const label = params.length === 1 ? '1 param' : `${params.length} params`
+      const label = t('data.fields.paramCount', { count: params.length })
       return <span className={styles.text}>{label}</span>
     }
     default: {

@@ -14,6 +14,7 @@ import {
   readTitleCell,
   stripPostTypeBuiltInCells,
 } from '@core/data/cells'
+import { t as translateNow } from '@admin/i18n'
 import { slugFromTitle } from '@core/utils/slug'
 import { getErrorMessage } from '@core/utils/errorMessage'
 
@@ -125,7 +126,7 @@ export function useContentEntryDraft({
       setSaveMessage('saved')
     } catch (err) {
       setSaveMessage('error')
-      setError(getErrorMessage(err, 'Could not save draft'))
+      setError(getErrorMessage(err, translateNow('content.errors.saveDraft')))
     }
   }
 
@@ -147,7 +148,7 @@ export function useContentEntryDraft({
       setSaveMessage('published')
     } catch (err) {
       setSaveMessage('error')
-      setError(getErrorMessage(err, 'Could not publish entry'))
+      setError(getErrorMessage(err, translateNow('content.errors.publishEntry')))
     }
   }
 
@@ -163,7 +164,7 @@ export function useContentEntryDraft({
       // surfaces it via the `SchedulePublishDialog`, not through this
       // bare status setter. Reject defensively so a future caller can't
       // slip 'scheduled' through with no time set.
-      setError('Use the schedule dialog to set a publish time')
+      setError(translateNow('content.errors.useScheduleDialog'))
       return
     }
 
@@ -178,7 +179,7 @@ export function useContentEntryDraft({
       setSaveMessage('idle')
     } catch (err) {
       setSaveMessage('error')
-      setError(getErrorMessage(err, 'Could not update entry status'))
+      setError(getErrorMessage(err, translateNow('content.errors.updateEntryStatus')))
     }
   }
 

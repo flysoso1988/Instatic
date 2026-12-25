@@ -19,6 +19,7 @@
  * of the editor uses; non-destructive switches commit immediately.
  */
 import { useRef, useState, type CSSProperties } from 'react'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { CodeIcon } from 'pixel-art-icons/icons/code'
 import { SlidersHorizontalIcon } from 'pixel-art-icons/icons/sliders-horizontal'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
@@ -36,10 +37,10 @@ import styles from './FrameworkManagerDialog.module.css'
 
 interface StateOption {
   id: FrameworkPreset
-  title: string
-  desc: string
+  title: TranslationKey
+  desc: TranslationKey
   icon: PixelArtIconComponent
-  bullets: readonly string[]
+  bullets: readonly TranslationKey[]
   /** Removal is destructive — gated behind `capabilities.canRemove`. */
   destructive?: boolean
 }
@@ -47,36 +48,36 @@ interface StateOption {
 const STATES: readonly StateOption[] = [
   {
     id: 'full',
-    title: 'Full framework',
-    desc: 'Utility classes + variables. The complete Core Framework, ready to use on the canvas.',
+    title: 'shared.frameworkManager.states.full.title',
+    desc: 'shared.frameworkManager.states.full.desc',
     icon: CodeIcon,
     bullets: [
-      'Color, text & spacing utility classes',
-      ':root variables for every token',
-      'Whole utility set shipped in framework.css',
+      'shared.frameworkManager.states.full.bulletColorTextSpacing',
+      'shared.frameworkManager.states.rootVars',
+      'shared.frameworkManager.states.full.bulletShipped',
     ],
   },
   {
     id: 'variables',
-    title: 'Variables only',
-    desc: 'Just the :root custom properties — bring your own classes and CSS.',
+    title: 'shared.frameworkManager.states.variables.title',
+    desc: 'shared.frameworkManager.states.variables.desc',
     icon: SlidersHorizontalIcon,
     bullets: [
-      ':root variables for every token',
-      'Shades, tints & transparent steps',
-      'No generated utility classes',
+      'shared.frameworkManager.states.rootVars',
+      'shared.frameworkManager.states.variables.bulletShadesTints',
+      'shared.frameworkManager.states.noUtilities',
     ],
   },
   {
     id: 'none',
-    title: 'None',
-    desc: 'Remove the Core Framework entirely — every variable and generated class.',
+    title: 'shared.frameworkManager.states.none.title',
+    desc: 'shared.frameworkManager.states.none.desc',
     icon: TrashSolidIcon,
     destructive: true,
     bullets: [
-      'No :root framework variables',
-      'No generated utility classes',
-      'Your own styles stay untouched',
+      'shared.frameworkManager.states.none.bulletNoRootVars',
+      'shared.frameworkManager.states.noUtilities',
+      'shared.frameworkManager.states.none.bulletOwnStyles',
     ],
   },
 ]
@@ -107,6 +108,7 @@ export function FrameworkManagerDialog({
   initialTarget = currentState,
   onApplied,
 }: FrameworkManagerDialogProps) {
+  const t = useT()
   // Preselect `initialTarget` (defaults to the current state, not a fixed value).
   const [target, setTarget] = useState<FrameworkPreset>(initialTarget)
   const [busy, setBusy] = useState(false)
@@ -139,8 +141,8 @@ export function FrameworkManagerDialog({
         console.error('[FrameworkManagerDialog] apply failed:', err)
         pushToast({
           kind: 'error',
-          title: 'Could not update the framework',
-          body: getErrorMessage(err, 'Unknown framework error'),
+          title: translateNow('shared.frameworkManager.applyFailedTitle'),
+          body: getErrorMessage(err, translateNow('shared.frameworkManager.applyFailedFallback')),
         })
       } finally {
         setBusy(false)
@@ -176,18 +178,18 @@ export function FrameworkManagerDialog({
   )
 
   function confirmActionLabel(): string {
-    if (target === 'none') return 'Remove framework'
-    if (target === 'variables') return 'Switch to variables'
-    return 'Update framework'
+    if (target === 'none') return t('shared.frameworkManager.removeFramework')
+    if (target === 'variables') return t('shared.frameworkManager.switchToVariables')
+    return t('shared.frameworkManager.updateFramework')
   }
 
   function applyLabel(): string {
-    if (busy) return removing ? 'Removing…' : 'Applying…'
-    if (nothingToDo) return 'Up to date'
-    if (removing) return 'Remove framework'
-    if (currentState === 'none') return 'Import framework'
-    if (sameState) return 'Add missing tokens'
-    return 'Update framework'
+    if (busy) return removing ? t('shared.frameworkManager.removing') : t('shared.frameworkManager.applying')
+    if (nothingToDo) return t('shared.frameworkManager.upToDate')
+    if (removing) return t('shared.frameworkManager.removeFramework')
+    if (currentState === 'none') return t('shared.frameworkManager.importFramework')
+    if (sameState) return t('shared.frameworkManager.addMissingTokens')
+    return t('shared.frameworkManager.updateFramework')
   }
 
   return (
@@ -195,28 +197,23 @@ export function FrameworkManagerDialog({
       open={open}
       onClose={requestClose}
       eyebrow="Core Framework"
-      title={hasFramework ? 'Manage the framework' : 'Import the framework'}
+      title={t(hasFramework ? 'shared.frameworkManager.manageTitle' : 'shared.frameworkManager.importTitle')}
       size="2xl"
       initialFocusRef={applyButtonRef}
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
       footer={
         <Button variant="ghost" onClick={requestClose} disabled={busy}>
-          Close
+          {t('common.close')}
         </Button>
       }
     >
-      <p className={styles.lede}>
-        Seed your design tokens from the Core Framework defaults: colors, a
-        fluid type scale, a spacing scale, heading / body / mono font tokens,
-        and their utility classes. Pick the state you want; switching adds
-        what's missing and strips what the new state drops.
-      </p>
+      <p className={styles.lede}>{t('shared.frameworkManager.lede')}</p>
 
       <div
         className={styles.options}
         role="radiogroup"
-        aria-label="Framework state"
+        aria-label={t('shared.frameworkManager.stateAria')}
         style={{ '--option-count': visibleStates.length } as CSSProperties}
       >
         {visibleStates.map((option) => {
@@ -240,21 +237,21 @@ export function FrameworkManagerDialog({
                 <span className={styles.optionIcon} aria-hidden="true">
                   <OptionIcon size={16} />
                 </span>
-                <span className={styles.optionTitle}>{option.title}</span>
+                <span className={styles.optionTitle}>{t(option.title)}</span>
                 {selected && (
                   <span className={styles.optionTick} aria-hidden="true">
                     <CheckIcon size={11} />
                   </span>
                 )}
               </span>
-              <span className={styles.optionDesc}>{option.desc}</span>
+              <span className={styles.optionDesc}>{t(option.desc)}</span>
               <ul className={styles.optionBullets}>
                 {option.bullets.map((bullet) => (
                   <li key={bullet}>
                     <span className={styles.bulletIcon} aria-hidden="true">
                       <CheckIcon size={11} />
                     </span>
-                    <span>{bullet}</span>
+                    <span>{t(bullet)}</span>
                   </li>
                 ))}
               </ul>

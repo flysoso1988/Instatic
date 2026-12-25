@@ -10,18 +10,23 @@
  * derived from schemas) because they're small, stable, and we want
  * explicit user-facing labels per field — not auto-camelCase magic.
  *
+ * Labels and descriptions are i18n keys resolved at render time. Built-in
+ * field labels hold keys too; owner-defined member profile fields (merged in
+ * by `memberSourceFields`) hold raw labels because they are site data.
+ *
  * Each field's `format` lines up with `LoopSourceField['format']` so the
  * same compatibility filter the loop picker uses works here verbatim.
  */
 
+import type { TranslationKey } from '@admin/i18n'
 import type { LoopSourceField } from '@core/loops/types'
 
 export type SystemSourceId = 'page' | 'site' | 'route' | 'member'
 
 interface SystemSource {
   id: SystemSourceId
-  label: string
-  description: string
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
   fields: LoopSourceField[]
 }
 
@@ -31,13 +36,13 @@ interface SystemSource {
 
 const PAGE_SOURCE: SystemSource = {
   id: 'page',
-  label: 'Page',
-  description: 'Fields of the page currently being rendered.',
+  labelKey: 'shared.binding.sources.page.label',
+  descriptionKey: 'shared.binding.sources.page.description',
   fields: [
-    { id: 'title', label: 'Page title' },
-    { id: 'slug', label: 'Slug' },
-    { id: 'permalink', label: 'Permalink', format: 'url' },
-    { id: 'parentSlug', label: 'Parent slug' },
+    { id: 'title', label: 'shared.binding.sources.page.fields.title' },
+    { id: 'slug', label: 'shared.binding.sources.page.fields.slug' },
+    { id: 'permalink', label: 'shared.binding.sources.page.fields.permalink', format: 'url' },
+    { id: 'parentSlug', label: 'shared.binding.sources.page.fields.parentSlug' },
   ],
 }
 
@@ -47,10 +52,10 @@ const PAGE_SOURCE: SystemSource = {
 
 const SITE_SOURCE: SystemSource = {
   id: 'site',
-  label: 'Site',
-  description: 'Site-wide author-facing fields.',
+  labelKey: 'shared.binding.sources.site.label',
+  descriptionKey: 'shared.binding.sources.site.description',
   fields: [
-    { id: 'name', label: 'Site name' },
+    { id: 'name', label: 'shared.binding.sources.site.fields.name' },
   ],
 }
 
@@ -60,11 +65,11 @@ const SITE_SOURCE: SystemSource = {
 
 const ROUTE_SOURCE: SystemSource = {
   id: 'route',
-  label: 'Route',
-  description: 'Current URL path and slug. Useful for SEO and breadcrumbs.',
+  labelKey: 'shared.binding.sources.route.label',
+  descriptionKey: 'shared.binding.sources.route.description',
   fields: [
-    { id: 'path', label: 'Path', format: 'url' },
-    { id: 'slug', label: 'URL slug' },
+    { id: 'path', label: 'shared.binding.sources.route.fields.path', format: 'url' },
+    { id: 'slug', label: 'shared.binding.sources.route.fields.slug' },
   ],
 }
 
@@ -82,19 +87,19 @@ const ROUTE_SOURCE: SystemSource = {
  */
 const MEMBER_SOURCE: SystemSource = {
   id: 'member',
-  label: 'Member',
-  description: 'The signed-in member. Empty when the visitor is signed out.',
+  labelKey: 'shared.binding.sources.member.label',
+  descriptionKey: 'shared.binding.sources.member.description',
   fields: [
-    { id: 'email', label: 'Email address' },
-    { id: 'profile.name', label: 'Name' },
-    { id: 'tagList', label: 'Tags' },
-    { id: 'appRequest.name', label: 'App asking: name' },
-    { id: 'appRequest.access', label: 'App asking: what it sees' },
-    { id: 'appRequest.returnsTo', label: 'App asking: where it runs' },
-    { id: 'appRequest.code', label: 'App connection: matching code' },
-    { id: 'appRequest.email', label: 'App connection: verified address' },
-    { id: 'appRequest.message', label: 'App connection: error message' },
-    { id: 'appRequest.device', label: 'App asking: device name' },
+    { id: 'email', label: 'shared.binding.sources.member.fields.email' },
+    { id: 'profile.name', label: 'shared.binding.sources.member.fields.profileName' },
+    { id: 'tagList', label: 'shared.binding.sources.member.fields.tagList' },
+    { id: 'appRequest.name', label: 'shared.binding.sources.member.fields.appRequestName' },
+    { id: 'appRequest.access', label: 'shared.binding.sources.member.fields.appRequestAccess' },
+    { id: 'appRequest.returnsTo', label: 'shared.binding.sources.member.fields.appRequestReturnsTo' },
+    { id: 'appRequest.code', label: 'shared.binding.sources.member.fields.appRequestCode' },
+    { id: 'appRequest.email', label: 'shared.binding.sources.member.fields.appRequestEmail' },
+    { id: 'appRequest.message', label: 'shared.binding.sources.member.fields.appRequestMessage' },
+    { id: 'appRequest.device', label: 'shared.binding.sources.member.fields.appRequestDevice' },
   ],
 }
 

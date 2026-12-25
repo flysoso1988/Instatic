@@ -17,6 +17,7 @@
  */
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { ChainedCommands, Editor } from '@tiptap/core'
 import { Button } from '@ui/components/Button'
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '@ui/components/ContextMenu'
@@ -65,8 +66,9 @@ interface QuickInsertContext {
 }
 
 interface QuickInsertOption {
-  label: string
-  description: string
+  id: string
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
   icon: ReactNode
   /**
    * Section the option belongs to. The menu groups items by section with
@@ -86,57 +88,65 @@ const QUICK_INSERT: QuickInsertOption[] = [
   // works whether the current block is empty or has content.
   {
     section: 'turn-into',
-    label: 'Paragraph',
-    description: 'Plain text',
+    id: 'paragraph',
+    labelKey: 'content.blocks.paragraph',
+    descriptionKey: 'content.blocks.desc.paragraph',
     icon: <TextStartTIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.setParagraph().run(),
   },
   {
     section: 'turn-into',
-    label: 'Heading 2',
-    description: 'Section title',
+    id: 'heading-2',
+    labelKey: 'content.blocks.heading2',
+    descriptionKey: 'content.blocks.desc.heading2',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.setNode('heading', { level: 2 }).run(),
   },
   {
     section: 'turn-into',
-    label: 'Heading 3',
-    description: 'Sub-section',
+    id: 'heading-3',
+    labelKey: 'content.blocks.heading3',
+    descriptionKey: 'content.blocks.desc.heading3',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.setNode('heading', { level: 3 }).run(),
   },
   {
     section: 'turn-into',
-    label: 'Heading 4',
-    description: 'Small heading',
+    id: 'heading-4',
+    labelKey: 'content.blocks.heading4',
+    descriptionKey: 'content.blocks.desc.heading4',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.setNode('heading', { level: 4 }).run(),
   },
   {
     section: 'turn-into',
-    label: 'Bullet list',
-    description: 'Unordered list',
+    id: 'bullet-list',
+    labelKey: 'content.blocks.bulletList',
+    descriptionKey: 'content.blocks.desc.bulletList',
     icon: <BulletlistSolidIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.toggleBulletList().run(),
   },
   {
     section: 'turn-into',
-    label: 'Numbered list',
-    description: 'Ordered list',
+    id: 'ordered-list',
+    labelKey: 'content.blocks.numberedList',
+    descriptionKey: 'content.blocks.desc.numberedList',
     icon: <BulletlistSolidIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.toggleOrderedList().run(),
   },
   {
     section: 'turn-into',
-    label: 'Quote',
-    description: 'Block quote',
+    id: 'blockquote',
+    labelKey: 'content.blocks.quote',
+    descriptionKey: 'content.blocks.desc.quote',
     icon: <TextPlusIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.toggleBlockquote().run(),
   },
   {
     section: 'turn-into',
-    label: 'Code block',
-    description: 'Fenced code',
+    id: 'code-block',
+    labelKey: 'content.blocks.codeBlock',
+    descriptionKey: 'content.blocks.desc.codeBlock',
     icon: <CodeIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.toggleCodeBlock().run(),
   },
@@ -144,8 +154,9 @@ const QUICK_INSERT: QuickInsertOption[] = [
   // ── Insert ───────────────────────────────────────────────────────────
   {
     section: 'insert',
-    label: 'Image / Video',
-    description: 'From media library',
+    id: 'media',
+    labelKey: 'content.blocks.imageVideo',
+    descriptionKey: 'content.blocks.desc.imageVideo',
     icon: <ImagesSolidIcon size={14} aria-hidden="true" />,
     needsMedia: true,
     apply: ({ onPickMedia }) => {
@@ -160,8 +171,9 @@ const QUICK_INSERT: QuickInsertOption[] = [
   },
   {
     section: 'insert',
-    label: 'Divider',
-    description: 'Horizontal rule',
+    id: 'divider',
+    labelKey: 'content.blocks.divider',
+    descriptionKey: 'content.blocks.desc.divider',
     icon: <MinusIcon size={14} aria-hidden="true" />,
     apply: ({ chain }) => chain.setHorizontalRule().run(),
   },
@@ -172,15 +184,17 @@ const QUICK_INSERT: QuickInsertOption[] = [
   // the doc tree before issuing the transaction.
   {
     section: 'block',
-    label: 'Duplicate',
-    description: 'Clone this block below',
+    id: 'duplicate',
+    labelKey: 'content.blocks.duplicate',
+    descriptionKey: 'content.blocks.desc.duplicate',
     icon: <CopySolidIcon size={14} aria-hidden="true" />,
     apply: ({ editor }) => duplicateCurrentBlock(editor),
   },
   {
     section: 'block',
-    label: 'Delete',
-    description: 'Remove this block',
+    id: 'delete',
+    labelKey: 'content.blocks.delete',
+    descriptionKey: 'content.blocks.desc.delete',
     icon: <TrashSolidIcon size={14} aria-hidden="true" />,
     apply: ({ editor }) => deleteCurrentBlock(editor),
   },
@@ -226,6 +240,7 @@ interface ButtonPosition {
 }
 
 export function BodyFloatingMenu({ editor, onPickMedia, iframeEl }: BodyFloatingMenuProps) {
+  const t = useT()
   const options = QUICK_INSERT.filter((option) => !option.needsMedia || onPickMedia !== undefined)
   // The button's vertical position. `null` means "don't render" — the
   // selection isn't on an empty top-level paragraph, or the editor is
@@ -299,8 +314,8 @@ export function BodyFloatingMenu({ editor, onPickMedia, iframeEl }: BodyFloating
           variant="ghost"
           size="xs"
           iconOnly
-          tooltip="Block options"
-          aria-label="Block options"
+          tooltip={t('content.floating.blockOptions')}
+          aria-label={t('content.floating.blockOptions')}
           data-testid="content-floating-menu"
           className={styles.gutterButton}
           // In Write mode the button uses the CSS-defined absolute
@@ -338,7 +353,7 @@ export function BodyFloatingMenu({ editor, onPickMedia, iframeEl }: BodyFloating
           width={220}
           minWidth={220}
           zIndex={10001}
-          ariaLabel="Block options"
+          ariaLabel={t('content.floating.blockOptions')}
           onClose={() => setMenuRect(null)}
         >
           {options.map((option, index) => {
@@ -347,7 +362,7 @@ export function BodyFloatingMenu({ editor, onPickMedia, iframeEl }: BodyFloating
             const prev = index > 0 ? options[index - 1] : null
             const showDivider = prev !== null && prev.section !== option.section
             return (
-              <Fragment key={option.label}>
+              <Fragment key={option.id}>
                 {showDivider && <ContextMenuSeparator />}
                 <ContextMenuItem
                   onClick={() => {
@@ -367,7 +382,7 @@ export function BodyFloatingMenu({ editor, onPickMedia, iframeEl }: BodyFloating
                   }}
                 >
                   {option.icon}
-                  <span>{option.label}</span>
+                  <span>{t(option.labelKey)}</span>
                 </ContextMenuItem>
               </Fragment>
             )

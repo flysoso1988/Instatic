@@ -27,13 +27,14 @@ import { Skeleton } from '@ui/components/Skeleton'
 import { TagPill } from '@ui/components/TagPill'
 import { dismissToast, pushToast } from '@ui/components/Toast'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { MergeBranchDialog } from './MergeBranchDialog'
 import { ReviewChangeCard } from './ReviewChangeCard'
 import { ReviewFooter } from './ReviewFooter'
 import { ReviewNoteDialog } from './ReviewNoteDialog'
 import { ReviewThread } from './ReviewThread'
 import {
-  FILTER_LABELS,
+  FILTER_LABEL_KEYS,
   REQUEST_ENTITY_KEY,
   REVIEW_FILTERS,
   isPageChange,
@@ -56,6 +57,7 @@ export function BranchReviewPage() {
 }
 
 function BranchReviewGate({ branchId }: { branchId: string }) {
+  const t = useT()
   const branches = useBranchStore((state) => state.branches)
   const branchesLoaded = useBranchStore((state) => state.branchesLoaded)
   const activeBranchId = useActiveBranchId()
@@ -101,15 +103,15 @@ function BranchReviewGate({ branchId }: { branchId: string }) {
               <div className={styles.state} role="alert">
                 <span>
                   {branch?.id === MAIN_BRANCH_ID
-                    ? 'Main is the live site; it is what branches merge into.'
-                    : `There is no branch “${branchId}”.`}
+                    ? t('branch.review.gateMain')
+                    : t('branch.review.gateMissing', { id: branchId })}
                 </span>
                 <Button variant="secondary" size="sm" type="button" onClick={() => navigate('/admin/site')} data-testid="branch-review-back">
-                  Back to the site
+                  {t('branch.review.backToSite')}
                 </Button>
               </div>
             ) : (
-              <div className={styles.loading} aria-busy="true" aria-label="Loading the branch">
+              <div className={styles.loading} aria-busy="true" aria-label={t('branch.review.loadingBranch')}>
                 <Skeleton width="40%" height={14} radius={999} />
                 <Skeleton width="70%" height={14} radius={999} />
               </div>
@@ -127,14 +129,15 @@ interface ReviewProps {
   onReturnToMain: () => void
 }
 
-function reportReviewError(label: string, err: unknown): boolean {
+function reportReviewError(failureKey: TranslationKey, err: unknown): boolean {
   if (err instanceof Error && err.message === StepUpCancelledMessage) return false
-  console.error(`[branch-review] ${label} failed:`, err)
-  pushToast({ kind: 'error', title: `Could not ${label}`, body: getErrorMessage(err, 'Unknown review error') })
+  console.error(`[branch-review] ${failureKey} failed:`, err)
+  pushToast({ kind: 'error', title: translateNow(failureKey), body: getErrorMessage(err, translateNow('branch.review.unknownReviewError')) })
   return true
 }
 
 function Review({ branch, onReturnToMain }: ReviewProps) {
+  const t = useT()
   const branchId = branch.id
   const branchName = branch.name
   const user = useAuthenticatedAdminUser()
@@ -168,7 +171,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
             <div className={styles.state} role="alert">
               <span>{data.loadError}</span>
               <Button variant="secondary" size="sm" type="button" onClick={() => { void data.reload() }}>
-                Try again
+                {t('branch.review.tryAgain')}
               </Button>
             </div>
           </div>
@@ -182,7 +185,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
         workspace="branchReview"
         contentCanvas={(
           <div className={styles.canvas}>
-            <div className={styles.loading} aria-busy="true" aria-label="Comparing the branch with main">
+            <div className={styles.loading} aria-busy="true" aria-label={t('branch.review.comparingBranch')}>
               <Skeleton width="40%" height={14} radius={999} />
               <Skeleton width="70%" height={14} radius={999} />
               <Skeleton width="55%" height={14} radius={999} />
@@ -213,14 +216,14 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
     plan.changes.filter((change) => matchesFilter(change, id, commentsFor(change.key).length)).length +
       (id === 'comments' && conversation.length ? 1 : 0)
 
-  async function withBusy(label: string, action: () => Promise<unknown>): Promise<boolean> {
+  async function withBusy(failureKey: TranslationKey, action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true)
     try {
       await action()
       return true
     } catch (err) {
       // A request that changed under us is the usual cause: show the truth.
-      if (reportReviewError(label, err)) void data.reload()
+      if (reportReviewError(failureKey, err)) void data.reload()
       return false
     } finally {
       setBusy(false)
@@ -229,22 +232,22 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
 
   async function runMerge(): Promise<void> {
     setDialog(null)
-    await withBusy('merge the branch', async () => {
+    await withBusy('branch.review.failMerge', async () => {
       const result = await runStepUp(() => mergeBranch(branchId, 'merge', { resolutions, deleteBranch: deleteAfter }))
       const count = result.plan.changes.length
       const toastId = pushToast({
         kind: 'success',
-        title: `Merged ${branchName} into main`,
-        body: `${count} change${count === 1 ? '' : 's'} landed in main's draft. Publish when you're ready.${result.branchDeleted ? ' The branch was deleted.' : ''}`,
+        title: translateNow('branch.review.mergeToastTitle', { branch: branchName }),
+        body: `${translateNow('branch.review.mergeToastBody', { count })}${result.branchDeleted ? translateNow('branch.review.mergeToastDeleted') : ''}`,
         ...(result.merge ? {
           action: {
-            label: 'Undo',
+            label: translateNow('branch.review.undo'),
             onSelect: async () => {
               try {
                 await undoMerge()
                 dismissToast(toastId)
               } catch (err) {
-                reportReviewError('undo the merge', err)
+                reportReviewError('branch.review.failUndoMerge', err)
               }
             },
           },
@@ -259,17 +262,17 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
     const { restoredCount } = await runStepUp(() => undoBranchMerge(branchId, 'merge'))
     pushToast({
       kind: 'success',
-      title: `Undid the merge of ${branchName}`,
-      body: `${restoredCount} change${restoredCount === 1 ? '' : 's'} put back. Main's draft is as it was before the merge.`,
+      title: translateNow('branch.review.undoToastTitle', { branch: branchName }),
+      body: translateNow('branch.review.undoToastBody', { count: restoredCount }),
     })
   }
 
-  const changeCountLabel = `${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}`
+  const changeCountLabel = t('branch.counts.changes', { count: plan.changes.length })
   const title = request?.status === 'declined'
-    ? `Changes requested on ${branchName}`
+    ? t('branch.review.titleDeclined', { branch: branchName })
     : request?.status === 'merged'
-      ? `${branchName} was merged into main`
-      : `Merge ${branchName} into main`
+      ? t('branch.review.titleMerged', { branch: branchName })
+      : t('branch.review.titleMerge', { branch: branchName })
 
   return (
     <AdminWorkspaceCanvasLayout
@@ -280,39 +283,43 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
             <div className={styles.scroll}>
               <header className={styles.header}>
                 <div className={styles.headerMain}>
-                  <div className={styles.eyebrow}>Merge review · {branchName} → main</div>
+                  <div className={styles.eyebrow}>{t('branch.review.eyebrow', { branch: branchName })}</div>
                   <h1 className={styles.title} data-testid="branch-review-title">{title}</h1>
                   <div className={styles.meta}>
                     {request && <StatusPill status={request.status} unresolved={open ? unresolved.length : 0} />}
                     {request ? (
                       <span>
-                        <strong>{request.requestedBy?.displayName ?? 'Removed user'}</strong> requested {relativeIsoAgo(request.createdAt)}
+                        <strong>{request.requestedBy?.displayName ?? t('branch.review.removedUser')}</strong> {t('branch.review.requestedWhen', { when: relativeIsoAgo(request.createdAt) })}
                       </span>
                     ) : (
-                      <span>No merge request yet</span>
+                      <span>{t('branch.review.noRequestYet')}</span>
                     )}
                     <span>{changeCountLabel}</span>
                     {plan.conflictCount > 0 && (
-                      <span className={styles.del}>{plan.conflictCount} conflict{plan.conflictCount === 1 ? '' : 's'}</span>
+                      <span className={styles.del}>{t('branch.counts.conflicts', { count: plan.conflictCount })}</span>
                     )}
-                    <span>{review.comments.length} comment{review.comments.length === 1 ? '' : 's'}</span>
+                    <span>{t('branch.counts.comments', { count: review.comments.length })}</span>
                   </div>
                 </div>
                 <div className={styles.filters}>
                   <FilterBar
-                    items={REVIEW_FILTERS.map((id) => ({
-                      value: id,
-                      label: (
-                        <>
-                          {FILTER_LABELS[id]}
-                          <span className={styles.filterCount}>{filterCount(id)}</span>
-                        </>
-                      ),
-                      ariaLabel: `${FILTER_LABELS[id]}, ${filterCount(id)}`,
-                    }))}
+                    items={REVIEW_FILTERS.map((id) => {
+                      const label = t(FILTER_LABEL_KEYS[id])
+                      const count = filterCount(id)
+                      return {
+                        value: id,
+                        label: (
+                          <>
+                            {label}
+                            <span className={styles.filterCount}>{count}</span>
+                          </>
+                        ),
+                        ariaLabel: t('branch.review.filterAria', { label, count }),
+                      }
+                    })}
                     value={filter}
                     onValueChange={setFilter}
-                    groupLabel="Filter changes"
+                    groupLabel={t('branch.review.filterGroup')}
                   />
                 </div>
               </header>
@@ -323,10 +330,10 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                     id="review-request"
                     left={(
                       <ReviewThread
-                        title="Conversation"
+                        title={t('branch.review.conversation')}
                         comments={conversation}
                         me={me}
-                        placeholder="Comment on the request"
+                        placeholder={t('branch.review.commentOnRequest')}
                         onPost={(body) => data.comment(REQUEST_ENTITY_KEY, body)}
                         testId="review-thread-request"
                       />
@@ -338,8 +345,8 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                             <>
                               <div className={styles.requestHead}>
                                 {request.requestedBy && <UserAvatar user={request.requestedBy} size={22} />}
-                                <strong>{request.requestedBy?.displayName ?? 'Removed user'}</strong>
-                                <span>asked to merge {branchName} into main</span>
+                                <strong>{request.requestedBy?.displayName ?? t('branch.review.removedUser')}</strong>
+                                <span>{t('branch.review.askedToMerge', { branch: branchName })}</span>
                                 <span>{relativeIso(request.createdAt)}</span>
                                 <span className={styles.spacer} />
                                 <StatusPill status={request.status} unresolved={open ? unresolved.length : 0} />
@@ -347,17 +354,17 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                               {request.note ? (
                                 <p className={styles.requestNote}>{request.note}</p>
                               ) : (
-                                <p className={styles.cardEmpty}>No note.</p>
+                                <p className={styles.cardEmpty}>{t('branch.review.noNote')}</p>
                               )}
                               {!open && plan.changes.length > 0 && (
                                 <div className={styles.requestEmpty}>
                                   <span>
                                     {request.status === 'merged'
-                                      ? 'That request was merged. The changes below are new work since.'
-                                      : 'That request is closed. Request a merge again when the branch is ready.'}
+                                      ? t('branch.review.oldRequestMerged')
+                                      : t('branch.review.oldRequestClosed')}
                                   </span>
                                   <Button variant="secondary" size="sm" type="button" onClick={() => setDialog('request')} data-testid="review-request-open">
-                                    Request merge…
+                                    {t('branch.review.requestMerge')}
                                   </Button>
                                 </div>
                               )}
@@ -365,16 +372,16 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                           ) : (
                             <>
                               <div className={styles.requestHead}>
-                                <strong>No merge request yet</strong>
+                                <strong>{t('branch.review.noRequestYet')}</strong>
                               </div>
                               <div className={styles.requestEmpty}>
                                 <span>
                                   {canManage
-                                    ? 'You can merge from the bar below, or ask another manager to review by requesting a merge.'
-                                    : 'When the branch is ready, request a merge so a branch manager reviews it.'}
+                                    ? t('branch.review.noRequestManageHint')
+                                    : t('branch.review.noRequestRequesterHint')}
                                 </span>
                                 <Button variant="secondary" size="sm" type="button" onClick={() => setDialog('request')} data-testid="review-request-open">
-                                  Request merge…
+                                  {t('branch.review.requestMerge')}
                                 </Button>
                               </div>
                             </>
@@ -382,43 +389,43 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                         </div>
                         <div className={styles.facts}>
                           <div className={styles.fact}>
-                            <span className={styles.factLabel}>Changes</span>
+                            <span className={styles.factLabel}>{t('branch.review.factChanges')}</span>
                             <span className={styles.factValue}>
                               {plan.changes.length === 0
-                                ? 'Main already has everything on this branch.'
+                                ? t('branch.review.mainHasEverything')
                                 : [
-                                    counts.pages > 0 ? `${counts.pages} page${counts.pages === 1 ? '' : 's'}` : null,
-                                    counts.entries > 0 ? `${counts.entries} entr${counts.entries === 1 ? 'y' : 'ies'}` : null,
-                                    counts.tables > 0 ? `${counts.tables} table${counts.tables === 1 ? '' : 's'}` : null,
-                                    counts.files > 0 ? `${counts.files} file${counts.files === 1 ? '' : 's'}` : null,
-                                    counts.site > 0 ? 'site settings' : null,
+                                    counts.pages > 0 ? t('branch.counts.pages', { count: counts.pages }) : null,
+                                    counts.entries > 0 ? t('branch.counts.entries', { count: counts.entries }) : null,
+                                    counts.tables > 0 ? t('branch.counts.tables', { count: counts.tables }) : null,
+                                    counts.files > 0 ? t('branch.counts.files', { count: counts.files }) : null,
+                                    counts.site > 0 ? t('branch.review.siteSettings') : null,
                                   ].filter(Boolean).join(', ')}
                             </span>
                           </div>
                           <div className={styles.fact}>
-                            <span className={styles.factLabel}>Conflicts</span>
+                            <span className={styles.factLabel}>{t('branch.review.factConflicts')}</span>
                             <span className={styles.factValue}>
                               {plan.conflictCount === 0
-                                ? 'None. Main did not touch what the branch changed.'
+                                ? t('branch.review.conflictsNone')
                                 : unresolved.length === 0
-                                  ? `${plan.conflictCount} decided.`
-                                  : `${unresolved.length} need${unresolved.length === 1 ? 's' : ''} a decision before merging.`}
+                                  ? t('branch.review.conflictsDecided', { count: plan.conflictCount })
+                                  : t('branch.review.conflictsRemaining', { count: unresolved.length })}
                             </span>
                           </div>
                           <div className={styles.fact}>
-                            <span className={styles.factLabel}>Freshness</span>
+                            <span className={styles.factLabel}>{t('branch.review.factFreshness')}</span>
                             <span className={styles.factValue}>
                               {!request
-                                ? 'Compared against main as of now.'
+                                ? t('branch.review.freshnessNow')
                                 : stale
-                                  ? 'The branch changed after this request was made; the changes below are current.'
-                                  : 'The branch is unchanged since the request.'}
+                                  ? t('branch.review.freshnessStale')
+                                  : t('branch.review.freshnessSame')}
                             </span>
                           </div>
                           <div className={styles.fact}>
-                            <span className={styles.factLabel}>What merging does</span>
+                            <span className={styles.factLabel}>{t('branch.review.factMerging')}</span>
                             <span className={styles.factValue}>
-                              Writes every change to main's draft and mirrors the result onto the branch. Nothing is published.
+                              {t('branch.review.factMergingValue')}
                             </span>
                           </div>
                         </div>
@@ -428,7 +435,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                 )}
 
                 {plan.changes.length === 0 && (
-                  <div className={styles.state}>Nothing to review: main already has everything on this branch.</div>
+                  <div className={styles.state}>{t('branch.review.nothingToReview')}</div>
                 )}
 
                 {visible.map((change) => (
@@ -463,7 +470,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                     left={(
                       <div className={styles.thread} data-testid="review-decision">
                         <div className={styles.threadHead}>
-                          <span className={styles.threadTitle}>Decision</span>
+                          <span className={styles.threadTitle}>{t('branch.review.decision')}</span>
                           <span className={styles.spacer} />
                           <StatusPill status={request.status} unresolved={open ? unresolved.length : 0} />
                         </div>
@@ -471,8 +478,8 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                           <div className={styles.decision} data-tone="danger">
                             <div className={styles.decisionWho}>
                               {request.resolvedBy && <UserAvatar user={request.resolvedBy} size={18} />}
-                              <strong>{request.resolvedBy?.displayName ?? 'A branch manager'}</strong>
-                              <span className={styles.decisionWhen}>declined · {request.resolvedAt ? relativeIso(request.resolvedAt) : ''}</span>
+                              <strong>{request.resolvedBy?.displayName ?? t('branch.review.aBranchManager')}</strong>
+                              <span className={styles.decisionWhen}>{t('branch.review.decisionDeclined', { when: request.resolvedAt ? relativeIso(request.resolvedAt) : '' })}</span>
                             </div>
                             <p>{request.resolutionNote}</p>
                           </div>
@@ -481,21 +488,21 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                           <div className={styles.decision} data-tone="success">
                             <div className={styles.decisionWho}>
                               <CheckIcon size={12} aria-hidden="true" />
-                              <strong>{request.resolvedBy?.displayName ?? 'A branch manager'}</strong>
-                              <span className={styles.decisionWhen}>merged · {request.resolvedAt ? relativeIso(request.resolvedAt) : ''}</span>
+                              <strong>{request.resolvedBy?.displayName ?? t('branch.review.aBranchManager')}</strong>
+                              <span className={styles.decisionWhen}>{t('branch.review.decisionMerged', { when: request.resolvedAt ? relativeIso(request.resolvedAt) : '' })}</span>
                             </div>
-                            <p>The changes are in main's draft. Publish main when you are ready.</p>
+                            <p>{t('branch.review.decisionMergedNote')}</p>
                           </div>
                         )}
                         {request.status === 'withdrawn' && (
                           <div className={styles.decision}>
-                            <p className={styles.hint}>The request was withdrawn. Request again when the branch is ready.</p>
+                            <p className={styles.hint}>{t('branch.review.decisionWithdrawn')}</p>
                           </div>
                         )}
                         {open && (
                           <div className={styles.decision}>
                             <p className={styles.hint}>
-                              {canManage ? 'Merge or decline in the bar below.' : 'Waiting for a branch manager.'}
+                              {canManage ? t('branch.review.decisionOpenManage') : t('branch.review.decisionOpenWaiting')}
                             </p>
                           </div>
                         )}
@@ -506,23 +513,23 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
                         {open ? (
                           <div className={styles.facts} data-cols="2">
                             <div className={styles.fact}>
-                              <span className={styles.factLabel}>Merge</span>
-                              <span className={styles.factValue}>Writes every change to main's draft, mirrors the result to the branch, and deletes the branch if chosen. Asks for a password.</span>
+                              <span className={styles.factLabel}>{t('branch.review.factMergeLabel')}</span>
+                              <span className={styles.factValue}>{t('branch.review.factMergeValue')}</span>
                             </div>
                             <div className={styles.fact}>
-                              <span className={styles.factLabel}>Decline</span>
-                              <span className={styles.factValue}>Needs a note. The requester sees it here and can request again after fixing the branch.</span>
+                              <span className={styles.factLabel}>{t('branch.review.factDeclineLabel')}</span>
+                              <span className={styles.factValue}>{t('branch.review.factDeclineValue')}</span>
                             </div>
                           </div>
                         ) : (
                           <div className={styles.fact}>
-                            <span className={styles.factLabel}>Outcome</span>
+                            <span className={styles.factLabel}>{t('branch.review.factOutcomeLabel')}</span>
                             <span className={styles.factValue}>
                               {request.status === 'declined'
-                                ? 'The branch stays as it is. Fix what the note asks for and request a merge again; every comment above stays with the branch.'
+                                ? t('branch.review.outcomeDeclined')
                                 : request.status === 'merged'
-                                  ? 'Main’s draft now holds these changes. Publish main to make them live.'
-                                  : 'Nothing was merged.'}
+                                  ? t('branch.review.outcomeMerged')
+                                  : t('branch.review.outcomeWithdrawn')}
                             </span>
                           </div>
                         )}
@@ -545,7 +552,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
               onDeleteAfterChange={setDeleteAfter}
               onMerge={() => setDialog('merge')}
               onUndo={() => {
-                void withBusy('undo the merge', async () => {
+                void withBusy('branch.review.failUndoMerge', async () => {
                   await undoMerge()
                   await data.reload()
                 })
@@ -553,7 +560,7 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
               onDecline={() => setDialog('decline')}
               canDrop={canDrop}
               onDrop={() => setDialog('drop')}
-              onWithdraw={() => { void withBusy('withdraw the request', () => data.withdraw()) }}
+              onWithdraw={() => { void withBusy('branch.review.failWithdraw', () => data.withdraw()) }}
               onRequest={() => setDialog('request')}
             />
           </div>
@@ -570,16 +577,16 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
           {dialog === 'drop' && <DeleteBranchDialog branch={branch} onClose={() => setDialog(null)} />}
           {dialog === 'request' && (
             <ReviewNoteDialog
-              eyebrow="Request a merge"
-              title={`Ask to merge ${branchName} into main`}
-              hint="Say what changed and why. A branch manager reads the changes below and merges or declines."
-              placeholder="What is in this branch?"
-              confirmLabel="Send request"
+              eyebrow={t('branch.review.requestEyebrow')}
+              title={t('branch.review.requestTitle', { branch: branchName })}
+              hint={t('branch.review.requestHint')}
+              placeholder={t('branch.review.requestPlaceholder')}
+              confirmLabel={t('branch.review.sendRequest')}
               required={false}
               busy={busy}
               onClose={() => setDialog(null)}
               onConfirm={async (note) => {
-                const done = await withBusy('request the merge', () => data.request(note))
+                const done = await withBusy('branch.review.failRequest', () => data.request(note))
                 if (done) setDialog(null)
               }}
               testId="review-request"
@@ -587,17 +594,17 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
           )}
           {dialog === 'decline' && request && (
             <ReviewNoteDialog
-              eyebrow="Decline"
-              title={`What should ${request.requestedBy?.displayName ?? 'the requester'} change?`}
-              hint="The note is what the requester sees. Say what to fix."
-              placeholder="Required"
-              confirmLabel="Decline with note"
+              eyebrow={t('branch.review.declineEyebrow')}
+              title={t('branch.review.declineTitle', { name: request.requestedBy?.displayName ?? t('branch.review.theRequester') })}
+              hint={t('branch.review.declineHint')}
+              placeholder={t('branch.review.declinePlaceholder')}
+              confirmLabel={t('branch.review.declineWithNote')}
               required
               tone="danger"
               busy={busy}
               onClose={() => setDialog(null)}
               onConfirm={async (note) => {
-                const done = await withBusy('decline the request', () => data.decline(note))
+                const done = await withBusy('branch.review.failDecline', () => data.decline(note))
                 if (done) setDialog(null)
               }}
               testId="review-decline"
@@ -610,17 +617,19 @@ function Review({ branch, onReturnToMain }: ReviewProps) {
 }
 
 function threadPlaceholder(change: MergeChange): string {
-  if (isPageChange(change)) return 'Comment on this page'
-  if (change.kind === 'row') return 'Comment on this entry'
-  if (change.kind === 'table') return 'Comment on this table'
-  if (change.kind === 'file') return 'Comment on this file'
-  return 'Comment on these settings'
+  if (isPageChange(change)) return translateNow('branch.review.commentOnPage')
+  if (change.kind === 'row') return translateNow('branch.review.commentOnEntry')
+  if (change.kind === 'table') return translateNow('branch.review.commentOnTable')
+  if (change.kind === 'file') return translateNow('branch.review.commentOnFile')
+  return translateNow('branch.review.commentOnSettings')
 }
 
 function StatusPill({ status, unresolved }: { status: 'open' | 'declined' | 'merged' | 'withdrawn'; unresolved: number }) {
+  const t = useT()
+  const statusLabel = requestStatusLabel(status)
   const label = status === 'open' && unresolved > 0
-    ? `${requestStatusLabel(status)} · ${unresolved} conflict${unresolved === 1 ? '' : 's'}`
-    : requestStatusLabel(status)
+    ? t('branch.review.statusConflicts', { status: statusLabel, count: unresolved })
+    : statusLabel
   const tone = requestStatusTone(status)
   return (
     <TagPill

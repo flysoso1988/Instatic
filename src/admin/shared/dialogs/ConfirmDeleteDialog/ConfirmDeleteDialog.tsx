@@ -14,6 +14,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
+import { useT } from '@admin/i18n'
 
 interface ConfirmDeleteDialogProps {
   /** Short, action-style title. e.g. "Delete layer?" */
@@ -33,12 +34,15 @@ interface ConfirmDeleteDialogProps {
 export function ConfirmDeleteDialog({
   title,
   description,
-  confirmLabel = 'Delete',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   onCancel,
   onConfirm,
   tone = 'danger',
 }: ConfirmDeleteDialogProps) {
+  const t = useT()
+  const resolvedConfirmLabel = confirmLabel ?? t('common.delete')
+  const resolvedCancelLabel = cancelLabel ?? t('common.cancel')
   const confirmRef = useRef<HTMLButtonElement>(null)
 
   // Enter activates the focused (Confirm) button natively, but we add a
@@ -67,7 +71,7 @@ export function ConfirmDeleteDialog({
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            {cancelLabel}
+            {resolvedCancelLabel}
           </Button>
           <Button
             ref={confirmRef}
@@ -76,7 +80,7 @@ export function ConfirmDeleteDialog({
             type="button"
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </Button>
         </>
       }

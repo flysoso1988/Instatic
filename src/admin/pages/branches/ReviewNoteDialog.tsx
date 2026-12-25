@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Textarea } from '@ui/components/Input'
+import { useT } from '@admin/i18n'
 import styles from './BranchReviewPage.module.css'
 
 interface ReviewNoteDialogProps {
@@ -19,6 +20,7 @@ interface ReviewNoteDialogProps {
 }
 
 export function ReviewNoteDialog({ eyebrow, title, hint, placeholder, confirmLabel, required, tone, busy, onClose, onConfirm, testId }: ReviewNoteDialogProps) {
+  const t = useT()
   const [note, setNote] = useState('')
   const canConfirm = !busy && (!required || note.trim().length > 0)
   return (
@@ -32,7 +34,7 @@ export function ReviewNoteDialog({ eyebrow, title, hint, placeholder, confirmLab
       footer={(
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant={tone === 'danger' ? 'destructive' : 'primary'}

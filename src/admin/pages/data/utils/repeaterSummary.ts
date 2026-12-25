@@ -1,3 +1,4 @@
+import { t as translateNow } from '@admin/i18n'
 import type { RepeaterItemField } from '@core/data/schemas'
 
 const SUMMARY_FIELD_TYPES = new Set<RepeaterItemField['type']>([
@@ -40,6 +41,8 @@ export function readableRepeaterSummaryValue(
   }
   if (typeof value === 'string' && value.trim()) return value.trim()
   if (typeof value === 'number' && Number.isFinite(value)) return String(value)
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') {
+    return value ? translateNow('data.common.yes') : translateNow('data.common.no')
+  }
   return null
 }

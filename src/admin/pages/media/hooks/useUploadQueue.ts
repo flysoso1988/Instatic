@@ -14,6 +14,7 @@
  * drain in the corner.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import { checkSizeLimit } from '@core/files/upload'
 import { compiledCheck } from '@core/utils/typeboxCompiler'
 import {
@@ -147,7 +148,7 @@ export function useUploadQueue({
           if (!compiledCheck(CmsMediaAssetEnvelopeSchema, data)) {
             patchItem(item.id, {
               status: 'failed',
-              error: 'Server response did not match the expected shape',
+              error: translateNow('media.errors.badResponse'),
               progress: 1,
             })
             pumpRef.current()
@@ -165,7 +166,7 @@ export function useUploadQueue({
               patchItem(item.id, {
                 status: 'succeeded',
                 asset,
-                error: getErrorMessage(folderErr, 'Folder assignment failed'),
+                error: getErrorMessage(folderErr, translateNow('media.errors.folderAssign')),
                 progress: 1,
               })
               onUploaded(asset)
@@ -178,11 +179,12 @@ export function useUploadQueue({
         } catch (err) {
           patchItem(item.id, {
             status: 'failed',
-            error: getErrorMessage(err, 'Upload failed'),
+            error: getErrorMessage(err, translateNow('media.errors.uploadFailed')),
           })
         }
       } else {
-        const message = extractXhrErrorMessage(xhr) ?? `Upload failed with ${xhr.status}`
+        const message = extractXhrErrorMessage(xhr)
+          ?? translateNow('media.errors.uploadFailedStatus', { status: xhr.status })
         patchItem(item.id, { status: 'failed', error: message })
       }
       pumpRef.current()
@@ -191,7 +193,7 @@ export function useUploadQueue({
     xhr.onerror = () => {
       transfersRef.current.delete(item.id)
       inFlightRef.current = Math.max(0, inFlightRef.current - 1)
-      patchItem(item.id, { status: 'failed', error: 'Network error during upload' })
+      patchItem(item.id, { status: 'failed', error: translateNow('media.errors.uploadNetwork') })
       pumpRef.current()
     }
 
@@ -235,7 +237,9 @@ export function useUploadQueue({
         file,
         progress: 0,
         status: sizeCheck.ok ? 'queued' : 'failed',
-        error: sizeCheck.ok ? null : sizeCheck.message ?? `${file.name} exceeds the upload size limit`,
+        error: sizeCheck.ok
+          ? null
+          : sizeCheck.message ?? translateNow('media.errors.exceedsSizeLimit', { name: file.name }),
         asset: null,
         folderId,
         startedAt: Date.now(),

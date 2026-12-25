@@ -12,6 +12,7 @@
  * front door.
  */
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Skeleton } from '@ui/components/Skeleton'
 import { TagPill } from '@ui/components/TagPill'
@@ -89,6 +90,7 @@ export function DataSidebar({
   canExport,
   canImport,
 }: DataSidebarProps) {
+  const t = useT()
   const sidebarRef = useRef<HTMLElement | null>(null)
   const tableListRef = useRef<HTMLDivElement | null>(null)
   const [contextMenu, setContextMenu] = useState<TableContextMenuState | null>(null)
@@ -127,10 +129,10 @@ export function DataSidebar({
 
   function renderTableButton(table: DataTableListItem) {
     const selected = table.id === selectedTableId
-    const kindLabel = table.kind === 'postType' ? 'post-type'
-      : table.kind === 'page' ? 'page'
-      : table.kind === 'component' ? 'component'
-      : 'data'
+    const kindLabel = table.kind === 'postType' ? t('data.sidebar.kindPostType')
+      : table.kind === 'page' ? t('data.sidebar.kindPage')
+      : table.kind === 'component' ? t('data.sidebar.kindComponent')
+      : t('data.sidebar.kindData')
     return (
       <Button
         key={table.id}
@@ -204,7 +206,7 @@ export function DataSidebar({
     >
       {/* Rail — single icon representing the data panel */}
       <nav
-        aria-label="Data panel dock"
+        aria-label={t('data.sidebar.dockAria')}
         className={panelRailStyles.rail}
         data-testid="data-panel-rail"
       >
@@ -214,8 +216,8 @@ export function DataSidebar({
             size="md"
             iconOnly
             pressed={!dataSidebarCollapsed}
-            aria-label="Data tables panel"
-            tooltip="Data tables panel"
+            aria-label={t('data.sidebar.panelTooltip')}
+            tooltip={t('data.sidebar.panelTooltip')}
             data-testid="data-panel-rail-tables"
             data-icon="database"
             data-accent={tablesRailAccent}
@@ -238,7 +240,7 @@ export function DataSidebar({
         <div className={leftSidebarStyles.panelMount}>
           <Panel
             panelId="data-tables"
-            title="Data tables"
+            title={t('data.sidebar.title')}
             body="bare"
             onClose={() => setDataSidebarCollapsed(true)}
             headerActions={
@@ -248,8 +250,8 @@ export function DataSidebar({
                     variant="ghost"
                     size="xs"
                     iconOnly
-                    aria-label="Export site"
-                    tooltip="Export site"
+                    aria-label={t('data.export.title')}
+                    tooltip={t('data.export.title')}
                     onClick={onOpenExport}
                   >
                     <ArrowDownIcon size={13} aria-hidden="true" />
@@ -260,8 +262,8 @@ export function DataSidebar({
                     variant="ghost"
                     size="xs"
                     iconOnly
-                    aria-label="Import site"
-                    tooltip="Import site"
+                    aria-label={t('data.sidebar.importSite')}
+                    tooltip={t('data.sidebar.importSite')}
                     onClick={onOpenImport}
                   >
                     <UploadIcon size={13} aria-hidden="true" />
@@ -274,7 +276,7 @@ export function DataSidebar({
               ref={tableListRef}
               className={styles.tableList}
               role="listbox"
-              aria-label="Data tables"
+              aria-label={t('data.sidebar.title')}
               aria-busy={loading || undefined}
             >
               {loading && Array.from({ length: 4 }, (_, i) => (
@@ -310,7 +312,7 @@ export function DataSidebar({
               {!loading && !error && systemTables.length > 0 && (
                 <>
                   <div className={styles.sectionHeader}>
-                    <h3 className={styles.sectionTitle}>System</h3>
+                    <h3 className={styles.sectionTitle}>{t('data.sidebar.system')}</h3>
                     <span className={styles.sectionCount}>{systemTables.length}</span>
                   </div>
                   {systemTables.map(renderTableButton)}
@@ -320,7 +322,7 @@ export function DataSidebar({
               {!loading && !error && (
                 <>
                   <div className={styles.sectionHeader}>
-                    <h3 className={styles.sectionTitle}>Custom tables</h3>
+                    <h3 className={styles.sectionTitle}>{t('data.sidebar.customTables')}</h3>
                     <span className={styles.sectionCount}>{customTables.length}</span>
                     {canCreateTable && (
                       <span className={styles.headerActions}>
@@ -328,8 +330,8 @@ export function DataSidebar({
                           variant="ghost"
                           size="xs"
                           iconOnly
-                          aria-label="New table"
-                          tooltip="New table"
+                          aria-label={t('data.sidebar.newTable')}
+                          tooltip={t('data.sidebar.newTable')}
                           onClick={onCreateTable}
                         >
                           <PlusIcon size={13} aria-hidden="true" />
@@ -339,7 +341,7 @@ export function DataSidebar({
                   </div>
                   {customTables.length > 0
                     ? customTables.map(renderTableButton)
-                    : <p className={styles.emptyText}>None yet</p>}
+                    : <p className={styles.emptyText}>{t('data.sidebar.noneYet')}</p>}
                 </>
               )}
             </div>
@@ -368,7 +370,7 @@ export function DataSidebar({
           targetRef={sidebarRef}
           cssVariable="--left-sidebar-panel-width"
           layoutCssVariable="--left-sidebar-panel-layout-width"
-          ariaLabel="Resize data sidebar"
+          ariaLabel={t('data.sidebar.resizeAria')}
           onResize={setLeftSidebarWidth}
         />
       )}

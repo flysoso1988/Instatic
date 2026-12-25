@@ -20,6 +20,7 @@ import { composedNodeSourceId } from '@core/templates'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { Switch } from '@ui/components/Switch'
+import { t as translateNow, useT } from '@admin/i18n'
 import { treeChangeLines } from './reviewFormat'
 import styles from './BranchReviewPage.module.css'
 
@@ -85,7 +86,7 @@ function ScaledFrame({ branchId, rowId, side, title, marks, showHighlights }: Fr
     const controller = new AbortController()
     apiTextRequest(cmsBranchReviewRenderUrl(branchId, rowId, side), {
       signal: controller.signal,
-      fallbackMessage: 'Could not render the page',
+      fallbackMessage: translateNow('branch.compare.renderFailed'),
     })
       .then((text) => {
         if (!controller.signal.aborted) setHtml(text)
@@ -93,7 +94,7 @@ function ScaledFrame({ branchId, rowId, side, title, marks, showHighlights }: Fr
       .catch((err: unknown) => {
         if (isAbortError(err) || controller.signal.aborted) return
         console.error('[branch-review] page render failed:', err)
-        setError(getErrorMessage(err, 'Could not render the page'))
+        setError(getErrorMessage(err, translateNow('branch.compare.renderFailed')))
       })
     return () => controller.abort()
   }, [branchId, rowId, side])
@@ -211,6 +212,7 @@ interface PageCompareProps {
 }
 
 export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, mainLabel }: PageCompareProps) {
+  const t = useT()
   const [mode, setMode] = useState<Mode>('side')
   const [showHighlights, setShowHighlights] = useState(true)
   const [split, setSplit] = useState(50)
@@ -253,11 +255,11 @@ export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, 
         <SegmentedControl
           value={mode}
           size="xs"
-          aria-label="Compare mode"
+          aria-label={t('branch.compare.mode')}
           options={[
-            { value: 'side', label: 'Side by side' },
-            { value: 'swipe', label: 'Swipe', tooltip: bothSides ? undefined : 'Needs both sides' },
-            { value: 'list', label: 'What changed' },
+            { value: 'side', label: t('branch.compare.sideBySide') },
+            { value: 'swipe', label: t('branch.compare.swipe'), tooltip: bothSides ? undefined : t('branch.compare.needsBothSides') },
+            { value: 'list', label: t('branch.compare.whatChanged') },
           ]}
           onChange={(next) => {
             if (next === 'swipe' && !bothSides) return
@@ -267,8 +269,8 @@ export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, 
         <span className={styles.spacer} />
         {(branchMarks.length > 0 || mainMarks.length > 0) && mode !== 'list' && (
           <label className={styles.compareToggle}>
-            <Switch checked={showHighlights} onCheckedChange={setShowHighlights} switchSize="sm" aria-label="Highlight changes" />
-            <span>Highlight changes</span>
+            <Switch checked={showHighlights} onCheckedChange={setShowHighlights} switchSize="sm" aria-label={t('branch.compare.highlightChanges')} />
+            <span>{t('branch.compare.highlightChanges')}</span>
           </label>
         )}
       </div>
@@ -281,7 +283,7 @@ export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, 
             ))}
           </ul>
         ) : (
-          <p className={styles.changeListEmpty}>Only the tree's order or metadata changed.</p>
+          <p className={styles.changeListEmpty}>{t('branch.compare.treeOnlyChanged')}</p>
         )
       ) : mode === 'swipe' && bothSides ? (
         <div className={styles.swipe}>
@@ -295,23 +297,23 @@ export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, 
             onPointerCancel={releaseSwipePointer}
             data-testid="review-swipe-stack"
           >
-            <ScaledFrame branchId={branchId} rowId={rowId} side="branch" title={`${label} on the branch`} marks={branchMarks} showHighlights={showHighlights} />
+            <ScaledFrame branchId={branchId} rowId={rowId} side="branch" title={t('branch.compare.frameBranch', { label })} marks={branchMarks} showHighlights={showHighlights} />
             <div className={styles.swipeTop}>
-              <ScaledFrame branchId={branchId} rowId={rowId} side="main" title={`${label} on main`} marks={mainMarks} showHighlights={showHighlights} />
+              <ScaledFrame branchId={branchId} rowId={rowId} side="main" title={t('branch.compare.frameMain', { label })} marks={mainMarks} showHighlights={showHighlights} />
             </div>
             <span className={styles.swipeLine} />
             <span className={styles.swipeHandle} aria-hidden="true">
               <span className={styles.swipeHandleGrip} />
             </span>
             <span className={styles.swipeTagLeft}>{mainLabel}</span>
-            <span className={styles.swipeTagRight}>Branch</span>
+            <span className={styles.swipeTagRight}>{t('branch.compare.branch')}</span>
           </div>
           <input
             type="range"
             min={0}
             max={100}
             value={split}
-            aria-label="Reveal the branch version"
+            aria-label={t('branch.compare.revealBranch')}
             className={styles.swipeRange}
             onChange={(event) => setSplit(Number(event.target.value))}
           />
@@ -321,13 +323,13 @@ export function PageCompare({ branchId, rowId, label, action, tree, fieldLines, 
           {hasMain && (
             <div className={styles.compareCol}>
               <div className={styles.compareLabel}>{mainLabel}</div>
-              <ScaledFrame branchId={branchId} rowId={rowId} side="main" title={`${label} on main`} marks={mainMarks} showHighlights={showHighlights} />
+              <ScaledFrame branchId={branchId} rowId={rowId} side="main" title={t('branch.compare.frameMain', { label })} marks={mainMarks} showHighlights={showHighlights} />
             </div>
           )}
           {hasBranch && (
             <div className={styles.compareCol}>
-              <div className={styles.compareLabel}>{action === 'create' ? 'Branch, new page' : 'Branch'}</div>
-              <ScaledFrame branchId={branchId} rowId={rowId} side="branch" title={`${label} on the branch`} marks={branchMarks} showHighlights={showHighlights} />
+              <div className={styles.compareLabel}>{action === 'create' ? t('branch.compare.branchNewPage') : t('branch.compare.branch')}</div>
+              <ScaledFrame branchId={branchId} rowId={rowId} side="branch" title={t('branch.compare.frameBranch', { label })} marks={branchMarks} showHighlights={showHighlights} />
             </div>
           )}
         </div>

@@ -7,6 +7,7 @@
  * member's details and actions are on the right.
  */
 import { useState } from 'react'
+import { useT, useFormat, t as translateNow, type TranslationKey } from '@admin/i18n'
 import { useDebouncedValue } from '@admin/lib/useDebouncedValue'
 import { useDirectoryPage } from '../hooks/useDirectoryPage'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
@@ -66,10 +67,10 @@ type StatusFilter = 'all' | MemberAdminStatus
 const ALL_TAGS = ''
 const SEARCH_DELAY_MS = 250
 
-const SIGNUP_SUMMARY: Record<MemberSignupMode, string> = {
-  open: 'Sign-up is open: anyone can create an account on the site.',
-  invite: 'Sign-up is by invitation: only people you invite can join.',
-  closed: 'Sign-up is closed: nobody new can sign up. People you invite can still join.',
+const SIGNUP_SUMMARY_KEYS: Record<MemberSignupMode, TranslationKey> = {
+  open: 'users.members.signupSummary.open',
+  invite: 'users.members.signupSummary.invite',
+  closed: 'users.members.signupSummary.closed',
 }
 
 function isStepUpCancelled(err: unknown): boolean {
@@ -77,6 +78,8 @@ function isStepUpCancelled(err: unknown): boolean {
 }
 
 export function MembersTab({ canManage }: { canManage: boolean }) {
+  const t = useT()
+  const format = useFormat()
   const { runStepUp } = useStepUp()
   const confirmDelete = useConfirmDelete()
   const confirmAction = useConfirmAction()
@@ -99,9 +102,9 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
     tag: tag === ALL_TAGS ? null : tag,
   }
   const list = useDirectoryPage(JSON.stringify(query),
-    (offset, signal) => listCmsMembers({ ...query, offset }, signal), 'Could not load the members.')
+    (offset, signal) => listCmsMembers({ ...query, offset }, signal), t('users.members.errors.loadFailed'))
   const settings = useAsyncResource((signal) => getCmsMemberSettings(signal), [], {
-    fallbackError: 'Could not load the member settings.',
+    fallbackError: t('users.members.errors.loadSettingsFailed'),
   })
 
   const members = list.data?.members ?? []
@@ -111,7 +114,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
   const detailResource = useAsyncResource(
     (signal) => (selected ? getCmsMember(selected.id, signal) : Promise.resolve(null)),
     [selected?.id ?? ''],
-    { fallbackError: 'Could not load the member.' },
+    { fallbackError: t('users.members.errors.loadMemberFailed') },
   )
   const detail =
     changed && changed.member.id === selected?.id
@@ -125,11 +128,11 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
   // on; only a site that does not know its own address cannot make one.
   const linkAvailable = settings.data?.linkAvailable ?? false
   const inviteBlocked = !canManage
-    ? 'Your role cannot invite members'
+    ? t('users.members.inviteBlockedRole')
     : !settings.data || !memberPageIsLive('invite', settings.data.settings.pages, settings.data.pageOptions)
-      ? 'Invitations need a published page that accepts them. Choose "Accept an invitation" under Member settings.'
+      ? t('users.members.inviteBlockedPage')
       : !linkAvailable
-        ? 'The site does not know its public address yet, so it cannot make invitation links. Set PUBLIC_ORIGIN on the server.'
+        ? t('users.members.inviteBlockedOrigin')
         : undefined
 
   function clearFilters() {
@@ -144,7 +147,11 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
       saveFile(await downloadCmsMemberData(memberId), memberDataFilename(memberId))
     } catch (err) {
       console.error("[MembersTab] The member's data could not be downloaded:", err)
-      pushToast({ kind: 'error', title: "The member's data could not be downloaded", body: getErrorMessage(err, 'Unknown member error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('users.members.errors.downloadFailed'),
+        body: getErrorMessage(err, translateNow('users.members.errors.unknown')),
+      })
     }
   }
 
@@ -160,7 +167,11 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
     } catch (err) {
       if (isStepUpCancelled(err)) return false
       console.error(`[MembersTab] ${failure}:`, err)
-      pushToast({ kind: 'error', title: failure, body: getErrorMessage(err, 'Unknown member error') })
+      pushToast({
+        kind: 'error',
+        title: failure,
+        body: getErrorMessage(err, translateNow('users.members.errors.unknown')),
+      })
       return false
     } finally {
       setBusy(false)
@@ -182,10 +193,14 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
       }
       pushToast({
         kind: 'success',
-        title: result.outcome === 'resent' ? 'Invitation sent again' : 'Invitation sent',
-        body: `To ${result.member.email}.`,
+        title: translateNow(result.outcome === 'resent'
+          ? 'users.members.invitationResent'
+          : 'users.members.invitationSent'),
+        body: translateNow('users.invite.sentTo', { email: result.member.email }),
       })
-    }, delivery === 'link' ? 'The invitation link could not be created' : 'The invitation could not be sent')
+    }, delivery === 'link'
+      ? translateNow('users.members.inviteLinkFailed')
+      : translateNow('users.members.inviteFailed'))
     if (!ok) return
     setDialog(null)
     setInvitationLink(created)
@@ -196,7 +211,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
       await runStepUp(() => saveCmsMemberSettings(next))
       forgetMemberProfileFields()
       settings.refresh()
-    }, 'The member settings could not be saved', 'Member settings saved')
+    }, translateNow('users.members.settingsSaveFailed'), translateNow('users.members.settingsSaved'))
     if (ok) setDialog(null)
   }
 
@@ -205,32 +220,58 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
     return {
       suspend: () =>
         confirmAction({
-          title: `Suspend ${who}?`,
-          description: 'They are signed out everywhere and cannot sign in. You can restore access later; they will have to sign in again.',
-          confirmLabel: 'Suspend',
-          commit: () => void run(() => suspendCmsMember(member.id), 'The member could not be suspended', `${who} is suspended`),
+          title: t('users.members.suspendTitle', { who }),
+          description: t('users.members.suspendDescription'),
+          confirmLabel: t('users.members.suspend'),
+          commit: () =>
+            void run(
+              () => suspendCmsMember(member.id),
+              translateNow('users.members.errors.suspendFailed'),
+              translateNow('users.members.suspendedToast', { who }),
+            ),
         }),
-      restore: () => void run(() => unsuspendCmsMember(member.id), 'The member could not be restored', `${who} can sign in again`),
-      signOut: () => void run(() => signOutCmsMember(member.id), 'The member could not be signed out', `${who} is signed out everywhere`),
+      restore: () =>
+        void run(
+          () => unsuspendCmsMember(member.id),
+          translateNow('users.members.errors.restoreFailed'),
+          translateNow('users.members.restoredToast', { who }),
+        ),
+      signOut: () =>
+        void run(
+          () => signOutCmsMember(member.id),
+          translateNow('users.members.errors.signOutFailed'),
+          translateNow('users.members.signedOutToast', { who }),
+        ),
       downloadData: () => void downloadData(member.id),
       remove: () =>
         confirmDelete({
-          title: `Delete ${who}?`,
-          description: 'Their account, profile, tags and sessions are removed for good. The address can be used to sign up again.',
-          confirmLabel: 'Delete member',
+          title: t('users.members.deleteTitle', { who }),
+          description: t('users.members.deleteDescription'),
+          confirmLabel: t('users.members.deleteMember'),
           alwaysConfirm: true,
           commit: () =>
             void run(async () => {
               await runStepUp(() => deleteCmsMember(member.id))
               setSelectedId(null)
-            }, 'The member could not be deleted', `${who} is deleted`),
+            }, translateNow('users.members.errors.deleteFailed'), translateNow('users.members.deletedToast', { who })),
         }),
       resendInvitation: () => void invite(member.email, [], mailAvailable ? 'email' : 'link'),
-      grantTag: (name, expiresAt) => void run(() => grantCmsMemberTag(member.id, name, expiresAt), 'The tag could not be added'),
+      grantTag: (name, expiresAt) =>
+        void run(
+          () => grantCmsMemberTag(member.id, name, expiresAt),
+          translateNow('users.members.errors.addTagFailed'),
+        ),
       revokeTag: (grant: MemberTagGrant) =>
-        void run(() => revokeCmsMemberTag(member.id, grant.tag, grant.source), 'The tag could not be removed'),
+        void run(
+          () => revokeCmsMemberTag(member.id, grant.tag, grant.source),
+          translateNow('users.members.errors.removeTagFailed'),
+        ),
       disconnectApp: (app) =>
-        void run(() => disconnectCmsMemberApp(member.id, app.id), 'The app could not be disconnected', `${who} is signed out of ${app.name}`),
+        void run(
+          () => disconnectCmsMemberApp(member.id, app.id),
+          translateNow('users.members.errors.disconnectAppFailed'),
+          translateNow('users.members.disconnectedAppToast', { who, app: app.name }),
+        ),
     }
   }
 
@@ -239,7 +280,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
   return (
     <section className={styles.section} aria-labelledby="members-title">
       <div className={styles.sectionHeader}>
-        <h1 id="members-title">Site members</h1>
+        <h1 id="members-title">{t('users.tabs.members')}</h1>
         <div className={memberStyles.headerActions}>
           <Button
             type="button"
@@ -249,7 +290,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
             disabled={!settings.data}
           >
             <Settings2SolidIcon size={12} aria-hidden="true" />
-            Member settings
+            {t('users.members.settingsButton')}
           </Button>
           <Button
             type="button"
@@ -259,7 +300,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
             disabled={!settings.data}
           >
             <PlugSolidIcon size={12} aria-hidden="true" />
-            Apps
+            {t('users.members.appsButton')}
           </Button>
           <Button
             type="button"
@@ -270,7 +311,7 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
             tooltip={inviteBlocked}
           >
             <PlusIcon size={12} aria-hidden="true" />
-            Invite member
+            {t('users.members.inviteButton')}
           </Button>
         </div>
       </div>
@@ -280,10 +321,10 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
       {settings.data && (
         <p className={memberStyles.signupNotice}>
           {settings.data.settings.signupMode === 'open' && !memberPageIsLive('verify', settings.data.settings.pages, settings.data.pageOptions)
-            ? 'Sign-up is set to open, but no published "Confirm email" page is chosen, so nobody can sign up yet.'
-            : SIGNUP_SUMMARY[settings.data.settings.signupMode]}
+            ? t('users.members.signupBlockedNotice')
+            : t(SIGNUP_SUMMARY_KEYS[settings.data.settings.signupMode])}
           <Button type="button" variant="ghost" size="xs" onClick={() => setDialog('settings')}>
-            {canManage ? 'Change' : 'View settings'}
+            {canManage ? t('users.members.change') : t('users.members.viewSettings')}
           </Button>
         </p>
       )}
@@ -306,32 +347,44 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
             value={searchInput}
             onValueChange={setSearchInput}
             onClear={() => setSearchInput('')}
-            placeholder="Search name or email"
-            aria-label="Search name or email"
+            placeholder={t('users.searchPlaceholder')}
+            aria-label={t('users.searchPlaceholder')}
           />
           {counts && <SegmentedControl<StatusFilter>
             size="sm"
             value={status}
             options={[
-              { value: 'all', label: `All ${counts.all.toLocaleString()}` },
-              { value: 'active', label: `Active ${counts.active.toLocaleString()}` },
-              { value: 'pending', label: `Pending ${counts.pending.toLocaleString()}` },
-              { value: 'suspended', label: `Suspended ${counts.suspended.toLocaleString()}` },
+              {
+                value: 'all',
+                label: t('users.members.filter.all', { count: format.number(counts.all) }),
+              },
+              {
+                value: 'active',
+                label: t('users.members.filter.active', { count: format.number(counts.active) }),
+              },
+              {
+                value: 'pending',
+                label: t('users.members.filter.pending', { count: format.number(counts.pending) }),
+              },
+              {
+                value: 'suspended',
+                label: t('users.members.filter.suspended', { count: format.number(counts.suspended) }),
+              },
             ]}
             onChange={setStatus}
-            aria-label="Filter by status"
+            aria-label={t('users.members.filter.statusLabel')}
           />}
           {list.data && list.data.tags.length > 0 && (
             <div className={memberStyles.filterSelect}>
               <Select
-                aria-label="Filter by tag"
+                aria-label={t('users.members.filter.tagLabel')}
                 fieldSize="sm"
                 value={tag}
                 options={[
-                  { value: ALL_TAGS, label: 'All tags' },
+                  { value: ALL_TAGS, label: t('users.members.filter.allTags') },
                   ...list.data.tags.map((entry) => ({
                     value: entry.tag,
-                    label: `${entry.tag} (${entry.count})`,
+                    label: `${entry.tag} (${format.number(entry.count)})`,
                     textValue: entry.tag,
                   })),
                 ]}
@@ -339,21 +392,29 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
               />
             </div>
           )}
-          {filtered && members.length > 0 && <Button variant="ghost" size="xs" onClick={clearFilters}>Clear filters</Button>}
+          {filtered && members.length > 0 && (
+            <Button variant="ghost" size="xs" onClick={clearFilters}>
+              {t('users.members.clearFilters')}
+            </Button>
+          )}
         </>}
         empty={list.data && (
           <EmptyState
             variant="centered"
             icon={<UsersSolidIcon size={28} />}
-            title={filtered ? 'No member matches these filters' : 'No members yet'}
+            title={filtered
+              ? t('users.members.emptyFilteredTitle')
+              : t('users.members.emptyTitle')}
             description={
               filtered
-                ? 'Try another search, or clear the filters to see everyone.'
-                : 'Members appear here when someone signs up on the site or accepts an invitation.'
+                ? t('users.members.emptyFilteredDescription')
+                : t('users.members.emptyDescription')
             }
             action={
               filtered ? (
-                <Button type="button" variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button>
+                <Button type="button" variant="secondary" size="sm" onClick={clearFilters}>
+                  {t('users.members.clearFilters')}
+                </Button>
               ) : undefined
             }
           />
@@ -368,7 +429,11 @@ export function MembersTab({ canManage }: { canManage: boolean }) {
           inviteBlocked={inviteBlocked}
           busy={busy}
           actions={actionsFor(selected)}
-        /> : <p className={memberStyles.plain} role="status">{detailResource.error ?? 'Loading member details…'}</p>}
+        /> : (
+          <p className={memberStyles.plain} role="status">
+            {detailResource.error ?? t('users.members.loadingDetails')}
+          </p>
+        )}
       </AccountDirectory>
 
       {dialog === 'invite' && (

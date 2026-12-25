@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
@@ -21,7 +22,7 @@ interface ContentItemRenameDialogProps {
 }
 
 function errorMessage(err: unknown) {
-  return getErrorMessage(err, 'Unable to rename item').replace(/^\[[^\]]+\]\s*/, '')
+  return getErrorMessage(err, translateNow('content.errors.renameItem')).replace(/^\[[^\]]+\]\s*/, '')
 }
 
 const FORM_ID = 'content-item-rename-form'
@@ -34,6 +35,7 @@ export function ContentItemRenameDialog({
   onCancel,
   onRename,
 }: ContentItemRenameDialogProps) {
+  const t = useT()
   const [value, setValue] = useState(initialTitle)
   const [slug, setSlug] = useState(initialSlug)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -68,7 +70,7 @@ export function ContentItemRenameDialog({
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -77,7 +79,7 @@ export function ContentItemRenameDialog({
             form={FORM_ID}
             disabled={!trimmedValue}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
@@ -100,7 +102,7 @@ export function ContentItemRenameDialog({
         </div>
 
         <div className={dialogStyles.field}>
-          <label htmlFor={slugInputId} className={dialogStyles.label}>Slug</label>
+          <label htmlFor={slugInputId} className={dialogStyles.label}>{t('content.fields.slug')}</label>
           <Input
             id={slugInputId}
             fieldSize="sm"

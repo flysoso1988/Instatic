@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { LinkIcon } from 'pixel-art-icons/icons/link'
 import { readStringArrayCell } from '@core/data/cells'
@@ -29,7 +30,7 @@ function resolveDisplayName(
   if (ids.length === 0) return ''
 
   if (isMulti) {
-    return `${ids.length} related`
+    return translateNow('data.cells.relatedCount', { count: ids.length })
   }
 
   const id = ids[0]
@@ -56,6 +57,7 @@ export function RelationCell({
   resolveRelationTarget,
   onOpenPicker,
 }: RelationCellProps): ReactElement {
+  const t = useT()
   const isMulti = field.allowMultiple === true
 
   const currentIds: string[] = isMulti
@@ -78,7 +80,10 @@ export function RelationCell({
         variant="secondary"
         size="sm"
         disabled={readOnly}
-        aria-label={ariaLabel ?? `${field.label}: ${hasValue ? displayName : 'No relation'}`}
+        aria-label={ariaLabel ?? t('data.cells.fieldAria', {
+          field: field.label,
+          value: hasValue ? displayName : t('data.cells.noRelation'),
+        })}
         onClick={() => onOpenPicker?.()}
         align="start"
         fullWidth
@@ -87,7 +92,7 @@ export function RelationCell({
         {hasValue ? (
           <span>{displayName}</span>
         ) : (
-          <span className={styles.relationEmpty}>Choose…</span>
+          <span className={styles.relationEmpty}>{t('data.cells.chooseRelation')}</span>
         )}
       </Button>
 
@@ -95,11 +100,11 @@ export function RelationCell({
         <Button
           variant="ghost"
           size="xs"
-          tooltip="Clear relation"
-          aria-label="Clear relation"
+          tooltip={t('data.cells.clearRelation')}
+          aria-label={t('data.cells.clearRelation')}
           onClick={handleClear}
         >
-          Clear
+          {t('data.cells.clear')}
         </Button>
       )}
     </div>

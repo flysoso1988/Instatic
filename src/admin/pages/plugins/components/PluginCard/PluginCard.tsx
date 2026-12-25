@@ -11,6 +11,7 @@
  * payload; the card just shows the result and reports button clicks.
  */
 import { Link } from '@admin/lib/routing'
+import { useT, useFormat, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Skeleton } from '@ui/components/Skeleton'
 import { PowerIcon } from 'pixel-art-icons/icons/power'
@@ -24,7 +25,7 @@ import { safeUrl } from '@core/plugin-sdk'
 import styles from './PluginCard.module.css'
 
 interface PluginStatusBadge {
-  label: string
+  labelKey: TranslationKey
   status: string
 }
 
@@ -35,10 +36,12 @@ interface PluginStatusBadge {
  */
 function pluginStatus(plugin: InstalledPlugin): PluginStatusBadge {
   const status = plugin.lifecycleStatus ?? (plugin.enabled ? 'active' : 'disabled')
-  if (status === 'error') return { label: 'Error', status }
-  if (status === 'installed') return { label: 'Installed', status }
-  if (status === 'disabled' || !plugin.enabled) return { label: 'Disabled', status: 'disabled' }
-  return { label: 'Active', status: 'active' }
+  if (status === 'error') return { labelKey: 'plugins.status.error', status }
+  if (status === 'installed') return { labelKey: 'plugins.status.installed', status }
+  if (status === 'disabled' || !plugin.enabled) {
+    return { labelKey: 'plugins.status.disabled', status: 'disabled' }
+  }
+  return { labelKey: 'plugins.status.active', status: 'active' }
 }
 
 /**
@@ -98,6 +101,8 @@ interface PluginCardDataProps {
 type PluginCardProps = PluginCardLoadingProps | PluginCardDataProps
 
 export function PluginCard(props: PluginCardProps) {
+  const t = useT()
+  const format = useFormat()
   if (props.loading) {
     // Skeleton mirrors the real card layout 1:1 so the swap is silent:
     //   - 36 × 36 icon block (same dimensions as `.pluginIcon`)
@@ -108,7 +113,7 @@ export function PluginCard(props: PluginCardProps) {
       <article
         className={styles.pluginCard}
         aria-busy="true"
-        aria-label="Loading plugin"
+        aria-label={t('plugins.card.loading')}
       >
         <header className={styles.pluginHeader}>
           <div className={styles.pluginHeaderInfo}>
@@ -173,12 +178,12 @@ export function PluginCard(props: PluginCardProps) {
             <h2>{plugin.name}</h2>
             <span
               className={styles.pluginVersionPill}
-              aria-label={`Version ${plugin.version}`}
+              aria-label={t('plugins.card.versionLabel', { version: plugin.version })}
             >
               v{plugin.version}
             </span>
             <span className={styles.pluginStatusPill} data-status={status.status}>
-              {status.label}
+              {t(status.labelKey)}
             </span>
           </div>
         </div>
@@ -193,9 +198,9 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={() => onOpenSettings(plugin)}
-              aria-label={`Edit settings for ${plugin.name}`}
+              aria-label={t('plugins.card.editSettingsFor', { name: plugin.name })}
             >
-              <span>Settings</span>
+              <span>{t('plugins.card.settings')}</span>
             </Button>
           )}
           {status.status !== 'error' && plugin.grantedPermissions.includes('cms.schedule') && (
@@ -204,9 +209,9 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={() => onOpenSchedules(plugin)}
-              aria-label={`View schedules for ${plugin.name}`}
+              aria-label={t('plugins.card.viewSchedulesFor', { name: plugin.name })}
             >
-              <span>Schedules</span>
+              <span>{t('plugins.card.schedules')}</span>
             </Button>
           )}
           {canInstall &&
@@ -225,9 +230,9 @@ export function PluginCard(props: PluginCardProps) {
                 size="sm"
                 disabled={busy}
                 onClick={() => onInstallPack(plugin)}
-                aria-label={`Re-sync ${plugin.name} pack from the plugin's latest version`}
+                aria-label={t('plugins.card.resyncPackAria', { name: plugin.name })}
               >
-                <span>Re-sync pack</span>
+                <span>{t('plugins.card.resyncPack')}</span>
               </Button>
             )}
           {canInstall && status.status === 'error' && (
@@ -236,10 +241,10 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={onReinstall}
-              aria-label={`Reinstall ${plugin.name} — upload a new version to replace the broken install`}
+              aria-label={t('plugins.card.reinstallAria', { name: plugin.name })}
             >
               <UploadIcon size={14} aria-hidden="true" />
-              <span>Reinstall</span>
+              <span>{t('plugins.card.reinstall')}</span>
             </Button>
           )}
           {canManageLifecycle && plugin.enabled && status.status === 'error' && (
@@ -248,10 +253,10 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={() => onRestart(plugin)}
-              aria-label={`Restart ${plugin.name}`}
+              aria-label={t('plugins.card.restartAria', { name: plugin.name })}
             >
               <ReloadIcon size={14} aria-hidden="true" />
-              <span>Restart</span>
+              <span>{t('plugins.card.restart')}</span>
             </Button>
           )}
           {canManageLifecycle && status.status !== 'error' && (
@@ -260,14 +265,18 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={() => onToggle(plugin)}
-              aria-label={`${plugin.enabled ? 'Disable' : 'Enable'} ${plugin.name}`}
+              aria-label={
+                plugin.enabled
+                  ? t('plugins.card.disableAria', { name: plugin.name })
+                  : t('plugins.card.enableAria', { name: plugin.name })
+              }
             >
               {plugin.enabled ? (
                 <PowerOffIcon size={14} aria-hidden="true" />
               ) : (
                 <PowerIcon size={14} aria-hidden="true" />
               )}
-              <span>{plugin.enabled ? 'Disable' : 'Enable'}</span>
+              <span>{plugin.enabled ? t('plugins.card.disable') : t('plugins.card.enable')}</span>
             </Button>
           )}
           {canInstall && (
@@ -276,10 +285,10 @@ export function PluginCard(props: PluginCardProps) {
               size="sm"
               disabled={busy}
               onClick={() => onRemove(plugin)}
-              aria-label={`Remove ${plugin.name}`}
+              aria-label={t('plugins.card.removeAria', { name: plugin.name })}
             >
               <TrashSolidIcon size={14} aria-hidden="true" />
-              <span>Remove</span>
+              <span>{t('plugins.card.remove')}</span>
             </Button>
           )}
         </div>
@@ -304,7 +313,7 @@ export function PluginCard(props: PluginCardProps) {
                   target="_blank"
                   rel="noreferrer noopener"
                 >
-                  Homepage
+                  {t('plugins.card.homepage')}
                 </a>
               )}
               {repository && (
@@ -314,7 +323,7 @@ export function PluginCard(props: PluginCardProps) {
                   target="_blank"
                   rel="noreferrer noopener"
                 >
-                  Source
+                  {t('plugins.card.source')}
                 </a>
               )}
               {plugin.manifest.adminPages.map((page) => (
@@ -329,7 +338,7 @@ export function PluginCard(props: PluginCardProps) {
             </div>
             {author && (
               <span className={styles.pluginAuthor}>
-                by{' '}
+                {t('plugins.card.by')}{' '}
                 {author.url ? (
                   <a
                     href={safeUrl(author.url)}
@@ -347,16 +356,20 @@ export function PluginCard(props: PluginCardProps) {
         )}
         {plugin.lastError && <p className={styles.pluginError}>{plugin.lastError}</p>}
         {editorActivationError && (
-          <p className={styles.pluginError}>Editor: {editorActivationError}</p>
+          <p className={styles.pluginError}>
+            {t('plugins.card.editorError', { message: editorActivationError })}
+          </p>
         )}
         {plugin.recentCrashes && plugin.recentCrashes.length > 0 && (
           <details className={styles.pluginCrashLog}>
-            <summary>Recent issues ({plugin.recentCrashes.length})</summary>
+            <summary>
+              {t('plugins.card.recentIssues', { count: plugin.recentCrashes.length })}
+            </summary>
             <ul>
               {plugin.recentCrashes.map((crash) => (
                 <li key={crash.id}>
                   <time dateTime={crash.occurredAt}>
-                    {new Date(crash.occurredAt).toLocaleString()}
+                    {format.date(crash.occurredAt)}
                   </time>
                   <span> — {crash.reason}</span>
                 </li>

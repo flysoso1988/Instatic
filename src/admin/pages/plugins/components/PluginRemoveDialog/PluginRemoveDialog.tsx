@@ -14,6 +14,7 @@
  * set up may be left behind.
  */
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { Dialog } from '@ui/components/Dialog'
 import type { InstalledPlugin } from '@core/plugin-sdk'
 import styles from './PluginRemoveDialog.module.css'
@@ -33,12 +34,13 @@ export function PluginRemoveDialog({
   onClose,
   onConfirm,
 }: PluginRemoveDialogProps) {
+  const t = useT()
   return (
     <Dialog
       open
       onClose={busy ? () => {} : onClose}
       tone="danger"
-      eyebrow={force ? 'Force remove plugin' : 'Remove plugin'}
+      eyebrow={force ? t('plugins.removeDialog.forceEyebrow') : t('plugins.removeDialog.removeEyebrow')}
       title={plugin.name}
       footer={
         <>
@@ -49,7 +51,7 @@ export function PluginRemoveDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="destructive"
@@ -58,40 +60,52 @@ export function PluginRemoveDialog({
             onClick={() => void onConfirm()}
             disabled={busy}
           >
-            {busy ? 'Removing…' : force ? 'Remove anyway' : 'Remove plugin'}
+            {busy
+              ? t('plugins.removeDialog.removing')
+              : force
+                ? t('plugins.removeAnyway')
+                : t('plugins.removeDialog.removeEyebrow')}
           </Button>
         </>
       }
     >
       {force ? (
         <>
-          <p className={styles.lead}>
-            The plugin&rsquo;s own cleanup code will be skipped. Force-removing will:
-          </p>
+          <p className={styles.lead}>{t('plugins.removeDialog.forceLead')}</p>
           <ul className={styles.checklist}>
-            <li>Skip its <code>deactivate</code> and <code>uninstall</code> lifecycle hooks.</li>
-            <li>Drop its routes, hooks, settings, schedules, and canvas modules from the runtime.</li>
-            <li>Delete every record stored under the plugin&rsquo;s declared resources.</li>
-            <li>Remove all of the plugin&rsquo;s files under <code>uploads/plugins/{plugin.id}/</code>.</li>
+            <li>
+              {t('plugins.removeDialog.skipBefore')} <code>deactivate</code>{' '}
+              {t('plugins.removeDialog.hooksAnd')} <code>uninstall</code>{' '}
+              {t('plugins.removeDialog.forceSkipAfter')}
+            </li>
+            <li>{t('plugins.removeDialog.forceDrop')}</li>
+            <li>{t('plugins.removeDialog.deleteRecords')}</li>
+            <li>
+              {t('plugins.removeDialog.forceRemoveFilesBefore')}{' '}
+              <code>uploads/plugins/{plugin.id}/</code>
+              {t('plugins.removeDialog.sentencePeriod')}
+            </li>
           </ul>
-          <p className={styles.warning}>
-            External resources the plugin set up — webhooks, third-party
-            registrations, scheduled callbacks — may be left behind, because
-            the plugin&rsquo;s cleanup code does not run.
-          </p>
+          <p className={styles.warning}>{t('plugins.removeDialog.forceWarning')}</p>
         </>
       ) : (
         <>
-          <p className={styles.lead}>Removing this plugin will:</p>
+          <p className={styles.lead}>{t('plugins.removeDialog.removeLead')}</p>
           <ul className={styles.checklist}>
-            <li>Run its <code>deactivate</code> and <code>uninstall</code> lifecycle hooks.</li>
-            <li>Drop its routes, hooks, settings, and canvas modules from the runtime.</li>
-            <li>Delete every record stored under the plugin&rsquo;s declared resources.</li>
-            <li>Remove the plugin&rsquo;s files from <code>{plugin.manifest.assetBasePath ?? 'uploads/plugins/…'}</code>.</li>
+            <li>
+              {t('plugins.removeDialog.runBefore')} <code>deactivate</code>{' '}
+              {t('plugins.removeDialog.hooksAnd')} <code>uninstall</code>{' '}
+              {t('plugins.removeDialog.runAfter')}
+            </li>
+            <li>{t('plugins.removeDialog.dropRuntime')}</li>
+            <li>{t('plugins.removeDialog.deleteRecords')}</li>
+            <li>
+              {t('plugins.removeDialog.removeFilesBefore')}{' '}
+              <code>{plugin.manifest.assetBasePath ?? 'uploads/plugins/…'}</code>
+              {t('plugins.removeDialog.sentencePeriod')}
+            </li>
           </ul>
-          <p className={styles.note}>
-            Pack-imported Visual Components, pages, and CSS classes stay on your site.
-          </p>
+          <p className={styles.note}>{t('plugins.removeDialog.packNote')}</p>
         </>
       )}
     </Dialog>

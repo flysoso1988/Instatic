@@ -4,6 +4,7 @@
  * a well-known provider's server for the owner.
  */
 import type { MailConnector, MailConnectorKind } from '@core/mail'
+import type { TranslationKey } from '@admin/i18n'
 
 /** Which logo a mark shows. A kind or preset without one falls back to an icon. */
 export type ConnectorLogo = 'resend' | 'mailgun' | 'brevo' | 'amazonses' | 'gmail' | 'microsoft' | 'sendgrid' | 'zoho'
@@ -11,14 +12,14 @@ export type ConnectorLogo = 'resend' | 'mailgun' | 'brevo' | 'amazonses' | 'gmai
 export interface ConnectorSpec {
   kind: MailConnectorKind
   label: string
-  shortLabel: string
-  description: string
+  shortLabelKey: TranslationKey
+  descriptionKey: TranslationKey
   /** What the one secret is called for this kind. */
-  secretLabel: string
+  secretLabelKey: TranslationKey
   /** The same, as it reads in the middle of a sentence. */
-  secretName: string
+  secretNameKey: TranslationKey
   /** Where the owner finds that secret, shown under its field. */
-  secretHint: string
+  secretHintKey: TranslationKey
   logo: ConnectorLogo | null
 }
 
@@ -30,63 +31,61 @@ export const CONNECTOR_SPECS: readonly ConnectorSpec[] = [
   {
     kind: 'resend',
     label: 'Resend',
-    shortLabel: 'One API key',
-    description: 'Send through Resend. All it needs is an API key and a sender address on a domain you verified there.',
-    secretLabel: 'API key',
-    secretName: 'API key',
-    secretHint: 'From API Keys in the Resend dashboard. A key with sending access is enough.',
+    shortLabelKey: 'email.catalog.connectors.resend.shortLabel',
+    descriptionKey: 'email.catalog.connectors.resend.description',
+    secretLabelKey: 'email.catalog.connectors.resend.secretLabel',
+    secretNameKey: 'email.catalog.connectors.resend.secretName',
+    secretHintKey: 'email.catalog.connectors.resend.secretHint',
     logo: 'resend',
   },
   {
     kind: 'postmark',
     label: 'Postmark',
-    shortLabel: 'One server token',
-    description: 'Send through Postmark\'s transactional stream. All it needs is a server token and a sender you confirmed there.',
-    secretLabel: 'Server API token',
-    secretName: 'server API token',
-    secretHint: 'From the API Tokens tab of your Postmark server.',
+    shortLabelKey: 'email.catalog.connectors.postmark.shortLabel',
+    descriptionKey: 'email.catalog.connectors.postmark.description',
+    secretLabelKey: 'email.catalog.connectors.postmark.secretLabel',
+    secretNameKey: 'email.catalog.connectors.postmark.secretName',
+    secretHintKey: 'email.catalog.connectors.postmark.secretHint',
     logo: null,
   },
   {
     kind: 'mailgun',
     label: 'Mailgun',
-    shortLabel: 'One API key and a domain',
-    description: 'Send through Mailgun with a sending key and the domain you set up there.',
-    secretLabel: 'API key',
-    secretName: 'API key',
-    secretHint: 'A sending key of the domain, or your account\'s private API key.',
+    shortLabelKey: 'email.catalog.connectors.mailgun.shortLabel',
+    descriptionKey: 'email.catalog.connectors.mailgun.description',
+    secretLabelKey: 'email.catalog.connectors.mailgun.secretLabel',
+    secretNameKey: 'email.catalog.connectors.mailgun.secretName',
+    secretHintKey: 'email.catalog.connectors.mailgun.secretHint',
     logo: 'mailgun',
   },
   {
     kind: 'brevo',
     label: 'Brevo',
-    shortLabel: 'One API key',
-    description: 'Send through Brevo\'s transactional email. All it needs is an API key and a sender you verified there.',
-    secretLabel: 'API key',
-    secretName: 'API key',
-    secretHint: 'From SMTP & API, then API Keys, in your Brevo account.',
+    shortLabelKey: 'email.catalog.connectors.brevo.shortLabel',
+    descriptionKey: 'email.catalog.connectors.brevo.description',
+    secretLabelKey: 'email.catalog.connectors.brevo.secretLabel',
+    secretNameKey: 'email.catalog.connectors.brevo.secretName',
+    secretHintKey: 'email.catalog.connectors.brevo.secretHint',
     logo: 'brevo',
   },
   {
     kind: 'ses',
     label: 'Amazon SES',
-    shortLabel: 'AWS access key',
-    description:
-      'Send through Amazon Simple Email Service with an IAM access key that is allowed to call ses:SendEmail.',
-    secretLabel: 'Secret access key',
-    secretName: 'secret access key',
-    secretHint: 'Shown once when the IAM access key is created.',
+    shortLabelKey: 'email.catalog.connectors.ses.shortLabel',
+    descriptionKey: 'email.catalog.connectors.ses.description',
+    secretLabelKey: 'email.catalog.connectors.ses.secretLabel',
+    secretNameKey: 'email.catalog.connectors.ses.secretName',
+    secretHintKey: 'email.catalog.connectors.ses.secretHint',
     logo: 'amazonses',
   },
   {
     kind: 'smtp',
     label: 'SMTP',
-    shortLabel: 'Any mail server',
-    description:
-      'Send through any mail server or relay that speaks SMTP: Google Workspace, Microsoft 365, your web host and others.',
-    secretLabel: 'Password',
-    secretName: 'password',
-    secretHint: 'Stored encrypted and never displayed again.',
+    shortLabelKey: 'email.catalog.connectors.smtp.shortLabel',
+    descriptionKey: 'email.catalog.connectors.smtp.description',
+    secretLabelKey: 'email.catalog.connectors.smtp.secretLabel',
+    secretNameKey: 'email.catalog.connectors.smtp.secretName',
+    secretHintKey: 'email.catalog.connectors.smtp.secretHint',
     logo: null,
   },
 ]
@@ -105,8 +104,8 @@ export interface SmtpPreset {
   port: number
   /** A fixed username, when the provider uses the same word for every account. */
   username?: string
-  usernameHint: string
-  passwordHint: string
+  usernameHintKey: TranslationKey
+  passwordHintKey: TranslationKey
   logo: ConnectorLogo | null
 }
 
@@ -116,8 +115,8 @@ export const SMTP_PRESETS: readonly SmtpPreset[] = [
     label: 'Google',
     host: 'smtp.gmail.com',
     port: 587,
-    usernameHint: 'Your full Gmail or Google Workspace address.',
-    passwordHint: 'An app password, not your Google password. It needs 2-Step Verification on the account.',
+    usernameHintKey: 'email.catalog.presets.google.usernameHint',
+    passwordHintKey: 'email.catalog.presets.google.passwordHint',
     logo: 'gmail',
   },
   {
@@ -125,8 +124,8 @@ export const SMTP_PRESETS: readonly SmtpPreset[] = [
     label: 'Microsoft 365',
     host: 'smtp.office365.com',
     port: 587,
-    usernameHint: 'The full address of the mailbox that sends.',
-    passwordHint: 'The mailbox password, or an app password. SMTP sign-in has to be allowed for the mailbox.',
+    usernameHintKey: 'email.catalog.presets.microsoft.usernameHint',
+    passwordHintKey: 'email.catalog.presets.microsoft.passwordHint',
     logo: 'microsoft',
   },
   {
@@ -135,8 +134,8 @@ export const SMTP_PRESETS: readonly SmtpPreset[] = [
     host: 'smtp.sendgrid.net',
     port: 587,
     username: 'apikey',
-    usernameHint: 'Always the word "apikey".',
-    passwordHint: 'A SendGrid API key with Mail Send access.',
+    usernameHintKey: 'email.catalog.presets.sendgrid.usernameHint',
+    passwordHintKey: 'email.catalog.presets.sendgrid.passwordHint',
     logo: 'sendgrid',
   },
   {
@@ -144,8 +143,8 @@ export const SMTP_PRESETS: readonly SmtpPreset[] = [
     label: 'Zoho Mail',
     host: 'smtp.zoho.com',
     port: 587,
-    usernameHint: 'Your full Zoho address. Accounts in the EU use smtp.zoho.eu as the host.',
-    passwordHint: 'Your Zoho password, or an app password when two-factor sign-in is on.',
+    usernameHintKey: 'email.catalog.presets.zoho.usernameHint',
+    passwordHintKey: 'email.catalog.presets.zoho.passwordHint',
     logo: 'zoho',
   },
 ]

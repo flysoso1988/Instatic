@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import { nanoid } from 'nanoid'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { ArrowUpIcon } from 'pixel-art-icons/icons/arrow-up'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
@@ -51,14 +52,14 @@ function itemSummary(item: RepeaterItem, field: RepeaterField, index: number): s
     return (preferredField && readableRepeaterSummaryValue(
       preferredField,
       item.cells[preferredField.id],
-    )) || `Item ${index + 1}`
+    )) || translateNow('data.repeater.itemFallback', { number: index + 1 })
   }
 
   for (const itemField of field.fields) {
     const summary = readableRepeaterSummaryValue(itemField, item.cells[itemField.id])
     if (summary) return summary
   }
-  return `Item ${index + 1}`
+  return translateNow('data.repeater.itemFallback', { number: index + 1 })
 }
 
 export function RepeaterCell({
@@ -71,6 +72,7 @@ export function RepeaterCell({
   resolveRelationTarget,
   tables = [],
 }: RepeaterCellProps): ReactElement {
+  const t = useT()
   const confirmDelete = useConfirmDelete()
   const items = readRepeaterCell({ [field.id]: value }, field.id)
   const [relationPicker, setRelationPicker] = useState<RelationPickerState | null>(null)
@@ -143,7 +145,7 @@ export function RepeaterCell({
         <span className={styles.repeaterHeading}>
           <span className={styles.repeaterLabel}>{field.label}</span>
           <span className={styles.repeaterCount}>
-            {items.length} {items.length === 1 ? 'item' : 'items'}
+            {t('data.repeater.itemCount', { count: items.length })}
           </span>
         </span>
         {!readOnly && (
@@ -158,7 +160,7 @@ export function RepeaterCell({
             }}
           >
             <PlusIcon size={11} aria-hidden="true" />
-            Add item
+            {t('data.repeater.addItem')}
           </Button>
         )}
       </div>
@@ -168,8 +170,8 @@ export function RepeaterCell({
 
       {items.length === 0 ? (
         <div className={styles.repeaterEmptyState}>
-          <span>No items yet</span>
-          <span>Add one structured item, then repeat as needed.</span>
+          <span>{t('data.repeater.emptyTitle')}</span>
+          <span>{t('data.repeater.emptyHint')}</span>
         </div>
       ) : (
         <div className={styles.repeaterItems}>
@@ -183,7 +185,9 @@ export function RepeaterCell({
                   type="button"
                   align="start"
                   pressed={expandedIds.has(item.id)}
-                  aria-label={`${expandedIds.has(item.id) ? 'Collapse' : 'Expand'} ${itemSummary(item, field, index)}`}
+                  aria-label={expandedIds.has(item.id)
+                    ? t('data.repeater.collapse', { label: itemSummary(item, field, index) })
+                    : t('data.repeater.expand', { label: itemSummary(item, field, index) })}
                   onClick={() => toggleItem(item.id)}
                   className={styles.repeaterItemDisclosure}
                 >
@@ -201,8 +205,8 @@ export function RepeaterCell({
                       size="xs"
                       iconOnly
                       type="button"
-                      aria-label={`Move item ${index + 1} up`}
-                      tooltip="Move up"
+                      aria-label={t('data.repeater.moveItemUp', { number: index + 1 })}
+                      tooltip={t('data.repeater.moveUp')}
                       disabled={index === 0}
                       onClick={() => moveItem(index, -1)}
                     >
@@ -213,8 +217,8 @@ export function RepeaterCell({
                       size="xs"
                       iconOnly
                       type="button"
-                      aria-label={`Move item ${index + 1} down`}
-                      tooltip="Move down"
+                      aria-label={t('data.repeater.moveItemDown', { number: index + 1 })}
+                      tooltip={t('data.repeater.moveDown')}
                       disabled={index === items.length - 1}
                       onClick={() => moveItem(index, 1)}
                     >
@@ -225,8 +229,8 @@ export function RepeaterCell({
                       size="xs"
                       iconOnly
                       type="button"
-                      aria-label={`Duplicate item ${index + 1}`}
-                      tooltip="Duplicate"
+                      aria-label={t('data.repeater.duplicateItem', { number: index + 1 })}
+                      tooltip={t('data.repeater.duplicate')}
                       onClick={() => {
                         const duplicateId = nanoid()
                         const next = [...items]
@@ -246,12 +250,12 @@ export function RepeaterCell({
                       iconOnly
                       tone="danger"
                       type="button"
-                      aria-label={`Delete item ${index + 1}`}
-                      tooltip="Delete item"
+                      aria-label={t('data.repeater.deleteItem', { number: index + 1 })}
+                      tooltip={t('data.repeater.deleteItemTooltip')}
                       onClick={() => {
                         confirmDelete({
-                          title: `Delete "${itemSummary(item, field, index)}"?`,
-                          description: 'This removes the item and every value inside it.',
+                          title: t('data.repeater.deleteTitle', { name: itemSummary(item, field, index) }),
+                          description: t('data.repeater.deleteDescription'),
                           alwaysConfirm: true,
                           commit: () => {
                             setExpandedIds((current) => {

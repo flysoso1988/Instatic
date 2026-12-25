@@ -17,9 +17,9 @@ import {
   DataTableRow,
 } from '@ui/components/DataTable'
 import { Skeleton } from '@ui/components/Skeleton'
+import { useT, useFormat } from '@admin/i18n'
 import { Badge } from '../components/Badge'
 import { auditActor, auditDetails, auditTitle } from '../utils/audit'
-import { formatDateTime } from '../utils/format'
 import { listCmsAuditEvents, type CmsRole } from '@core/persistence'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import auditTable from '@admin/shared/AuditTable/AuditTable.module.css'
@@ -28,24 +28,28 @@ import { EmptyState } from '@ui/components/EmptyState'
 import { ListBoxSolidIcon } from 'pixel-art-icons/icons/list-box-solid'
 
 export function AuditTab({ roles }: { roles: CmsRole[] }) {
-  const audit = useAsyncResource(() => listCmsAuditEvents(), [], { fallbackError: 'Could not load audit events' })
+  const t = useT()
+  const format = useFormat()
+  const audit = useAsyncResource(() => listCmsAuditEvents(), [], {
+    fallbackError: t('users.audit.loadFailed'),
+  })
   const events = audit.data ?? []
   const rolesById = new Map(roles.map((role) => [role.id, role]))
 
   return (
     <section className={styles.section} aria-labelledby="audit-events-title">
       <div className={styles.sectionHeader}>
-        <h1 id="audit-events-title">Audit Events</h1>
+        <h1 id="audit-events-title">{t('users.audit.heading')}</h1>
       </div>
       {audit.error && <p className={styles.error} role="alert">{audit.error}</p>}
       {audit.loading ? (
-        <DataTable className={auditTable.table} aria-label="Loading audit events" density="compact" aria-busy="true">
+        <DataTable className={auditTable.table} aria-label={t('users.audit.loading')} density="compact" aria-busy="true">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">Event</DataTableHeader>
-              <DataTableHeader scope="col">Actor</DataTableHeader>
-              <DataTableHeader scope="col">Details</DataTableHeader>
-              <DataTableHeader scope="col">Time</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colEvent')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colActor')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colDetails')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colTime')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
@@ -60,13 +64,13 @@ export function AuditTab({ roles }: { roles: CmsRole[] }) {
           </DataTableBody>
         </DataTable>
       ) : events.length > 0 ? (
-        <DataTable className={auditTable.table} aria-label="Audit events" density="compact">
+        <DataTable className={auditTable.table} aria-label={t('users.audit.tableLabel')} density="compact">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">Event</DataTableHeader>
-              <DataTableHeader scope="col">Actor</DataTableHeader>
-              <DataTableHeader scope="col">Details</DataTableHeader>
-              <DataTableHeader scope="col">Time</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colEvent')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colActor')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colDetails')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.audit.colTime')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
@@ -86,7 +90,7 @@ export function AuditTab({ roles }: { roles: CmsRole[] }) {
                   </div>
                 </DataTableCell>
                 <DataTableCell>
-                  <span className={styles.secondaryText}>{formatDateTime(event.createdAt)}</span>
+                  <span className={styles.secondaryText}>{format.date(event.createdAt)}</span>
                 </DataTableCell>
               </DataTableRow>
             ))}
@@ -96,8 +100,8 @@ export function AuditTab({ roles }: { roles: CmsRole[] }) {
         <EmptyState
           variant="centered"
           icon={<ListBoxSolidIcon size={28} />}
-          title="No audit events yet"
-          description="Sign-ins and changes to users, roles and security settings appear here."
+          title={t('users.audit.emptyTitle')}
+          description={t('users.audit.emptyDescription')}
         />
       )}
     </section>

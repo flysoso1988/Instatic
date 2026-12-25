@@ -11,6 +11,7 @@
  * "Select all / Clear all" header, and a per-group toggle.
  */
 import { useId, type FormEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
@@ -42,7 +43,12 @@ export function RoleDialog({
   onClose,
   onSubmit,
 }: RoleDialogProps) {
-  const title = mode === 'create' ? 'Create Role' : mode === 'edit' ? 'Edit Role' : 'View Role'
+  const t = useT()
+  const title = mode === 'create'
+    ? t('users.roleDialog.titleCreate')
+    : mode === 'edit'
+      ? t('users.roleDialog.titleEdit')
+      : t('users.roleDialog.titleView')
   const readonly = mode === 'view'
 
   const nameId = useId()
@@ -58,12 +64,14 @@ export function RoleDialog({
       footer={
         <>
           <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={busy}>
-            <span>{readonly ? 'Close' : 'Cancel'}</span>
+            <span>{readonly ? t('common.close') : t('common.cancel')}</span>
           </Button>
           {!readonly && (
             <Button type="submit" form={ROLE_FORM_ID} variant="primary" size="sm" disabled={busy}>
               <SaveSolidIcon size={14} aria-hidden="true" />
-              <span>{mode === 'create' ? 'Create Role' : 'Save Role'}</span>
+              <span>
+                {mode === 'create' ? t('users.roleDialog.titleCreate') : t('users.roleDialog.saveRole')}
+              </span>
             </Button>
           )}
         </>
@@ -72,34 +80,34 @@ export function RoleDialog({
       <form id={ROLE_FORM_ID} className={dialogStyles.form} onSubmit={(event) => void onSubmit(event)}>
         <div className={styles.roleIdentityGrid}>
           <div className={dialogStyles.field}>
-            <label htmlFor={nameId} className={dialogStyles.label}>Name</label>
+            <label htmlFor={nameId} className={dialogStyles.label}>{t('users.fields.name')}</label>
             <Input
               id={nameId}
               value={form.name}
               required
               disabled={readonly}
-              placeholder="Content editor"
+              placeholder={t('users.roleDialog.namePlaceholder')}
               onChange={(event) => onChange({ ...form, name: event.currentTarget.value })}
             />
           </div>
           <div className={dialogStyles.field}>
-            <label htmlFor={slugId} className={dialogStyles.label}>Slug</label>
+            <label htmlFor={slugId} className={dialogStyles.label}>{t('users.fields.slug')}</label>
             <Input
               id={slugId}
               value={form.slug}
               disabled={readonly}
-              placeholder="content-editor"
+              placeholder={t('users.roleDialog.slugPlaceholder')}
               onChange={(event) => onChange({ ...form, slug: event.currentTarget.value })}
             />
           </div>
         </div>
         <div className={dialogStyles.field}>
-          <label htmlFor={descriptionId} className={dialogStyles.label}>Description</label>
+          <label htmlFor={descriptionId} className={dialogStyles.label}>{t('users.fields.description')}</label>
           <Input
             id={descriptionId}
             value={form.description}
             disabled={readonly}
-            placeholder="What can someone with this role do?"
+            placeholder={t('users.roleDialog.descriptionPlaceholder')}
             onChange={(event) => onChange({ ...form, description: event.currentTarget.value })}
           />
         </div>

@@ -5,6 +5,7 @@ import {
   type Ref,
   type TextareaHTMLAttributes,
 } from 'react'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { ChevronDown2Icon } from 'pixel-art-icons/icons/chevron-down-2'
 import styles from './Input.module.css'
@@ -77,6 +78,7 @@ export function Input({
   ref,
   ...props
 }: InputProps) {
+  const t = useT()
   const isNumber = type === 'number'
   // Only number inputs get the spinner. Default on for number, off otherwise.
   const showSpinner = isNumber && (numberSpinner ?? true)
@@ -148,7 +150,7 @@ export function Input({
             type="button"
             className={styles.spinnerButton}
             tabIndex={-1}
-            aria-label="Increase"
+            aria-label={t('shared.ui.increaseNumber')}
             disabled={props.disabled}
             onClick={() => nudge(1)}
           >
@@ -158,7 +160,7 @@ export function Input({
             type="button"
             className={styles.spinnerButton}
             tabIndex={-1}
-            aria-label="Decrease"
+            aria-label={t('shared.ui.decreaseNumber')}
             disabled={props.disabled}
             onClick={() => nudge(-1)}
           >

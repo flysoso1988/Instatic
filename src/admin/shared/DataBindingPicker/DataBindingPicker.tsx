@@ -22,6 +22,7 @@
  */
 
 import { useEffect, useId, useState, type RefObject } from 'react'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import type { PropertyControl } from '@core/module-engine'
 import type { DynamicPropBinding } from '@core/page-tree'
 import type { LoopItem, LoopSourceField } from '@core/loops/types'
@@ -34,6 +35,7 @@ import { ImageSolidIcon } from 'pixel-art-icons/icons/image-solid'
 import { VideoSolidIcon } from 'pixel-art-icons/icons/video-solid'
 import { getFieldIcon } from '@admin/pages/data/utils/fieldIcons'
 import {
+  RICH_TEXT_IN_PLAIN_TEXT_REASON,
   loopFieldEligibility,
   metaFieldEligibility,
   type BindingEligibility,
@@ -153,7 +155,7 @@ export function DataBindingPicker({
   sourceLabel,
   scopedTableId,
   scopedTableSlug,
-  scopeLabel = 'Current row',
+  scopeLabel,
   previewFields,
   loadPublishedPreview = false,
   systemPreviewValues,
@@ -164,6 +166,8 @@ export function DataBindingPicker({
   onClose,
   onPick,
 }: DataBindingPickerProps) {
+  const t = useT()
+  const resolvedScopeLabel = scopeLabel ?? t('shared.binding.currentRow')
   // ─── Meta fetching ─────────────────────────────────────────────────────
   // Lazy initializer picks up the cached value so already-loaded meta is
   // immediately available without a synchronous setState in the effect.
@@ -193,7 +197,7 @@ export function DataBindingPicker({
       })
       .catch((err) => {
         if (cancelled) return
-        setMetaError(getErrorMessage(err, 'Failed to load data meta'))
+        setMetaError(getErrorMessage(err, translateNow('shared.binding.loadMetaFailed')))
         setMetaLoading(false)
       })
     return () => {
@@ -309,7 +313,7 @@ export function DataBindingPicker({
         kind: 'meta' as const,
         field: f,
       }))
-      result.push({ label: `${scopedTable.name} fields`, entries: tableEntries })
+      result.push({ label: t('shared.binding.tableFields', { name: scopedTable.name }), entries: tableEntries })
 
       // Loop synthetics not already present in the table.
       if (availableFields && availableFields.length > 0) {
@@ -322,7 +326,7 @@ export function DataBindingPicker({
           )
           .map((f) => ({ kind: 'loop' as const, field: f }))
         if (loopEntries.length > 0) {
-          result.push({ label: 'Loop metadata', entries: loopEntries })
+          result.push({ label: t('shared.binding.loopMetadata'), entries: loopEntries })
         }
       }
     } else if (hasLoopOnlyScope) {
@@ -332,7 +336,9 @@ export function DataBindingPicker({
         field: f,
       }))
       result.push({
-        label: sourceLabel ? `${sourceLabel} fields` : 'Loop metadata',
+        label: sourceLabel
+          ? t('shared.binding.tableFields', { name: sourceLabel })
+          : t('shared.binding.loopMetadata'),
         entries: loopEntries,
       })
     }
@@ -347,7 +353,7 @@ export function DataBindingPicker({
         source: source.id,
         field: f,
       }))
-      result.push({ label: source.label, entries })
+      result.push({ label: t(source.labelKey), entries })
     }
 
     return result
@@ -410,14 +416,21 @@ export function DataBindingPicker({
   // ─── Auto-scope chip ───────────────────────────────────────────────────
   const isAutoScoped = scopedTable !== null
   const autoScopeChipLabel = scopedTable
-    ? `${scopeLabel} — ${scopedTable.name}`
+    ? `${resolvedScopeLabel} — ${scopedTable.name}`
     : ''
 
   // ─── Render: single field row ──────────────────────────────────────────
   function renderFieldRow(entry: FieldEntry): React.ReactNode {
     const eligibility = entryEligibility(entry)
     const unavailableReason = eligibility.status === 'unavailable' ? eligibility.reason : null
+    const unavailableReasonText =
+      unavailableReason === null
+        ? null
+        : unavailableReason === RICH_TEXT_IN_PLAIN_TEXT_REASON
+          ? t('shared.binding.richTextInPlainText')
+          : unavailableReason
     const { field } = entry
+    const fieldLabel = entry.kind === 'system' ? t(field.label as TranslationKey) : field.label
     const rawValue = getFieldPreviewValue(entry)
 
     let key: string
@@ -456,7 +469,7 @@ export function DataBindingPicker({
         <span className={styles.fieldRowInner}>
           <span className={styles.fieldTypeIcon}>{icon}</span>
           <span className={styles.fieldRowText}>
-            <span className={styles.fieldLabel}>{field.label}</span>
+            <span className={styles.fieldLabel}>{fieldLabel}</span>
           </span>
           <span className={styles.fieldValue} title={previewText}>{previewText}</span>
         </span>
@@ -469,7 +482,7 @@ export function DataBindingPicker({
       <div key={key} className={styles.unavailableField}>
         {row}
         <p id={`${reasonIdPrefix}${key}`} className={styles.incompatibleHint}>
-          {unavailableReason}
+          {unavailableReasonText}
         </p>
       </div>
     )
@@ -478,14 +491,14 @@ export function DataBindingPicker({
   // ─── Render: the body inside the popover ──────────────────────────────
   function renderBody() {
     if (metaLoading) {
-      return <SkeletonBlock minHeight={200} ariaLabel="Loading data tables" />
+      return <SkeletonBlock minHeight={200} ariaLabel={t('shared.binding.loadingTables')} />
     }
     if (metaError) {
       return (
         <div className={styles.pickerEmptyWrapper}>
           <EmptyState
             variant="centered"
-            title="Could not load tables"
+            title={t('shared.binding.couldNotLoadTables')}
             description={metaError}
           />
         </div>
@@ -498,7 +511,7 @@ export function DataBindingPicker({
         {isAutoScoped && scopedTable && (
           <div
             className={styles.scopeChip}
-            aria-label={`Scoped to ${scopedTable.name}`}
+            aria-label={t('shared.binding.scopedTo', { name: scopedTable.name })}
           >
             <span className={styles.scopeChipDot} aria-hidden="true" />
             {autoScopeChipLabel}
@@ -508,7 +521,7 @@ export function DataBindingPicker({
         <div className={styles.fieldList}>
           {hasNoUsableFields && (
             <p className={styles.incompatibleHint}>
-              No fields in the available sources are compatible with this control.
+              {t('shared.binding.noCompatibleFields')}
             </p>
           )}
           {groups.map((group) => (
@@ -530,7 +543,7 @@ export function DataBindingPicker({
             compete with the field rows above. */}
         {showWorkflowHint && (
           <p className={styles.subtleHint}>
-            Wrap in a Loop or open a postType template to bind to row fields.
+            {t('shared.binding.workflowHint')}
           </p>
         )}
       </>
@@ -538,8 +551,8 @@ export function DataBindingPicker({
   }
 
   const popoverLabel = insertMode
-    ? `Insert binding for ${label}`
-    : `Bind ${label}`
+    ? t('shared.binding.insertBindingFor', { label })
+    : t('shared.binding.bind', { label })
 
   // ContextMenu owns the body portal and positions the picker below the
   // supplied anchor. `triggerRef` keeps clicks on the braces affordance from

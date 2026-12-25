@@ -31,6 +31,7 @@ import { SearchBar } from '@ui/components/SearchBar'
 import { TagPill } from '@ui/components/TagPill'
 import { pushToast } from '@ui/components/Toast'
 import { cn } from '@ui/cn'
+import { t as translateNow, useT } from '@admin/i18n'
 import { branchAccentStyle } from './branchAccent'
 import { describeUpdated } from './branchTime'
 import { DeleteBranchDialog } from './DeleteBranchDialog'
@@ -42,6 +43,7 @@ interface ManageBranchesDialogProps {
 }
 
 export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProps) {
+  const t = useT()
   const siteName = useAdminUi((state) => state.siteName)
   const user = useCurrentAdminUser()
   // Forking is its own capability; each row's rename/delete follows the
@@ -84,10 +86,14 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
       const branch = await createBranch({ name: newName.trim(), id: newSlug, fromBranchId: current.id })
       setCreating(false)
       setNewName('')
-      pushToast({ kind: 'success', title: `Created ${branch.name}`, body: `You're now editing ${branch.name}.` })
+      pushToast({
+        kind: 'success',
+        title: translateNow('branch.created', { name: branch.name }),
+        body: translateNow('branch.manage.createdBodyShort', { name: branch.name }),
+      })
     } catch (err) {
       console.error('[branches] create failed:', err)
-      pushToast({ kind: 'error', title: 'Could not create branch', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({ kind: 'error', title: translateNow('branch.createFailed'), body: getErrorMessage(err, translateNow('branch.unknownError')) })
     } finally {
       setSubmitting(false)
     }
@@ -105,7 +111,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
       setRenamingId(null)
     } catch (err) {
       console.error('[branches] rename failed:', err)
-      pushToast({ kind: 'error', title: 'Could not rename branch', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({ kind: 'error', title: translateNow('branch.manage.renameFailed'), body: getErrorMessage(err, translateNow('branch.unknownError')) })
     }
   }
 
@@ -114,7 +120,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
       <Dialog
         open={open}
         onClose={close}
-        title="Branches"
+        title={t('branch.label')}
         eyebrow={siteName ?? undefined}
         size="lg"
         footer={(
@@ -124,15 +130,15 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
               size="sm"
               type="button"
               disabled={creating || !canCreate}
-              tooltip={canCreate ? undefined : 'Your role cannot create branches'}
+              tooltip={canCreate ? undefined : t('branch.manage.createNoPermission')}
               data-testid="branch-manage-new"
               onClick={() => setCreating(true)}
             >
               <PlusIcon size={12} aria-hidden="true" />
-              <span>New branch</span>
+              <span>{t('branch.manage.newBranch')}</span>
             </Button>
             <Button variant="primary" size="sm" type="button" onClick={close}>
-              Done
+              {t('common.done')}
             </Button>
           </>
         )}
@@ -141,11 +147,12 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
           className={styles.search}
           value={query}
           onValueChange={setQuery}
-          placeholder="Search branches…"
-          aria-label="Search branches"
+          placeholder={t('branch.searchPlaceholder')}
+          aria-label={t('branch.manage.searchLabel')}
+          clearLabel={t('branch.manage.clearSearch')}
           data-testid="branch-manage-search"
         />
-        <ul className={styles.list} aria-label="Branches" data-testid="branch-manage-list">
+        <ul className={styles.list} aria-label={t('branch.label')} data-testid="branch-manage-list">
           {creating && (
             <li className={cn(styles.row, styles.rowCreate)}>
               <form className={styles.createForm} onSubmit={(event) => { void submitCreate(event) }}>
@@ -156,11 +163,11 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                   autoFocus
                   value={newName}
                   onChange={(event) => setNewName(event.target.value)}
-                  placeholder="new-branch-name"
+                  placeholder={t('branch.newNamePlaceholder')}
                   fieldSize="xs"
                   monospace
                   invalid={newSlugTaken}
-                  aria-label="New branch name"
+                  aria-label={t('branch.manage.newNameAria')}
                   data-testid="branch-manage-new-name"
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') {
@@ -173,7 +180,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                   }}
                 />
                 <span className={styles.createFrom}>
-                  from <strong>{current.name}</strong>
+                  {t('branch.createFromPrefix')} <strong>{current.name}</strong>
                 </span>
                 <Button
                   variant="primary"
@@ -182,23 +189,24 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                   disabled={!newSlug || newSlugTaken}
                   busy={submitting}
                 >
-                  Create
+                  {t('branch.manage.create')}
                 </Button>
                 <Button variant="ghost" size="xs" type="button" onClick={() => setCreating(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               </form>
             </li>
           )}
 
           {visible.length === 0 && (
-            <li className={styles.empty} role="status">No branch matches.</li>
+            <li className={styles.empty} role="status">{t('branch.noMatches')}</li>
           )}
           {visible.map((branch) => {
             const isMain = branch.id === MAIN_BRANCH_ID
             const isCurrent = branch.id === current.id
             const renaming = renamingId === branch.id
             const updated = describeUpdated(branch.updatedAt)
+            const base = branch.baseBranchId ?? MAIN_BRANCH_ID
             return (
               <li
                 key={branch.id}
@@ -217,7 +225,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                       value={renameDraft}
                       onChange={(event) => setRenameDraft(event.target.value)}
                       fieldSize="xs"
-                      aria-label={`Rename ${branch.name}`}
+                      aria-label={t('branch.manage.renameAria', { name: branch.name })}
                       data-testid="branch-manage-rename-input"
                       onKeyDown={(event) => {
                         if (event.key === 'Escape') {
@@ -227,7 +235,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                         }
                       }}
                     />
-                    <Button variant="primary" size="xs" type="submit" iconOnly aria-label="Save name">
+                    <Button variant="primary" size="xs" type="submit" iconOnly aria-label={t('branch.manage.saveNameAria')}>
                       <CheckIcon size={12} aria-hidden="true" />
                     </Button>
                     <Button
@@ -235,7 +243,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                       size="xs"
                       type="button"
                       iconOnly
-                      aria-label="Cancel rename"
+                      aria-label={t('branch.manage.cancelRenameAria')}
                       onClick={() => setRenamingId(null)}
                     >
                       <CloseIcon size={12} aria-hidden="true" />
@@ -249,8 +257,10 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                     </span>
                     <span className={styles.meta}>
                       {isMain
-                        ? 'The live site'
-                        : [`from ${branch.baseBranchId ?? MAIN_BRANCH_ID}`, updated].filter(Boolean).join(' · ')}
+                        ? t('branch.theLiveSite')
+                        : updated
+                          ? t('branch.metaFromUpdated', { branch: base, updated })
+                          : t('branch.metaFrom', { branch: base })}
                     </span>
                   </span>
                 )}
@@ -258,7 +268,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                 {!renaming && (
                   <span className={styles.actions}>
                     {isCurrent ? (
-                      <TagPill label="Current" size="xs" className={styles.pill} />
+                      <TagPill label={t('branch.current')} size="xs" className={styles.pill} />
                     ) : (
                       <Button
                         variant="secondary"
@@ -270,7 +280,7 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                           close()
                         }}
                       >
-                        Open
+                        {t('branch.manage.open')}
                       </Button>
                     )}
                     {!isMain && (
@@ -281,8 +291,8 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                           type="button"
                           iconOnly
                           disabled={!canActOnBranch(user, branch)}
-                          aria-label={`Rename ${branch.name}`}
-                          tooltip={canActOnBranch(user, branch) ? 'Rename' : 'Only its creator or a branch manager can rename this branch'}
+                          aria-label={t('branch.manage.renameAria', { name: branch.name })}
+                          tooltip={canActOnBranch(user, branch) ? t('branch.manage.renameTooltip') : t('branch.manage.renameDenied')}
                           data-testid={`branch-manage-rename-${branch.id}`}
                           onClick={() => {
                             setRenamingId(branch.id)
@@ -298,8 +308,8 @@ export function ManageBranchesDialog({ open, onClose }: ManageBranchesDialogProp
                           iconOnly
                           dangerHover
                           disabled={!canActOnBranch(user, branch)}
-                          aria-label={`Delete ${branch.name}`}
-                          tooltip={canActOnBranch(user, branch) ? 'Delete' : 'Only its creator or a branch manager can delete this branch'}
+                          aria-label={t('branch.manage.deleteAria', { name: branch.name })}
+                          tooltip={canActOnBranch(user, branch) ? t('common.delete') : t('branch.manage.deleteDenied')}
                           data-testid={`branch-manage-delete-${branch.id}`}
                           onClick={() => setDeleting(branch)}
                         >

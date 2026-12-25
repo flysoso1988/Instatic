@@ -14,6 +14,7 @@
  */
 
 import { useRef } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import type {
@@ -40,6 +41,7 @@ export function FrameworkChangeConfirmDialog({
   onCancel,
   onConfirm,
 }: FrameworkChangeConfirmDialogProps) {
+  const t = useT()
   const confirmRef = useRef<HTMLButtonElement>(null)
 
   // Group usages by classId so the body lists "<class> — N place(s)"
@@ -54,13 +56,13 @@ export function FrameworkChangeConfirmDialog({
       open
       onClose={onCancel}
       tone="danger"
-      title={`${actionLabel}?`}
+      title={t('shared.frameworkChange.title', { action: actionLabel })}
       size="lg"
       initialFocusRef={confirmRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             ref={confirmRef}
@@ -76,17 +78,16 @@ export function FrameworkChangeConfirmDialog({
     >
       <p className={styles.summary}>
         <span className={styles.summaryStrong}>{removedInUseCount}</span>
-        {' '}
-        generated {removedInUseCount === 1 ? 'class is' : 'classes are'} still
-        assigned to{' '}
+        {t('shared.frameworkChange.summaryClasses', { count: removedInUseCount })}
         <span className={styles.summaryStrong}>{totalUsages}</span>
-        {' '}
-        {totalUsages === 1 ? 'element' : 'elements'}.
+        {t('shared.frameworkChange.summaryElements', { count: totalUsages })}
       </p>
       <p className={styles.subline}>
-        Proceeding will remove the {removedInUseCount === 1 ? 'class' : 'classes'} from
-        every element below. The {removedInUseCount === 1 ? 'class itself' : 'classes themselves'} will
-        be deleted from the site.
+        {t(
+          removedInUseCount === 1
+            ? 'shared.frameworkChange.sublineOne'
+            : 'shared.frameworkChange.sublineMany',
+        )}
       </p>
 
       {grouped.map((group) => (
@@ -94,10 +95,13 @@ export function FrameworkChangeConfirmDialog({
           <div className={styles.classHeader}>
             <span className={styles.classSelector}>.{group.className}</span>
             <span className={styles.classCount}>
-              {group.usages.length === 1 ? '1 use' : `${group.usages.length} uses`}
+              {t('shared.frameworkChange.uses', { count: group.usages.length })}
             </span>
           </div>
-          <ul className={styles.usageList} aria-label={`Uses of .${group.className}`}>
+          <ul
+            className={styles.usageList}
+            aria-label={t('shared.frameworkChange.usagesAria', { className: group.className })}
+          >
             {group.usages.map((usage) => (
               <li key={usageKey(usage)} className={styles.usageItem}>
                 <span className={styles.usageScope}>
@@ -143,7 +147,7 @@ function groupUsagesByClass(usages: FrameworkClassUsageRef[]): GroupedUsage[] {
 function usageScopeLabel(usage: FrameworkClassUsageRef): string {
   return usage.source.kind === 'page'
     ? usage.source.pageTitle
-    : `Component · ${usage.source.vcName}`
+    : translateNow('shared.frameworkChange.componentScope', { name: usage.source.vcName })
 }
 
 function usageKey(usage: FrameworkClassUsageRef): string {

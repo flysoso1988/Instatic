@@ -11,9 +11,11 @@ import { FileUpload } from '@ui/components/FileUpload'
 import { Input } from '@ui/components/Input'
 import { pushToast } from '@ui/components/Toast'
 import { isStepUpCancelled } from './securityErrors'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from '../AccountPage.module.css'
 
 export function ProfileHeader({ user }: { user: CmsCurrentUser }) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
 
   return (
@@ -23,13 +25,14 @@ export function ProfileHeader({ user }: { user: CmsCurrentUser }) {
         <h2>{userDisplayLabel(user)}</h2>
         <span>{user.role.name}</span>
       </div>
-      <Button variant="secondary" size="md" onClick={() => setEditing(true)}>Edit profile</Button>
+      <Button variant="secondary" size="md" onClick={() => setEditing(true)}>{t('account.profile.editProfile')}</Button>
       {editing && <ProfileDialog user={user} onClose={() => setEditing(false)} />}
     </div>
   )
 }
 
 function ProfileDialog({ user, onClose }: { user: CmsCurrentUser; onClose: () => void }) {
+  const t = useT()
   const setSessionUser = useAdminSessionSetter()
   const { runStepUp } = useStepUp()
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -45,9 +48,13 @@ function ProfileDialog({ user, onClose }: { user: CmsCurrentUser; onClose: () =>
     try {
       const updated = file ? await uploadCurrentUserAvatar(file) : await deleteCurrentUserAvatar()
       setSessionUser(updated)
-      pushToast({ kind: 'success', title: file ? 'Profile picture updated.' : 'Profile picture removed.' })
+      pushToast({ kind: 'success', title: translateNow(file ? 'account.profile.pictureUpdated' : 'account.profile.pictureRemoved') })
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Picture update failed', body: getErrorMessage(err, 'Could not update picture.') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('account.profile.pictureUpdateFailed'),
+        body: getErrorMessage(err, translateNow('account.profile.pictureUpdateError')),
+      })
     } finally {
       setBusy(false)
     }
@@ -66,11 +73,15 @@ function ProfileDialog({ user, onClose }: { user: CmsCurrentUser; onClose: () =>
     try {
       const updated = await runStepUp(() => updateCurrentUserProfile({ displayName: name, email: user.email }))
       setSessionUser(updated)
-      pushToast({ kind: 'success', title: 'Profile saved.' })
+      pushToast({ kind: 'success', title: translateNow('account.profile.profileSaved') })
       onClose()
     } catch (err) {
       if (!isStepUpCancelled(err)) {
-        pushToast({ kind: 'error', title: 'Profile update failed', body: getErrorMessage(err, 'Could not save profile.') })
+        pushToast({
+          kind: 'error',
+          title: translateNow('account.profile.profileUpdateFailed'),
+          body: getErrorMessage(err, translateNow('account.profile.profileSaveError')),
+        })
       }
     } finally {
       setBusy(false)
@@ -78,10 +89,10 @@ function ProfileDialog({ user, onClose }: { user: CmsCurrentUser; onClose: () =>
   }
 
   return (
-    <Dialog open title="Edit profile" onClose={() => { if (!busy) onClose() }} footer={
+    <Dialog open title={t('account.profile.dialogTitle')} onClose={() => { if (!busy) onClose() }} footer={
       <>
-        <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>Close</Button>
-        <Button variant="primary" size="sm" type="submit" form={formId} disabled={busy || !dirty} data-testid="profile-save">Save profile</Button>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>{t('common.close')}</Button>
+        <Button variant="primary" size="sm" type="submit" form={formId} disabled={busy || !dirty} data-testid="profile-save">{t('account.profile.saveProfile')}</Button>
       </>
     }>
       <form id={formId} className={styles.dialogFields} onSubmit={saveProfile}>
@@ -90,20 +101,20 @@ function ProfileDialog({ user, onClose }: { user: CmsCurrentUser; onClose: () =>
           <div className={styles.pictureActions}>
             <FileUpload
               accept="image/jpeg,image/png,image/gif,image/webp"
-              aria-label="Profile picture"
+              aria-label={t('account.profile.profilePicture')}
               disabled={busy}
               onChange={selectPicture}
               data-testid="profile-avatar-file"
               buttonProps={{ variant: 'secondary', size: 'sm', disabled: busy, 'data-testid': 'profile-avatar-upload' }}
             >
-              {user.avatarUrl ? 'Change picture' : 'Upload picture'}
+              {user.avatarUrl ? t('account.profile.changePicture') : t('account.profile.uploadPicture')}
             </FileUpload>
-            {user.avatarUrl && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void updatePicture(null)} data-testid="profile-avatar-remove">Remove</Button>}
+            {user.avatarUrl && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void updatePicture(null)} data-testid="profile-avatar-remove">{t('common.remove')}</Button>}
           </div>
         </div>
-        <p className={styles.secondaryText}>JPEG, PNG, GIF, or WebP, 5 MB maximum.</p>
+        <p className={styles.secondaryText}>{t('account.profile.pictureHint')}</p>
         <div className={styles.dialogField}>
-          <label htmlFor={nameId} className={styles.dialogLabel}>Display name</label>
+          <label htmlFor={nameId} className={styles.dialogLabel}>{t('account.profile.displayName')}</label>
           <Input id={nameId} autoComplete="name" value={name} onChange={e => setNameDraft(e.currentTarget.value === user.displayName ? null : e.currentTarget.value)} disabled={busy} data-testid="profile-display-name" />
         </div>
       </form>

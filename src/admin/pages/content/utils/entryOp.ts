@@ -11,6 +11,7 @@
  * Kept as a standalone function taking its setters as `deps` so it is unit
  * testable without mounting the whole page.
  */
+import { t as translateNow } from '@admin/i18n'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import type { SaveMessage } from '../hooks/useContentEntryDraft'
 
@@ -47,7 +48,7 @@ export async function runEntryOp<T>(
   options: EntryOpOptions<T>,
 ): Promise<void> {
   if (options.permitted === false) {
-    deps.setError(options.permMsg ?? 'You do not have permission to do that')
+    deps.setError(options.permMsg ?? translateNow('content.errors.noPermission'))
     return
   }
   if (options.phase) deps.setSaveMessage(options.phase.pending)

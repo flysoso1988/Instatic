@@ -23,6 +23,7 @@ import { cn } from '@ui/cn'
 import type { AdminWorkspace } from '@admin/workspace'
 import styles from './Toolbar.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { useT } from '@admin/i18n'
 
 interface ToolbarProps {
   /** Site name shown in the brand position. Null renders the loading skeleton. */
@@ -61,6 +62,7 @@ export function Toolbar({
   overlay,
   rightSlot,
 }: ToolbarProps) {
+  const t = useT()
   const mobile = useMobileViewport()
   const [pluginButtons, setPluginButtons] = useState<RegisteredPluginToolbarButton[]>(() =>
     pluginRuntime.getToolbarButtons(),
@@ -108,7 +110,7 @@ export function Toolbar({
     const key = pluginButtonKey(button)
     setPluginStatus(key, {
       state: 'running',
-      message: `${button.label} running`,
+      message: t('toolbar.pluginRunning', { label: button.label }),
     })
 
     try {
@@ -117,13 +119,13 @@ export function Toolbar({
         state: 'success',
         message: result && typeof result === 'object' && result.message
           ? result.message
-          : `${button.label} complete`,
+          : t('toolbar.pluginComplete', { label: button.label }),
       })
     } catch (err) {
       console.error('[plugin-runtime] command failed:', err)
       setPluginStatus(key, {
         state: 'error',
-        message: getErrorMessage(err, `${button.label} failed`),
+        message: getErrorMessage(err, t('toolbar.pluginFailed', { label: button.label })),
       })
     }
   }
@@ -168,7 +170,7 @@ export function Toolbar({
       {overlay}
       <BranchContextStrip mobile={mobile} />
       <header
-        aria-label="Editor toolbar"
+        aria-label={t('toolbar.label')}
         data-testid="toolbar"
         className={styles.header}
       >
@@ -188,7 +190,7 @@ export function Toolbar({
               className={styles.siteFavicon}
               data-testid="toolbar-site-brand"
               src={configuredFaviconUrl}
-              alt={`Site: ${siteName}`}
+              alt={t('toolbar.siteName', { name: siteName ?? '' })}
               draggable={false}
             />
           </Tooltip>
@@ -197,7 +199,7 @@ export function Toolbar({
             <span
               className={styles.siteName}
               data-testid="toolbar-site-brand"
-              aria-label={`Site: ${siteName}`}
+              aria-label={t('toolbar.siteName', { name: siteName ?? '' })}
             >
               {siteName}
             </span>

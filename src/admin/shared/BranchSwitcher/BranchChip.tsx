@@ -41,17 +41,32 @@ import { TagPill } from '@ui/components/TagPill'
 import { pushToast } from '@ui/components/Toast'
 import { cn } from '@ui/cn'
 import { branchAccentStyle } from './branchAccent'
-import { describeUpdated } from './branchTime'
+import { useFormat, useT, t as translateNow } from '@admin/i18n'
 import styles from './BranchSwitcher.module.css'
 
 const ManageBranchesDialog = lazy(() =>
   import('./ManageBranchesDialog').then((m) => ({ default: m.ManageBranchesDialog })),
 )
 
-function branchMeta(branch: SiteBranch): string {
-  if (branch.id === MAIN_BRANCH_ID) return 'The live site'
-  const updated = describeUpdated(branch.updatedAt)
-  return updated ? `from ${branch.baseBranchId ?? MAIN_BRANCH_ID} · ${updated}` : `from ${branch.baseBranchId ?? MAIN_BRANCH_ID}`
+type TranslateFn = ReturnType<typeof useT>
+type FormatFn = ReturnType<typeof useFormat>
+
+function branchMeta(branch: SiteBranch, t: TranslateFn, format: FormatFn): string {
+  if (branch.id === MAIN_BRANCH_ID) return t('branch.theLiveSite')
+  const base = branch.baseBranchId ?? MAIN_BRANCH_ID
+  const ms = Date.parse(branch.updatedAt)
+  let updated = ''
+  if (!Number.isNaN(ms) && ms > 0) {
+    const minutes = Math.floor((Date.now() - ms) / 60_000)
+    if (minutes < 1) updated = t('branch.updatedJustNow')
+    else if (minutes < 60) updated = t('branch.updatedAgo', { value: format.relativeTime(-minutes, 'minute', { numeric: 'auto' }) })
+    else if (minutes < 1440) updated = t('branch.updatedAgo', { value: format.relativeTime(-Math.floor(minutes / 60), 'hour', { numeric: 'auto' }) })
+    else if (minutes < 10080) updated = t('branch.updatedAgo', { value: format.relativeTime(-Math.floor(minutes / 1440), 'day', { numeric: 'auto' }) })
+    else updated = t('branch.updatedAgo', { value: format.date(ms, { day: '2-digit', month: '2-digit', year: 'numeric' }) })
+  }
+  return updated
+    ? t('branch.metaFromUpdated', { branch: base, updated })
+    : t('branch.metaFrom', { branch: base })
 }
 
 function BranchRow({
@@ -63,6 +78,8 @@ function BranchRow({
   current: boolean
   onSelect: () => void
 }) {
+  const t = useT()
+  const format = useFormat()
   const isMain = branch.id === MAIN_BRANCH_ID
   return (
     <ContextMenuItem
@@ -77,11 +94,11 @@ function BranchRow({
       </span>
       <span className={styles.rowMain}>
         <span className={styles.rowName}>{branch.name}</span>
-        <span className={styles.rowMeta}>{branchMeta(branch)}</span>
+        <span className={styles.rowMeta}>{branchMeta(branch, t, format)}</span>
       </span>
       {/* Not an aria-hidden span itself: the menu sizes those as 16px icon slots. */}
       <span className={styles.rowTrailing}>
-        {isMain && <TagPill label="Live" size="sm" className={styles.pill} aria-hidden="true" />}
+        {isMain && <TagPill label={t('branch.live')} size="sm" className={styles.pill} aria-hidden="true" />}
         {current && <CheckIcon size={12} aria-hidden="true" />}
       </span>
     </ContextMenuItem>
@@ -89,6 +106,7 @@ function BranchRow({
 }
 
 export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButtonElement | null> }) {
+  const t = useT()
   const user = useCurrentAdminUser()
   const canCreate = hasCapability(user, 'site.branches.create')
   const branches = useBranches()
@@ -173,18 +191,18 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
         size="xs"
         type="button"
         iconOnly={!sheetAnchor}
-        aria-label={onMain ? 'Branches' : `Branch ${current.name}. Switch branch`}
+        aria-label={onMain ? t('branch.label') : t('branch.switchBranch', { name: current.name })}
         aria-haspopup={mode === 'create' ? 'dialog' : 'menu'}
         aria-expanded={open}
         active={open}
         className={sheetAnchor ? undefined : cn(styles.chip, !onMain && styles.chipBranch)}
         style={branchAccentStyle(current)}
-        tooltip={sheetAnchor ? undefined : onMain ? 'Branches' : `On ${current.name} — switch branch`}
+        tooltip={sheetAnchor ? undefined : onMain ? t('branch.label') : t('branch.onBranch', { name: current.name })}
         tooltipSide="bottom"
         data-testid="branch-chip"
         onClick={() => (open ? close() : openSwitcher('list'))}
       >
-        {sheetAnchor ? 'Branches' : <GitBranchSolidIcon size={12} aria-hidden="true" />}
+        {sheetAnchor ? t('branch.label') : <GitBranchSolidIcon size={12} aria-hidden="true" />}
       </Button>
 
       {open && createPortal(
@@ -192,7 +210,7 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
           id={menuId}
           // The creator is a small form, not a list of commands.
           role={mode === 'create' ? 'dialog' : 'menu'}
-          ariaLabel={mode === 'create' ? 'Create branch' : 'Branches'}
+          ariaLabel={mode === 'create' ? t('branch.createBranch') : t('branch.label')}
           onClose={close}
           anchorRef={chipRef}
           getAnchorRect={sheetAnchor && (() => sheetAnchor.current?.getBoundingClientRect() ?? null)}
@@ -206,7 +224,7 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
               value={query}
               onValueChange={setQuery}
               onKeyDown={onSearchKeyDown}
-              placeholder="Search branches…"
+              placeholder={t('branch.searchPlaceholder')}
               inputRef={searchRef}
               controls={menuId}
             />
@@ -228,22 +246,22 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
                     <ContextMenuItem className={styles.createRow} onClick={startCreate}>
                       <PlusIcon size={12} aria-hidden="true" />
                       <span>
-                        Create <code className={styles.code}>{slugifyBranchName(query)}</code>…
+                        {t('branch.createWithNamePrefix')} <code className={styles.code}>{slugifyBranchName(query)}</code>{t('branch.createWithNameSuffix')}
                       </span>
                     </ContextMenuItem>
                   ) : (
-                    <div className={styles.empty} role="presentation">No branch matches.</div>
+                    <div className={styles.empty} role="presentation">{t('branch.noMatches')}</div>
                   ))}
                 </>
               ) : (
                 <>
                   <div role="group" aria-labelledby={currentHeadingId}>
-                    <div className={styles.group} id={currentHeadingId} role="presentation">Current</div>
+                    <div className={styles.group} id={currentHeadingId} role="presentation">{t('branch.current')}</div>
                     <BranchRow branch={current} current onSelect={close} />
                   </div>
                   {others.length > 0 && (
                     <div role="group" aria-labelledby={recentHeadingId}>
-                      <div className={styles.group} id={recentHeadingId} role="presentation">Recent</div>
+                      <div className={styles.group} id={recentHeadingId} role="presentation">{t('branch.recent')}</div>
                       {others.map((branch) => (
                         <BranchRow
                           key={branch.id}
@@ -261,7 +279,7 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
                   <ContextMenuSeparator />
                   <ContextMenuItem data-testid="branch-create-action" onClick={startCreate}>
                     <PlusIcon size={12} aria-hidden="true" />
-                    <span>Create branch…</span>
+                    <span>{t('branch.createBranchEllipsis')}</span>
                   </ContextMenuItem>
                   <ContextMenuItem
                     data-testid="branch-manage-action"
@@ -271,7 +289,7 @@ export function BranchChip({ sheetAnchor }: { sheetAnchor?: RefObject<HTMLButton
                     }}
                   >
                     <EditSolidIcon size={12} aria-hidden="true" />
-                    <span>Manage branches…</span>
+                    <span>{t('branch.manageBranches')}</span>
                   </ContextMenuItem>
                 </>
               )}
@@ -316,6 +334,7 @@ interface CreateBranchFormProps {
  * entered (chip, palette row, or the Spotlight command).
  */
 function CreateBranchForm({ current, branches, initialName, onBack, onCancel, onCreated }: CreateBranchFormProps) {
+  const t = useT()
   const [name, setName] = useState(initialName)
   const [from, setFrom] = useState(current.id)
   const [creating, setCreating] = useState(false)
@@ -336,12 +355,16 @@ function CreateBranchForm({ current, branches, initialName, onBack, onCancel, on
       onCreated()
       pushToast({
         kind: 'success',
-        title: `Created ${branch.name}`,
-        body: `You're now editing ${branch.name}. Everything on it stays private until you merge it.`,
+        title: translateNow('branch.created', { name: branch.name }),
+        body: translateNow('branch.createdBody', { name: branch.name }),
       })
     } catch (err) {
       console.error('[branches] create failed:', err)
-      pushToast({ kind: 'error', title: 'Could not create branch', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('branch.createFailed'),
+        body: getErrorMessage(err, translateNow('branch.unknownError')),
+      })
     } finally {
       setCreating(false)
     }
@@ -350,18 +373,18 @@ function CreateBranchForm({ current, branches, initialName, onBack, onCancel, on
   return (
     <form className={styles.createForm} onSubmit={submit} data-testid="branch-create-form">
       <div className={styles.createHeader}>
-        <Button variant="ghost" size="xs" type="button" iconOnly aria-label="Back to branches" onClick={onBack}>
+        <Button variant="ghost" size="xs" type="button" iconOnly aria-label={t('branch.backToBranches')} onClick={onBack}>
           <ChevronLeftIcon size={12} aria-hidden="true" />
         </Button>
-        <span className={styles.createTitle}>Create branch</span>
+        <span className={styles.createTitle}>{t('branch.createBranch')}</span>
       </div>
-      <FormField label="Name" htmlFor="branch-create-name">
+      <FormField label={t('branch.name')} htmlFor="branch-create-name">
         <Input
           id="branch-create-name"
           autoFocus
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="spring-redesign"
+          placeholder={t('branch.namePlaceholder')}
           fieldSize="sm"
           monospace
           invalid={duplicate}
@@ -370,12 +393,12 @@ function CreateBranchForm({ current, branches, initialName, onBack, onCancel, on
       </FormField>
       <p className={cn(styles.hint, duplicate && styles.hintError)} role={duplicate ? 'alert' : undefined}>
         {duplicate
-          ? `A branch called ${slug} already exists.`
+          ? t('branch.duplicate', { slug })
           : slug && slug !== name.trim()
-            ? `Will be created as ${slug}`
-            : 'Everything on the branch stays private until you merge it.'}
+            ? t('branch.willBeCreatedAs', { slug })
+            : t('branch.privacyHint')}
       </p>
-      <FormField label="Start from">
+      <FormField label={t('branch.startFrom')}>
         {fromOptions.length > 1 ? (
           <SegmentedControl
             value={from}
@@ -383,15 +406,15 @@ function CreateBranchForm({ current, branches, initialName, onBack, onCancel, on
             onChange={setFrom}
             size="xs"
             fullWidth
-            aria-label="Start from"
+            aria-label={t('branch.startFrom')}
           />
         ) : (
-          <span className={styles.fromMain}>main, the live site</span>
+          <span className={styles.fromMain}>{t('branch.mainLiveSite')}</span>
         )}
       </FormField>
       <div className={styles.createActions}>
         <Button variant="ghost" size="xs" type="button" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           variant="primary"
@@ -401,7 +424,7 @@ function CreateBranchForm({ current, branches, initialName, onBack, onCancel, on
           busy={creating}
           data-testid="branch-create-submit"
         >
-          Create branch
+          {t('branch.createBranch')}
         </Button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 import { VersionHistoryDialog } from '@admin/shared/VersionHistoryDialog'
 import { Suspense, useState } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { CalendarSolidIcon } from 'pixel-art-icons/icons/calendar-solid'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { CircleAlertSolidIcon } from 'pixel-art-icons/icons/circle-alert-solid'
@@ -47,9 +48,9 @@ interface ContentToolbarProps {
 type PublishButtonState = 'idle' | 'busy' | 'success' | 'error'
 
 interface ToolbarViewState {
-  statusText: string
+  statusKey: TranslationKey
   statusTone: PublishActionStatusTone
-  publishLabel: string
+  publishLabelKey: TranslationKey
   PublishIcon: IconComponent
   publishState: PublishButtonState
   isCleanPublished: boolean
@@ -71,19 +72,19 @@ function deriveStatusText(args: {
   isDirty: boolean
   selectedEntry: DataRow | null
   isCleanPublished: boolean
-}): string {
+}): TranslationKey {
   const { contentLoading, saveMessage, isDirty, selectedEntry, isCleanPublished } = args
-  if (contentLoading) return 'Loading content'
-  if (saveMessage === 'publishing') return 'Publishing'
-  if (saveMessage === 'saving') return 'Saving draft'
-  if (saveMessage === 'error') return 'Save failed'
-  if (isDirty) return 'Unsaved draft'
-  if (selectedEntry?.status === 'scheduled') return 'Scheduled'
-  if (saveMessage === 'saved') return 'Draft saved'
-  if (isCleanPublished) return 'Published'
-  if (selectedEntry?.status === 'unpublished') return 'Unpublished'
-  if (selectedEntry) return 'Draft'
-  return 'No entry selected'
+  if (contentLoading) return 'content.toolbar.status.loading'
+  if (saveMessage === 'publishing') return 'content.toolbar.status.publishing'
+  if (saveMessage === 'saving') return 'content.toolbar.status.savingDraft'
+  if (saveMessage === 'error') return 'content.toolbar.status.saveFailed'
+  if (isDirty) return 'content.toolbar.status.unsavedDraft'
+  if (selectedEntry?.status === 'scheduled') return 'content.toolbar.status.scheduled'
+  if (saveMessage === 'saved') return 'content.toolbar.status.draftSaved'
+  if (isCleanPublished) return 'content.toolbar.status.published'
+  if (selectedEntry?.status === 'unpublished') return 'content.toolbar.status.unpublished'
+  if (selectedEntry) return 'content.toolbar.status.draft'
+  return 'content.toolbar.status.noEntry'
 }
 
 function deriveStatusTone(args: {
@@ -101,12 +102,12 @@ function deriveStatusTone(args: {
 function derivePublishLabel(args: {
   saveMessage: SaveMessage
   isCleanPublished: boolean
-}): string {
+}): TranslationKey {
   const { saveMessage, isCleanPublished } = args
-  if (saveMessage === 'publishing') return 'Publishing'
-  if (isCleanPublished) return 'Published'
-  if (saveMessage === 'error') return 'Retry publish'
-  return 'Publish'
+  if (saveMessage === 'publishing') return 'content.toolbar.publish.publishing'
+  if (isCleanPublished) return 'content.toolbar.publish.published'
+  if (saveMessage === 'error') return 'content.toolbar.publish.retry'
+  return 'content.toolbar.publish.publish'
 }
 
 function derivePublishIcon(args: {
@@ -143,9 +144,9 @@ function deriveToolbarViewState(args: {
   const { contentLoading, saveMessage, isDirty, selectedEntry } = args
   const isCleanPublished = isCleanPublishedEntry(selectedEntry, isDirty, saveMessage)
   return {
-    statusText: deriveStatusText({ contentLoading, saveMessage, isDirty, selectedEntry, isCleanPublished }),
+    statusKey: deriveStatusText({ contentLoading, saveMessage, isDirty, selectedEntry, isCleanPublished }),
     statusTone: deriveStatusTone({ saveMessage, isDirty, isCleanPublished }),
-    publishLabel: derivePublishLabel({ saveMessage, isCleanPublished }),
+    publishLabelKey: derivePublishLabel({ saveMessage, isCleanPublished }),
     PublishIcon: derivePublishIcon({ saveMessage, isCleanPublished }),
     publishState: derivePublishState({ saveMessage, isCleanPublished }),
     isCleanPublished,
@@ -170,13 +171,16 @@ export function ContentToolbar({
   onSchedule,
   onRestored,
 }: ContentToolbarProps) {
-  const entryLabel = (selectedCollection?.singularLabel ?? 'entry').toLowerCase()
+  const t = useT()
+  const entryLabel = (selectedCollection?.singularLabel ?? t('content.common.entry')).toLowerCase()
   // Destructure the derived view state so the JSX below keeps reading like
   // a flat list of locals — the architecture gate at
   // contentAdmin.test.tsx:1664 also relies on literal `isCleanPublished` /
   // `statusText` references in this file as proof-of-shape.
-  const { statusText, statusTone, publishLabel, PublishIcon, publishState, isCleanPublished } =
+  const { statusKey, statusTone, publishLabelKey, PublishIcon, publishState, isCleanPublished } =
     deriveToolbarViewState({ contentLoading, saveMessage, isDirty, selectedEntry })
+  const statusText = t(statusKey)
+  const publishLabel = t(publishLabelKey)
 
   const isSaving = saveMessage === 'saving'
   const isPublishing = saveMessage === 'publishing'
@@ -189,7 +193,7 @@ export function ContentToolbar({
   const menuItems: PublishActionMenuItem[] = [
     {
       id: 'save-draft',
-      label: 'Save draft',
+      label: t('content.toolbar.saveDraft'),
       icon: SaveSolidIcon,
       disabled: !selectedEntry || !canSaveDraft || isSaving || !isDirty,
       onSelect: onSaveDraft,
@@ -200,7 +204,7 @@ export function ContentToolbar({
       // when there's no entry or the user lacks publish capability —
       // mirrors the publish button's own gate.
       id: 'schedule-publish',
-      label: `Schedule ${entryLabel}…`,
+      label: t('content.toolbar.scheduleEntity', { label: entryLabel }),
       icon: CalendarSolidIcon,
       disabled: !selectedEntry || !canPublish || isPublishing || branchGate.onBranch,
       onSelect: () => setScheduleDialogOpen(true),
@@ -208,7 +212,7 @@ export function ContentToolbar({
     },
     {
       id: 'version-history',
-      label: 'Version history…',
+      label: t('content.toolbar.versionHistory'),
       icon: ArchiveRestoreSolidIcon,
       disabled: !selectedEntry || !canSaveDraft,
       onSelect: () => setHistoryOpen(true),
@@ -216,7 +220,7 @@ export function ContentToolbar({
     },
     {
       id: 'open-live',
-      label: `Open live ${entryLabel}`,
+      label: t('content.toolbar.openLive', { label: entryLabel }),
       icon: ExternalLinkSolidIcon,
       disabled: !publicPath,
       onSelect: () => {
@@ -235,10 +239,17 @@ export function ContentToolbar({
         publishLabel={publishLabel}
         publishAriaLabel={
           branchGate.reason
-            ? `Cannot publish: ${branchGate.reason}`
-            : isCleanPublished ? 'Published' : `Publish ${entryLabel}`
+            ? t('content.toolbar.cannotPublish', { reason: branchGate.reason })
+            : isCleanPublished
+              ? t('content.toolbar.publish.published')
+              : t('content.toolbar.publishEntity', { label: entryLabel })
         }
-        publishTitle={branchGate.reason ?? (isCleanPublished ? 'Published' : `Publish ${entryLabel}`)}
+        publishTitle={
+          branchGate.reason
+          ?? (isCleanPublished
+            ? t('content.toolbar.publish.published')
+            : t('content.toolbar.publishEntity', { label: entryLabel }))
+        }
         publishState={publishState}
         publishBusy={isPublishing}
         publishDisabled={!selectedEntry || !canPublish || isPublishing || isCleanPublished || branchGate.onBranch}

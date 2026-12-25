@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { EmptyState } from '@ui/components/EmptyState'
 import { Skeleton } from '@ui/components/Skeleton'
@@ -95,7 +96,16 @@ function keyboardMenuPosition(element: HTMLElement) {
 function entryAuthorLabel(entry: DataRow): string {
   if (entry.author?.displayName) return entry.author.displayName
   if (entry.author?.email) return entry.author.email
-  return 'Unknown author'
+  return translateNow('content.explorer.unknownAuthor')
+}
+
+function statusLabelKey(status: DataRow['status']): TranslationKey {
+  switch (status) {
+    case 'scheduled': return 'content.status.scheduled'
+    case 'published': return 'content.status.published'
+    case 'unpublished': return 'content.status.unpublished'
+    default: return 'content.status.draft'
+  }
 }
 
 export function ContentExplorerPanel({
@@ -118,6 +128,7 @@ export function ContentExplorerPanel({
   entryActions,
   onClose,
 }: ContentExplorerPanelProps) {
+  const t = useT()
   const {
     createCollection,
     updateCollection,
@@ -133,9 +144,9 @@ export function ContentExplorerPanel({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [renameTarget, setRenameTarget] = useState<ContentExplorerContextTarget | null>(null)
   const [settingsTarget, setSettingsTarget] = useState<DataTable | null>(null)
-  const entryListLabel = selectedCollection?.pluralLabel || 'Entries'
-  const singularLabel = selectedCollection?.singularLabel || 'entry'
-  const newEntryLabel = `New ${singularLabel.toLowerCase()}`
+  const entryListLabel = selectedCollection?.pluralLabel || t('content.common.entries')
+  const singularLabel = selectedCollection?.singularLabel || t('content.common.entry')
+  const newEntryLabel = t('content.explorer.newEntry', { label: singularLabel.toLowerCase() })
 
   function collectionForEntry(entry: DataRow): DataTable | null {
     return collections.find((collection) => collection.id === entry.tableId) ?? selectedCollection
@@ -172,7 +183,7 @@ export function ContentExplorerPanel({
     if (others.length === 0) return null
     return {
       kind: 'submenu',
-      label: 'Move to collection',
+      label: t('content.explorer.moveToCollection'),
       icon: <MoveIcon size={13} />,
       width: 220,
       items: others.map((collection) => ({
@@ -191,7 +202,7 @@ export function ContentExplorerPanel({
     if (target.kind === 'collection') {
       if (!canManageCollections) return []
       return [{
-        label: 'Collection settings',
+        label: t('content.collectionSettings.title'),
         icon: <Settings2SolidIcon size={13} />,
         action: () => {
           setSettingsTarget(target.collection)
@@ -204,7 +215,7 @@ export function ContentExplorerPanel({
 
     if (target.entry.status !== 'published' && canPublishEntry(target.entry)) {
       items.push({
-        label: 'Publish',
+        label: t('content.actions.publish'),
         icon: <UploadIcon size={13} />,
         action: () => {
           void publishEntry(target.entry)
@@ -213,7 +224,7 @@ export function ContentExplorerPanel({
       })
     } else {
       items.push({
-        label: 'Open in new tab',
+        label: t('content.actions.openInNewTab'),
         icon: <ExternalLinkSolidIcon size={13} />,
         action: () => {
           const collection = collectionForEntry(target.entry)
@@ -224,7 +235,7 @@ export function ContentExplorerPanel({
         },
       })
       items.push({
-        label: 'Copy URL',
+        label: t('content.actions.copyUrl'),
         icon: <Copy2SolidIcon size={13} />,
         action: () => {
           void copyEntryUrl(target.entry)
@@ -233,7 +244,7 @@ export function ContentExplorerPanel({
       })
       if (canEditEntry(target.entry)) {
         items.push({
-          label: 'Convert to draft',
+          label: t('content.explorer.convertToDraft'),
           icon: <FileTextSolidIcon size={13} />,
           action: () => {
             void convertEntryToDraft(target.entry)
@@ -245,7 +256,7 @@ export function ContentExplorerPanel({
 
     if (canCreateEntry) {
       items.push({
-        label: 'Duplicate',
+        label: t('content.actions.duplicate'),
         icon: <CopySolidIcon size={13} />,
         action: () => {
           void duplicateEntry(target.entry)
@@ -261,9 +272,11 @@ export function ContentExplorerPanel({
   }
 
   function renameDialogTitle(target: ContentExplorerContextTarget): string {
-    if (target.kind === 'collection') return 'Rename collection'
+    if (target.kind === 'collection') return t('content.explorer.renameCollection')
     const collection = collectionForEntry(target.entry)
-    return `Rename ${(collection?.singularLabel ?? 'entry').toLowerCase()}`
+    return t('content.explorer.renameEntry', {
+      label: (collection?.singularLabel ?? t('content.common.entry')).toLowerCase(),
+    })
   }
 
   async function handleRename(payload: ContentItemRenamePayload) {
@@ -293,16 +306,16 @@ export function ContentExplorerPanel({
     <>
       <Panel
         panelId="content-explorer"
-        title="Content"
-        ariaLabel="Content Explorer"
+        title={t('content.sidebar.content')}
+        ariaLabel={t('content.explorer.panelAria')}
         testId="content-explorer-panel"
         onClose={onClose}
       >
         {error && <p className={styles.error} role="alert">{error}</p>}
 
-          <section className={explorerStyles.section} aria-label="Collections">
+          <section className={explorerStyles.section} aria-label={t('content.explorer.collections')}>
             <div className={explorerStyles.sectionHeader}>
-              <h2 className={explorerStyles.sectionTitle}>Collections</h2>
+              <h2 className={explorerStyles.sectionTitle}>{t('content.explorer.collections')}</h2>
               {/* Hide the count while loading — `0` would look like an
                   empty install. Same for the entries section below. */}
               {!loading && (
@@ -314,8 +327,8 @@ export function ContentExplorerPanel({
                   size="xs"
                   iconOnly
                   onClick={createCollection}
-                  aria-label="New collection"
-                  tooltip="New collection"
+                  aria-label={t('content.explorer.newCollection')}
+                  tooltip={t('content.explorer.newCollection')}
                 >
                   <BookPlusSolidIcon size={13} aria-hidden="true" />
                 </Button>
@@ -384,7 +397,7 @@ export function ContentExplorerPanel({
             {loading ? (
               <ContentEntriesLoading />
             ) : entries.length === 0 ? (
-              <EmptyState compact title="No entries yet." />
+              <EmptyState compact title={t('content.explorer.noEntries')} />
             ) : (
               <div className={explorerStyles.rows}>
                 {entries.map((entry) => (
@@ -405,7 +418,7 @@ export function ContentExplorerPanel({
                       <span className={styles.entryTitle}>{readDisplayTitle(entry.cells)}</span>
                       <span className={styles.entryAuthor} aria-hidden="true">{entryAuthorLabel(entry)}</span>
                     </span>
-                    <span className={explorerStyles.rowMeta}>{entry.status}</span>
+                    <span className={explorerStyles.rowMeta}>{t(statusLabelKey(entry.status)).toLowerCase()}</span>
                   </button>
                 ))}
               </div>
@@ -417,7 +430,7 @@ export function ContentExplorerPanel({
         <ExplorerItemContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          ariaLabel="Content item options"
+          ariaLabel={t('content.explorer.itemOptions')}
           renameDisabled={contextMenu.target.kind === 'collection'
             ? !canManageCollections
             : !canEditEntry(contextMenu.target.entry)}
@@ -437,7 +450,7 @@ export function ContentExplorerPanel({
       {renameTarget && (
         <ContentItemRenameDialog
           title={renameDialogTitle(renameTarget)}
-          titleLabel={renameTarget.kind === 'collection' ? 'Name' : 'Title'}
+          titleLabel={renameTarget.kind === 'collection' ? t('content.fields.name') : t('content.fields.title')}
           initialTitle={renameTarget.kind === 'collection' ? renameTarget.collection.name : readTitleCell(renameTarget.entry.cells)}
           initialSlug={renameTarget.kind === 'collection' ? renameTarget.collection.slug : renameTarget.entry.slug}
           onCancel={() => setRenameTarget(null)}
@@ -489,6 +502,7 @@ function EntryRowPreview({ asset }: { asset: CmsMediaAsset | null }) {
 }
 
 function ContentEntriesLoading() {
+  const t = useT()
   // Skeleton entry row mirrors the real `.entryRow` chrome 1:1:
   //   - 28 × 28 thumbnail preview slot
   //   - title + author stack (two lines)
@@ -501,7 +515,7 @@ function ContentEntriesLoading() {
       className={explorerStyles.rows}
       data-testid="content-entries-loading"
       aria-busy="true"
-      aria-label="Loading entries"
+      aria-label={t('content.explorer.loadingEntries')}
     >
       {Array.from({ length: 3 }, (_, i) => (
         <div

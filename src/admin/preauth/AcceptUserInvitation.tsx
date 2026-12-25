@@ -11,6 +11,7 @@ import {
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { MIN_PASSWORD_LENGTH } from '@core/utils/passwordPolicy'
 import { useNavigate } from '../lib/routing'
+import { t as translateNow, useT } from '@admin/i18n'
 import panelStyles from '../AdminEntry.module.css'
 import styles from './AdminPreAuthForm.module.css'
 import { PreAuthPanel } from './PreAuthPanel'
@@ -36,6 +37,7 @@ type LinkState = 'checking' | 'valid' | 'invalid' | 'done'
  * whether or not the browser is signed in: the link is the proof.
  */
 export default function AcceptUserInvitation() {
+  const t = useT()
   const navigate = useNavigate()
   const [token] = useState(takeTokenFromLocation)
   const [publicSite, setPublicSite] = useState(DEFAULT_PUBLIC_SITE)
@@ -69,11 +71,11 @@ export default function AcceptUserInvitation() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password.trim().length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+      setError(t('preauth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }))
       return
     }
     if (password !== repeat) {
-      setError('The two passwords do not match')
+      setError(t('preauth.passwordsMismatch'))
       return
     }
     setSubmitting(true)
@@ -84,24 +86,23 @@ export default function AcceptUserInvitation() {
       setRepeat('')
       setLinkState('done')
     } catch (err) {
-      setError(getErrorMessage(err, 'The invitation could not be accepted'))
+      setError(getErrorMessage(err, translateNow('preauth.invitationFailed')))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <PreAuthPanel publicSite={publicSite} title="Accept Invitation">
-      {linkState === 'checking' && <p className={styles.note} role="status">Checking your invitation…</p>}
+    <PreAuthPanel publicSite={publicSite} title={t('preauth.invitationTitle')}>
+      {linkState === 'checking' && <p className={styles.note} role="status">{t('preauth.checkingInvitation')}</p>}
 
       {linkState === 'invalid' && (
         <div className={styles.form}>
           <p className={styles.note} role="alert" data-testid="admin-invitation-invalid">
-            This invitation is no longer valid. Invitations work once and expire after 7 days. Ask
-            the person who invited you for a new one.
+            {t('preauth.invitationInvalid')}
           </p>
           <Button variant="secondary" size="md" fullWidth onClick={() => navigate('/admin/dashboard')}>
-            Back to sign in
+            {t('preauth.backToSignIn')}
           </Button>
         </div>
       )}
@@ -109,10 +110,10 @@ export default function AcceptUserInvitation() {
       {linkState === 'done' && (
         <div className={styles.form}>
           <p className={styles.note} role="status" data-testid="admin-invitation-done">
-            Your account is ready. Sign in with {email} and the password you chose.
+            {t('preauth.invitationDone', { email })}
           </p>
           <Button variant="primary" size="md" fullWidth onClick={() => navigate('/admin/dashboard')}>
-            Sign in
+            {t('preauth.signIn')}
           </Button>
         </div>
       )}
@@ -120,7 +121,7 @@ export default function AcceptUserInvitation() {
       {linkState === 'valid' && (
         <form className={styles.form} onSubmit={handleSubmit}>
           <label className={styles.field} htmlFor={passwordId}>
-            <span>Choose a password</span>
+            <span>{t('preauth.choosePassword')}</span>
             <Input
               id={passwordId}
               value={password}
@@ -134,7 +135,7 @@ export default function AcceptUserInvitation() {
           </label>
 
           <label className={styles.field} htmlFor={repeatId}>
-            <span>Repeat the password</span>
+            <span>{t('preauth.repeatPassword')}</span>
             <Input
               id={repeatId}
               value={repeat}
@@ -152,7 +153,7 @@ export default function AcceptUserInvitation() {
           )}
 
           <Button variant="primary" size="md" type="submit" fullWidth busy={submitting}>
-            Accept invitation
+            {t('preauth.acceptInvitation')}
           </Button>
         </form>
       )}

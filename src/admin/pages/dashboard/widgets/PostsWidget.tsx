@@ -13,16 +13,19 @@ import type { DashboardWidgetRendererProps } from '@core/dashboard'
 import { Widget } from '@ui/components/Widget'
 import { usePostsStats } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useFormat, useT } from '@admin/i18n'
 
 // The last six days of the 28-day histogram are highlighted.
 const ACCENT_INDEXES = [22, 23, 24, 25, 26, 27]
 
 export function PostsWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data: stats, loading, error, refresh } = usePostsStats()
   return (
     <Widget
       widgetId="posts"
-      title="Posts"
+      title={t('dashboard.widgets.heading.posts')}
       icon={PenSquareSolidIcon}
       tint="peach"
       span={span}
@@ -34,11 +37,11 @@ export function PostsWidget({ span, editing }: DashboardWidgetRendererProps) {
       {stats && (
         <>
           <StatValue
-            value={stats.total.toLocaleString()}
+            value={format.number(stats.total)}
             sub={(
               stats.categories === 0
-                ? <span>Total · no categories yet</span>
-                : <span>Total · {stats.categories} categor{stats.categories === 1 ? 'y' : 'ies'}</span>
+                ? <span>{t('dashboard.widgets.posts.totalNoCategories')}</span>
+                : <span>{t('dashboard.widgets.posts.totalCategories', { count: stats.categories })}</span>
             )}
           />
           <Bars data={stats.daily28} accentIndexes={ACCENT_INDEXES} />

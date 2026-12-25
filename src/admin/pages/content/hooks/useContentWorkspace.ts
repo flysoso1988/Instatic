@@ -33,6 +33,7 @@ import {
 import { buildDuplicateRowCells } from '@core/data/duplicateRow'
 import { updateRowList } from '@content/utils/contentEntryUtils'
 import { useInitialQueryParams, useUrlQuerySync } from '@admin/lib/urlState'
+import { t as translateNow } from '@admin/i18n'
 import { getErrorMessage } from '@core/utils/errorMessage'
 
 interface UseContentWorkspaceOptions {
@@ -190,7 +191,7 @@ export function useContentWorkspace({
       } catch (err) {
         if (!cancelled) {
           setEntriesLoading(false)
-          setError(getErrorMessage(err, 'Could not load content'))
+          setError(getErrorMessage(err, translateNow('content.errors.loadContent')))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -245,7 +246,7 @@ export function useContentWorkspace({
         setSelectedEntry(nextSelected)
       } catch (err) {
         if (!cancelled && loadEpoch === entriesLoadEpochRef.current) {
-          setError(getErrorMessage(err, 'Could not load entries'))
+          setError(getErrorMessage(err, translateNow('content.errors.loadEntries')))
         }
       } finally {
         if (!cancelled && loadEpoch === entriesLoadEpochRef.current) {
@@ -375,7 +376,7 @@ export function useContentWorkspace({
   const duplicateEntry = async (entry: DataRow) => {
     setError(null)
     const collection = collections.find((candidate) => candidate.id === entry.tableId)
-    if (!collection) throw new Error('Collection not found')
+    if (!collection) throw new Error(translateNow('content.errors.collectionNotFound'))
     const duplicated = await createCmsDataRow(entry.tableId, {
       cells: buildDuplicateRowCells(collection, entry, entries),
       allocateSlug: true,

@@ -16,6 +16,7 @@
  *      list can re-render with the new settings.
  */
 import { useState } from 'react'
+import { useT, t as translateNow } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
@@ -57,7 +58,7 @@ async function savePluginSettings(
       // pending edits intact so they can retry without retyping.
       return
     }
-    setSaveError(getErrorMessage(err, 'Failed to save settings'))
+    setSaveError(getErrorMessage(err, translateNow('plugins.settings.errors.saveFailed')))
   } finally {
     setSaving(false)
   }
@@ -85,13 +86,14 @@ export function PluginSettingsDialog({
   onClose,
   onSaved,
 }: PluginSettingsDialogProps) {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const {
     data,
     loading,
     error: loadError,
   } = useAsyncResource(() => getCmsPluginSettings(pluginId), [pluginId], {
-    fallbackError: 'Failed to load settings',
+    fallbackError: t('plugins.settings.errors.loadFailed'),
   })
   const schema: PluginSettingsSchema | null = data?.schema ?? null
 
@@ -133,14 +135,14 @@ export function PluginSettingsDialog({
     <Dialog
       open
       onClose={saving ? () => {} : onClose}
-      eyebrow="Plugin settings"
+      eyebrow={t('plugins.settings.eyebrow')}
       title={pluginName}
       size="lg"
       loading={loading}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={saving}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -149,30 +151,32 @@ export function PluginSettingsDialog({
             onClick={() => void save()}
             disabled={loading || saving || !schema || schema.length === 0 || loadError !== null}
           >
-            {saving ? 'Saving...' : 'Save settings'}
+            {saving ? t('plugins.settings.saving') : t('plugins.settings.save')}
           </Button>
         </>
       }
     >
       {loadError && (
-        <pluginAdminUi.Alert tone="danger" title="Could not load settings">
+        <pluginAdminUi.Alert tone="danger" title={t('plugins.settings.loadErrorTitle')}>
           {loadError}
         </pluginAdminUi.Alert>
       )}
       {saveError && (
-        <pluginAdminUi.Alert tone="danger" title="Could not save settings">
+        <pluginAdminUi.Alert tone="danger" title={t('plugins.settings.saveErrorTitle')}>
           {saveError}
         </pluginAdminUi.Alert>
       )}
       {!loading && !loadError && data && data.secretsNeedingReentry.length > 0 && (
-        <pluginAdminUi.Alert tone="warning" title="Secrets need re-entry">
-          {`The server's encryption key changed since these values were saved. Re-enter: ${reentryLabels(data.secretsNeedingReentry, schema)}.`}
+        <pluginAdminUi.Alert tone="warning" title={t('plugins.settings.secretsTitle')}>
+          {t('plugins.settings.secretsBody', {
+            labels: reentryLabels(data.secretsNeedingReentry, schema),
+          })}
         </pluginAdminUi.Alert>
       )}
       {!loading && !loadError && schema && schema.length === 0 && (
         <pluginAdminUi.EmptyState
-          title="No settings declared"
-          body="This plugin does not expose any user-configurable settings."
+          title={t('plugins.settings.emptyTitle')}
+          body={t('plugins.settings.emptyBody')}
         />
       )}
       {!loading && !loadError && schema && schema.length > 0 && (

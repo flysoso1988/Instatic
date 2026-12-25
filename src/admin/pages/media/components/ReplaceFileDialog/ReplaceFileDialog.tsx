@@ -9,6 +9,7 @@
  * /replace.
  */
 import { useState, type ChangeEvent } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { FileUpload } from '@ui/components/FileUpload'
@@ -45,13 +46,14 @@ async function confirmReplace(
     setPicked(null)
     onClose()
   } catch (err) {
-    setError(getErrorMessage(err, 'Replace failed'))
+    setError(getErrorMessage(err, translateNow('media.replace.failed')))
   } finally {
     setBusy(false)
   }
 }
 
 export function ReplaceFileDialog({ asset, open, onClose, onReplace }: ReplaceFileDialogProps) {
+  const t = useT()
   const [picked, setPicked] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,32 +85,30 @@ export function ReplaceFileDialog({ asset, open, onClose, onReplace }: ReplaceFi
     <Dialog
       open={open}
       onClose={handleClose}
-      title="Replace file"
-      eyebrow="Media"
+      title={t('media.actions.replaceFile')}
+      eyebrow={t('media.eyebrow')}
       size="md"
       footer={(
         <>
           <Button variant="ghost" onClick={handleClose} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
             onClick={() => void handleConfirm()}
             disabled={!picked || wrongType || busy}
           >
-            {busy ? 'Replacing…' : 'Replace file'}
+            {busy ? t('media.replace.replacing') : t('media.actions.replaceFile')}
           </Button>
         </>
       )}
     >
       <p className={styles.body}>
-        The new file keeps this asset's public URL, so every page and content entry
-        that uses it shows the new file straight away. It must be the same file type
-        as the current one. The previous file is removed.
+        {t('media.replace.body')}
       </p>
 
       <dl className={styles.current}>
-        <dt>Current file</dt>
+        <dt>{t('media.replace.currentFile')}</dt>
         <dd>{asset.filename} · {formatBytes(asset.sizeBytes)} · {asset.mimeType}</dd>
       </dl>
 
@@ -119,22 +119,26 @@ export function ReplaceFileDialog({ asset, open, onClose, onReplace }: ReplaceFi
           buttonProps={{
             variant: 'secondary',
             size: 'sm',
-            'aria-label': 'Choose replacement file',
+            'aria-label': t('media.replace.chooseAria'),
           }}
         >
           <UploadIcon size={13} />
-          <span>{picked ? 'Choose different file' : 'Choose replacement…'}</span>
+          <span>{picked ? t('media.replace.chooseDifferent') : t('media.replace.choose')}</span>
         </FileUpload>
 
         {picked && (
           <p className={styles.picked} role="status">
-            New file: <strong>{picked.name}</strong> · {formatBytes(picked.size)}
+            {t('media.replace.newFileLabel')}
+            <strong>{picked.name}</strong>
+            {t('media.replace.newFileSize', { size: formatBytes(picked.size) })}
           </p>
         )}
         {wrongType && (
           <p className={styles.error} role="alert">
-            This file is {picked?.type}. Choose one of type {asset.mimeType}, or upload
-            it as a new asset instead.
+            {t('media.replace.wrongType', {
+              pickedType: picked?.type ?? '',
+              mimeType: asset.mimeType,
+            })}
           </p>
         )}
       </div>

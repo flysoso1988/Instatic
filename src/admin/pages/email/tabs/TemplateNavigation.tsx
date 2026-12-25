@@ -4,12 +4,13 @@ import { Button } from '@ui/components/Button'
 import { SearchBar } from '@ui/components/SearchBar'
 import { Select } from '@ui/components/Select'
 import { SettingsListSection } from '@admin/shared/SettingsWorkspace/SettingsListSection'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from '../EmailPage.module.css'
 
-function templateStatus(template: MailTemplate): string {
-  if (!template.sendingEnabled) return 'Sending off'
-  if (!template.customised) return ''
-  return template.wordingProblem ? 'Not used' : 'Edited'
+function templateStatusKey(template: MailTemplate): TranslationKey | null {
+  if (!template.sendingEnabled) return 'email.templates.status.sendingOff'
+  if (!template.customised) return null
+  return template.wordingProblem ? 'email.templates.status.notUsed' : 'email.templates.status.edited'
 }
 
 export function TemplateNavigation({ templates, selectedKey, onSelect }: {
@@ -17,6 +18,7 @@ export function TemplateNavigation({ templates, selectedKey, onSelect }: {
   selectedKey: string
   onSelect: (key: string) => void
 }) {
+  const t = useT()
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const groups = [...new Set(templates.map((template) => template.group))].map((label) => ({
@@ -30,13 +32,14 @@ export function TemplateNavigation({ templates, selectedKey, onSelect }: {
 
   return (
     <>
-      <aside className={styles.templateSidebar} aria-label="Available templates">
-        <SearchBar value={search} onValueChange={setSearch} placeholder="Search templates" aria-label="Search templates" />
+      <aside className={styles.templateSidebar} aria-label={t('email.templates.navLabel')}>
+        <SearchBar value={search} onValueChange={setSearch} placeholder={t('email.templates.search')} aria-label={t('email.templates.search')} />
         {visibleGroups.map(({ label, items }) => (
           <SettingsListSection key={label} label={label}>
             {items.map((template) => {
               const active = template.key === selectedKey
-              const status = templateStatus(template)
+              const statusKey = templateStatusKey(template)
+              const status = statusKey ? t(statusKey) : ''
               return (
                 <Button key={template.key} variant={active ? 'secondary' : 'ghost'} size="sm" align="start" fullWidth active={active}
                   aria-current={active ? 'true' : undefined} className={styles.templateRow}
@@ -48,14 +51,15 @@ export function TemplateNavigation({ templates, selectedKey, onSelect }: {
             })}
           </SettingsListSection>
         ))}
-        {visibleGroups.length === 0 && <p className={styles.hint} role="status">No matching templates.</p>}
+        {visibleGroups.length === 0 && <p className={styles.hint} role="status">{t('email.templates.noMatches')}</p>}
       </aside>
       <div className={styles.templatePicker}>
-        <Select aria-label="Choose template" value={selectedKey} onChange={(event) => onSelect(event.currentTarget.value)}>
+        <Select aria-label={t('email.templates.chooseLabel')} value={selectedKey} onChange={(event) => onSelect(event.currentTarget.value)}>
           {groups.map(({ label, items }) => (
             <optgroup key={label} label={label}>
               {items.map((template) => {
-                const status = templateStatus(template)
+                const statusKey = templateStatusKey(template)
+                const status = statusKey ? t(statusKey) : ''
                 return <option key={template.key} value={template.key}>{template.label}{status && ` · ${status}`}</option>
               })}
             </optgroup>

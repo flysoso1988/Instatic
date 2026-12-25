@@ -9,6 +9,7 @@ import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
 import { Select } from '@ui/components/Select'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useFormat, useT, type TranslationKey } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { CodeIcon } from 'pixel-art-icons/icons/code'
@@ -41,12 +42,21 @@ import dialogStyles from '../../../shared/dialogs/SiteCreateDialog/SiteCreateDia
 import styles from '@admin/shared/SettingsWorkspace/SettingsWorkspace.module.css'
 import mcpStyles from './McpTab.module.css'
 
-const TTL_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
-  { value: '365', label: '1 year' },
-  { value: 'never', label: 'No expiry' },
+const TTL_OPTIONS: Array<{ value: string; labelKey: TranslationKey }> = [
+  { value: '30', labelKey: 'ai.mcp.ttl.days30' },
+  { value: '90', labelKey: 'ai.mcp.ttl.days90' },
+  { value: '365', labelKey: 'ai.mcp.ttl.year1' },
+  { value: 'never', labelKey: 'ai.mcp.ttl.noExpiry' },
 ]
+
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+}
 
 type McpSetupMode = 'oauth' | 'token'
 type McpSelection =
@@ -54,13 +64,14 @@ type McpSelection =
   | { kind: 'connection'; id: string }
 
 export function McpTab() {
+  const t = useT()
   const {
     data: overview,
     loading,
     error: loadError,
     refresh,
   } = useAsyncResource(() => getMcpConnectionOverview(), [], {
-    fallbackError: 'Failed to load MCP connections.',
+    fallbackError: t('ai.mcp.loadError'),
   })
   const [selection, setSelection] = useState<McpSelection | null>(null)
   const [showTokenDialog, setShowTokenDialog] = useState(false)
@@ -90,8 +101,8 @@ export function McpTab() {
     } catch (err) {
       pushToast({
         kind: 'error',
-        title: connection.authMode === 'oauth' ? 'Could not disconnect client' : 'Could not revoke token',
-        body: getErrorMessage(err, 'Unknown MCP connection error'),
+        title: translateNow(connection.authMode === 'oauth' ? 'ai.mcp.disconnectFailed' : 'ai.mcp.revokeFailed'),
+        body: getErrorMessage(err, translateNow('ai.mcp.errorFallback')),
       })
     } finally {
       setBusyIds((previous) => {
@@ -103,11 +114,11 @@ export function McpTab() {
   }
 
   return (
-    <WorkspaceSection title="MCP connections">
+    <WorkspaceSection title={t('ai.mcp.title')}>
       {(loading || connections.length > 0) && (
-        <WorkspaceChoices title="Authorized">
+        <WorkspaceChoices title={t('ai.mcp.authorized')}>
           {loading && connections.length === 0 ? (
-            <p className={styles.settingsBrowserEmpty}>Loading connections…</p>
+            <p className={styles.settingsBrowserEmpty}>{t('ai.mcp.loading')}</p>
           ) : (
             connections.map((connection) => {
               const active = effectiveSelection.kind === 'connection'
@@ -118,8 +129,8 @@ export function McpTab() {
                   icon={<McpMark mode={connection.authMode === 'oauth' ? 'oauth' : 'token'} />}
                   label={connection.label}
                   description={connection.revoked
-                        ? 'Revoked'
-                        : `${connection.capabilities.length} permissions`}
+                        ? t('ai.mcp.revoked')
+                        : t('ai.mcp.permissionsCount', { count: connection.capabilities.length })}
                   active={active}
                   onSelect={() => setSelection({ kind: 'connection', id: connection.id })}
                 />
@@ -129,7 +140,7 @@ export function McpTab() {
         </WorkspaceChoices>
       )}
 
-      <WorkspaceChoices title="Add connection">
+      <WorkspaceChoices title={t('ai.mcp.addTitle')}>
         {(['oauth', 'token'] as const).map((mode) => {
           const active = effectiveSelection.kind === 'setup' && effectiveSelection.mode === mode
           const oauth = mode === 'oauth'
@@ -137,8 +148,8 @@ export function McpTab() {
             <WorkspaceChoice
               key={mode}
               icon={<McpMark mode={mode} />}
-              label={oauth ? 'Remote OAuth' : 'Personal token'}
-              description={oauth ? 'Hosted clients' : 'Local and CLI clients'}
+              label={oauth ? t('ai.mcp.modes.oauthLabel') : t('ai.mcp.modes.tokenLabel')}
+              description={oauth ? t('ai.mcp.modes.oauthHint') : t('ai.mcp.modes.tokenHint')}
               active={active}
               onSelect={() => setSelection({ kind: 'setup', mode })}
             />
@@ -148,7 +159,7 @@ export function McpTab() {
 
       <div className={layout.detailCard}>
         {loading ? (
-          <div className={styles.emptyState}>Loading connections…</div>
+          <div className={styles.emptyState}>{t('ai.mcp.loading')}</div>
         ) : loadError ? (
           <Alert tone="danger">{loadError}</Alert>
         ) : selectedConnection ? (
@@ -195,39 +206,40 @@ function OAuthSetupPanel({
 }: {
   overview: McpConnectionOverview | null | undefined
 }) {
+  const t = useT()
   const endpoint = overview?.endpoint ?? ''
   return (
     <article className={styles.settingsDetail} aria-labelledby="mcp-oauth-title">
       <header className={styles.settingsDetailHeader}>
         <McpMark mode="oauth" large />
         <div className={styles.settingsDetailIdentity}>
-          <span className={styles.detailEyebrow}>Hosted OAuth</span>
-          <h2 id="mcp-oauth-title">Connect a remote client</h2>
-          <p>Claude, ChatGPT, and remote agents authorize through Instatic.</p>
+          <span className={styles.detailEyebrow}>{t('ai.mcp.oauth.eyebrow')}</span>
+          <h2 id="mcp-oauth-title">{t('ai.mcp.oauth.title')}</h2>
+          <p>{t('ai.mcp.oauth.subtitle')}</p>
         </div>
       </header>
 
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Remote MCP URL</h3>
-            <p>The client returns here so you can choose permissions and approve access.</p>
+            <h3>{t('ai.mcp.oauth.urlTitle')}</h3>
+            <p>{t('ai.mcp.oauth.urlHint')}</p>
           </div>
         </div>
         <CopyField
-          label="Connector endpoint"
-          value={endpoint || 'Loading…'}
-          copyLabel="Copy URL"
+          label={t('ai.mcp.oauth.endpointLabel')}
+          value={endpoint || t('common.loading')}
+          copyLabel={t('ai.mcp.copyUrl')}
           disabled={!endpoint}
         />
         {overview && (
           overview.remoteAccess === 'local-only' ? (
-            <Alert tone="warning" role="status" title="Available on this device only">
-              Hosted clients connect from the cloud. Publish Instatic at a public HTTPS URL before adding this connector.
+            <Alert tone="warning" role="status" title={t('ai.mcp.oauth.localOnlyTitle')}>
+              {t('ai.mcp.oauth.localOnlyBody')}
             </Alert>
           ) : (
-            <Alert tone="success" role="status" title="Public HTTPS is ready">
-              Hosted clients can reach this URL. Confirm your firewall allows incoming connector requests.
+            <Alert tone="success" role="status" title={t('ai.mcp.oauth.publicTitle')}>
+              {t('ai.mcp.oauth.publicBody')}
             </Alert>
           )
         )}
@@ -236,14 +248,14 @@ function OAuthSetupPanel({
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Connect from the client</h3>
-            <p>OAuth Client ID and Secret are discovered automatically.</p>
+            <h3>{t('ai.mcp.oauth.clientTitle')}</h3>
+            <p>{t('ai.mcp.oauth.clientHint')}</p>
           </div>
         </div>
         <ol className={mcpStyles.steps}>
-          <li>Open the client&apos;s connector settings and choose a custom MCP connector.</li>
-          <li>Paste the URL above. Leave OAuth Client ID and Secret empty.</li>
-          <li>Choose Connect, then approve the requested capabilities in Instatic.</li>
+          <li>{t('ai.mcp.oauth.step1')}</li>
+          <li>{t('ai.mcp.oauth.step2')}</li>
+          <li>{t('ai.mcp.oauth.step3')}</li>
         </ol>
         <OpenWorkspaceNote />
       </section>
@@ -257,43 +269,43 @@ function OAuthSetupPanel({
  * up for unattended editing would only find out from a failed tool call.
  */
 function OpenWorkspaceNote() {
+  const t = useT()
   return (
-    <Alert tone="info" title="Editing needs your workspace open">
-      Tools that edit pages or content run in your Site editor or Content workspace. Keep it open
-      in a browser, signed in as you, while the client works. Listing, media upload, and
-      publishing work without it.
+    <Alert tone="info" title={t('ai.mcp.workspaceNote.title')}>
+      {t('ai.mcp.workspaceNote.body')}
     </Alert>
   )
 }
 
 function TokenSetupPanel({ onCreate }: { onCreate: () => void }) {
+  const t = useT()
   return (
     <article className={styles.settingsDetail} aria-labelledby="mcp-token-title">
       <header className={styles.settingsDetailHeader}>
         <McpMark mode="token" large />
         <div className={styles.settingsDetailIdentity}>
-          <h2 id="mcp-token-title">Create a personal token</h2>
-          <p>Connect Claude Code, Codex, Cursor, Desktop, or another local client.</p>
+          <h2 id="mcp-token-title">{t('ai.mcp.token.title')}</h2>
+          <p>{t('ai.mcp.token.subtitle')}</p>
         </div>
       </header>
 
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Scoped access</h3>
-            <p>Choose only the permissions and lifetime this client needs.</p>
+            <h3>{t('ai.mcp.token.scopedTitle')}</h3>
+            <p>{t('ai.mcp.token.scopedHint')}</p>
           </div>
         </div>
         <ul className={mcpStyles.featureList}>
-          <li>The secret is displayed once and stored only as a hash.</li>
-          <li>Each client receives its own independently revocable credential.</li>
-          <li>Generated setup commands include the correct MCP endpoint and authorization header.</li>
+          <li>{t('ai.mcp.token.feature1')}</li>
+          <li>{t('ai.mcp.token.feature2')}</li>
+          <li>{t('ai.mcp.token.feature3')}</li>
         </ul>
         <OpenWorkspaceNote />
         <div className={styles.settingsDetailActions}>
           <Button type="button" variant="primary" size="md" onClick={onCreate}>
             <PlusIcon size={14} aria-hidden="true" />
-            <span>Create access token</span>
+            <span>{t('ai.mcp.token.create')}</span>
           </Button>
         </div>
       </section>
@@ -310,41 +322,43 @@ function ConnectionDetail({
   busy: boolean
   onRevoke: () => Promise<void>
 }) {
+  const t = useT()
+  const format = useFormat()
   const mode: McpSetupMode = connection.authMode === 'oauth' ? 'oauth' : 'token'
   return (
     <article className={styles.settingsDetail} aria-labelledby="mcp-connection-title">
       <header className={styles.settingsDetailHeader}>
         <McpMark mode={mode} large />
         <div className={styles.settingsDetailIdentity}>
-          <span className={styles.detailEyebrow}>Authorized connection</span>
+          <span className={styles.detailEyebrow}>{t('ai.mcp.connection.eyebrow')}</span>
           <h2 id="mcp-connection-title">{connection.label}</h2>
-          <p>{connection.authMode === 'oauth' ? 'Hosted OAuth client' : 'Personal access token'}</p>
+          <p>{connection.authMode === 'oauth' ? t('ai.mcp.connection.oauthKind') : t('ai.mcp.connection.tokenKind')}</p>
         </div>
         <span className={connection.revoked ? styles.connectionStatusWarning : styles.connectionStatus}>
-          {connection.revoked ? 'Revoked' : 'Active'}
+          {connection.revoked ? t('ai.mcp.revoked') : t('ai.mcp.active')}
         </span>
       </header>
 
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Connection details</h3>
-            <p>Lifecycle and authentication information for this client.</p>
+            <h3>{t('ai.mcp.connection.title')}</h3>
+            <p>{t('ai.mcp.connection.hint')}</p>
           </div>
         </div>
         <dl className={styles.connectionDetails}>
-          <ConnectionDetailRow label="Authentication" value={connection.authMode === 'oauth' ? 'OAuth 2.1' : 'Bearer token'} />
-          <ConnectionDetailRow label="Created" value={formatDateTime(connection.createdAt)} />
-          <ConnectionDetailRow label="Last used" value={connection.lastUsedAt ? formatDateTime(connection.lastUsedAt) : 'Never'} />
-          <ConnectionDetailRow label="Expires" value={connection.expiresAt ? formatDateTime(connection.expiresAt) : 'No expiry'} />
+          <ConnectionDetailRow label={t('ai.mcp.connection.authentication')} value={connection.authMode === 'oauth' ? 'OAuth 2.1' : 'Bearer token'} />
+          <ConnectionDetailRow label={t('ai.mcp.connection.created')} value={format.date(connection.createdAt, DATE_TIME_OPTIONS)} />
+          <ConnectionDetailRow label={t('ai.mcp.connection.lastUsed')} value={connection.lastUsedAt ? format.date(connection.lastUsedAt, DATE_TIME_OPTIONS) : t('ai.mcp.connection.never')} />
+          <ConnectionDetailRow label={t('ai.mcp.connection.expires')} value={connection.expiresAt ? format.date(connection.expiresAt, DATE_TIME_OPTIONS) : t('ai.mcp.ttl.noExpiry')} />
         </dl>
       </section>
 
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Granted permissions</h3>
-            <p>{connection.capabilities.length} capabilities approved for this connection.</p>
+            <h3>{t('ai.mcp.connection.permissionsTitle')}</h3>
+            <p>{t('ai.mcp.connection.permissionsHint', { count: connection.capabilities.length })}</p>
           </div>
         </div>
         <div className={mcpStyles.capabilityList}>
@@ -366,11 +380,11 @@ function ConnectionDetail({
           <TrashSolidIcon size={14} aria-hidden="true" />
           <span>
             {connection.revoked
-              ? 'Revoked'
-              : connection.authMode === 'oauth' ? 'Disconnect client' : 'Revoke token'}
+              ? t('ai.mcp.revoked')
+              : connection.authMode === 'oauth' ? t('ai.mcp.connection.disconnect') : t('ai.mcp.connection.revoke')}
           </span>
         </Button>
-        <p>This immediately prevents the client from calling Instatic tools.</p>
+        <p>{t('ai.mcp.connection.revokeHint')}</p>
       </div>
     </article>
   )
@@ -385,10 +399,6 @@ function ConnectionDetailRow({ label, value }: { label: string; value: string })
   )
 }
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString()
-}
-
 const ACCESS_TOKEN_FORM_ID = 'mcp-access-token-form'
 
 function CreateAccessTokenDialog({
@@ -400,11 +410,12 @@ function CreateAccessTokenDialog({
   onClose: () => void
   onCreated: () => void
 }) {
+  const t = useT()
   const labelInputId = useId()
   const ttlInputId = useId()
   const currentUser = useCurrentAdminUser()
   const { runStepUp } = useStepUp()
-  const groups = availableMcpCapabilityGroups(currentUser)
+  const groups = availableMcpCapabilityGroups(currentUser, t)
 
   const [label, setLabel] = useState('')
   const [ttlDays, setTtlDays] = useState('90')
@@ -430,8 +441,8 @@ function CreateAccessTokenDialog({
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
       pushToast({
         kind: 'error',
-        title: 'Could not create access token',
-        body: getErrorMessage(err, 'Unknown MCP token error'),
+        title: translateNow('ai.mcp.dialog.createFailed'),
+        body: getErrorMessage(err, translateNow('ai.mcp.dialog.createErrorFallback')),
       })
     } finally {
       setBusy(false)
@@ -446,12 +457,12 @@ function CreateAccessTokenDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Create personal access token"
+      title={t('ai.mcp.dialog.createTitle')}
       size="xl"
       footer={
         <>
           <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={busy}>
-            <span>Cancel</span>
+            <span>{t('common.cancel')}</span>
           </Button>
           <Button
             type="submit"
@@ -461,32 +472,32 @@ function CreateAccessTokenDialog({
             disabled={busy || selected.size === 0 || !label.trim()}
           >
             <PlusIcon size={14} aria-hidden="true" />
-            <span>{busy ? 'Creating…' : 'Create token'}</span>
+            <span>{busy ? t('ai.common.creating') : t('ai.mcp.dialog.create')}</span>
           </Button>
         </>
       }
     >
       <form id={ACCESS_TOKEN_FORM_ID} className={dialogStyles.form} onSubmit={(event) => void handleSubmit(event)}>
         <p className={mcpStyles.dialogIntro}>
-          Use a clear device or client name so you can revoke this credential without guessing later.
+          {t('ai.mcp.dialog.intro')}
         </p>
         <div className={dialogStyles.field}>
-          <label htmlFor={labelInputId} className={dialogStyles.label}>Token name</label>
+          <label htmlFor={labelInputId} className={dialogStyles.label}>{t('ai.mcp.dialog.tokenName')}</label>
           <Input
             id={labelInputId}
             value={label}
             onChange={(event) => setLabel(event.currentTarget.value)}
-            placeholder="e.g. MacBook — Claude Desktop"
+            placeholder={t('ai.mcp.dialog.tokenNamePlaceholder')}
             required
           />
         </div>
         <div className={dialogStyles.field}>
-          <label htmlFor={ttlInputId} className={dialogStyles.label}>Expires after</label>
+          <label htmlFor={ttlInputId} className={dialogStyles.label}>{t('ai.mcp.dialog.expiresAfter')}</label>
           <Select
             id={ttlInputId}
             value={ttlDays}
             onChange={(event) => setTtlDays(event.currentTarget.value)}
-            options={TTL_OPTIONS}
+            options={TTL_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
           />
         </div>
         <CapabilityPicker groups={groups} selected={selected} onChange={setSelected} />
@@ -504,6 +515,7 @@ function AccessTokenResultDialog({
   result: CreateMcpAccessTokenResult
   onClose: () => void
 }) {
+  const t = useT()
   const accessToken = result.accessToken
   const claudeCommand = `claude mcp add instatic --transport http ${endpoint} --header "Authorization: Bearer ${accessToken}"`
   const bridgeArgs = [
@@ -530,31 +542,30 @@ function AccessTokenResultDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Access token created"
+      title={t('ai.mcp.result.title')}
       size="xl"
       footer={
         <Button type="button" variant="primary" size="sm" onClick={onClose}>
-          <span>Done</span>
+          <span>{t('common.done')}</span>
         </Button>
       }
     >
       <div className={mcpStyles.tokenBody}>
         <Alert tone="warning" role="status">
-          Copy this token now. Instatic stores only its hash and cannot show it again.
+          {t('ai.mcp.result.copyWarning')}
         </Alert>
-        <CopyField label="Personal access token" value={accessToken} copyLabel="Copy token" />
+        <CopyField label={t('ai.mcp.result.tokenLabel')} value={accessToken} copyLabel={t('ai.mcp.result.copyToken')} />
         <div className={mcpStyles.setupResult}>
-          <h3>Claude Code and compatible CLIs</h3>
-          <p>Run this command in your terminal.</p>
-          <CopyField label="Command" value={claudeCommand} copyLabel="Copy command" />
+          <h3>{t('ai.mcp.result.cliTitle')}</h3>
+          <p>{t('ai.mcp.result.cliHint')}</p>
+          <CopyField label={t('ai.mcp.result.commandLabel')} value={claudeCommand} copyLabel={t('ai.mcp.result.copyCommand')} />
         </div>
         <div className={mcpStyles.setupResult}>
-          <h3>Claude Desktop with local Instatic</h3>
+          <h3>{t('ai.mcp.result.desktopTitle')}</h3>
           <p>
-            Merge this entry into <code>claude_desktop_config.json</code>, then completely restart
-            Claude Desktop. The bridge requires Node 18 or newer.
+            {t('ai.mcp.result.desktopBefore')}<code>claude_desktop_config.json</code>{t('ai.mcp.result.desktopAfter')}
           </p>
-          <CopyField label="Desktop configuration" value={desktopConfig} copyLabel="Copy JSON" />
+          <CopyField label={t('ai.mcp.result.desktopConfigLabel')} value={desktopConfig} copyLabel={t('ai.mcp.result.copyJson')} />
         </div>
       </div>
     </Dialog>
@@ -572,6 +583,7 @@ function CopyField({
   copyLabel: string
   disabled?: boolean
 }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -582,8 +594,8 @@ function CopyField({
       console.error('[McpTab] clipboard write failed:', err)
       pushToast({
         kind: 'error',
-        title: 'Could not copy to clipboard',
-        body: getErrorMessage(err, 'Unknown clipboard error'),
+        title: translateNow('ai.mcp.copyFailed'),
+        body: getErrorMessage(err, translateNow('ai.mcp.clipboardErrorFallback')),
       })
     }
   }
@@ -605,7 +617,7 @@ function CopyField({
           {copied
             ? <CheckIcon size={13} aria-hidden="true" />
             : <CopySolidIcon size={13} aria-hidden="true" />}
-          <span>{copied ? 'Copied' : copyLabel}</span>
+          <span>{copied ? t('ai.mcp.copied') : copyLabel}</span>
         </Button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { LayoutSolidIcon } from 'pixel-art-icons/icons/layout-solid'
 import { PictureInPictureIcon } from 'pixel-art-icons/icons/picture-in-picture'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import type { PanelMode } from '@admin/state/workspaceLayoutStorage'
 import styles from './PanelModeButton.module.css'
@@ -20,9 +21,14 @@ export function PanelModeButton({
   dockSide = 'left',
   onToggle,
 }: PanelModeButtonProps) {
+  const t = useT()
   const floating = mode === 'floating'
-  const action = floating ? `Dock ${panelLabel} panel` : `Undock ${panelLabel} panel`
-  const tooltip = floating ? `Dock in ${dockLocation}` : 'Undock to canvas'
+  const action = floating
+    ? t('shared.panel.dock', { panel: panelLabel })
+    : t('shared.panel.undock', { panel: panelLabel })
+  const tooltip = floating
+    ? t('shared.panel.dockIn', { location: dockLocation })
+    : t('shared.panel.undockToCanvas')
 
   return (
     <Button

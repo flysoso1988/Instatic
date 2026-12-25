@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
+import { t as translateNow, useT } from '@admin/i18n'
 import {
   ContextMenu,
   ContextMenuItem,
@@ -23,9 +24,9 @@ interface DataTableContextMenuProps {
 }
 
 function deleteDisabledReason(table: DataTableListItem, canManage: boolean): string | null {
-  if (!canManage) return 'You do not have permission to delete tables.'
-  if (table.system) return 'System tables cannot be deleted.'
-  if (table.rowCount > 0) return 'Delete all rows before deleting this table.'
+  if (!canManage) return translateNow('data.tableMenu.noPermission')
+  if (table.system) return translateNow('data.tableMenu.systemTable')
+  if (table.rowCount > 0) return translateNow('data.tableMenu.hasRows')
   return null
 }
 
@@ -40,6 +41,7 @@ export function DataTableContextMenu({
   onOpenTableSettings,
   onDeleteTable,
 }: DataTableContextMenuProps): ReactElement {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
   const deleteReason = deleteDisabledReason(table, canManage)
 
@@ -53,18 +55,18 @@ export function DataTableContextMenu({
   }
 
   return createPortal(
-    <ContextMenu x={x} y={y} ariaLabel={`${table.pluralLabel} table actions`} onClose={onClose}>
+    <ContextMenu x={x} y={y} ariaLabel={t('data.tableMenu.aria', { table: table.pluralLabel })} onClose={onClose}>
       <ContextMenuItem
         ref={firstItemRef}
         disabled={selected}
         onClick={() => runAndClose(() => onSelectTable(table.id))}
       >
         <span aria-hidden="true"><DatabaseSolidIcon size={13} /></span>
-        Open table
+        {t('data.tableMenu.openTable')}
       </ContextMenuItem>
       <ContextMenuItem onClick={() => runAndClose(() => onOpenTableSettings(table.id))}>
         <span aria-hidden="true"><Settings2SolidIcon size={13} /></span>
-        Table settings
+        {t('data.table.settings')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem
@@ -74,7 +76,7 @@ export function DataTableContextMenu({
         onClick={() => runAndClose(() => onDeleteTable(table))}
       >
         <span aria-hidden="true"><TrashSolidIcon size={13} /></span>
-        Delete table
+        {t('data.actions.deleteTable')}
       </ContextMenuItem>
     </ContextMenu>,
     document.body,

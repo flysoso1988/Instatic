@@ -13,6 +13,7 @@
  */
 
 import { useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { ChainedCommands, Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
@@ -62,18 +63,30 @@ type BlockKind =
   | 'blockquote'
   | 'code-block'
 
-const BLOCK_OPTIONS: Array<{ kind: BlockKind; label: string }> = [
-  { kind: 'paragraph', label: 'Paragraph' },
-  { kind: 'heading-2', label: 'Heading 2' },
-  { kind: 'heading-3', label: 'Heading 3' },
-  { kind: 'heading-4', label: 'Heading 4' },
-  { kind: 'bullet-list', label: 'Bullet list' },
-  { kind: 'ordered-list', label: 'Numbered list' },
-  { kind: 'blockquote', label: 'Quote' },
-  { kind: 'code-block', label: 'Code block' },
+const BLOCK_LABEL_KEYS: Record<BlockKind, TranslationKey> = {
+  'paragraph': 'content.blocks.paragraph',
+  'heading-2': 'content.blocks.heading2',
+  'heading-3': 'content.blocks.heading3',
+  'heading-4': 'content.blocks.heading4',
+  'bullet-list': 'content.blocks.bulletList',
+  'ordered-list': 'content.blocks.numberedList',
+  'blockquote': 'content.blocks.quote',
+  'code-block': 'content.blocks.codeBlock',
+}
+
+const BLOCK_OPTIONS: BlockKind[] = [
+  'paragraph',
+  'heading-2',
+  'heading-3',
+  'heading-4',
+  'bullet-list',
+  'ordered-list',
+  'blockquote',
+  'code-block',
 ]
 
 export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
+  const t = useT()
   const [linkDraft, setLinkDraft] = useState<string | null>(null)
   const [typeMenuRect, setTypeMenuRect] = useState<DOMRect | null>(null)
   const [insertMenuRect, setInsertMenuRect] = useState<DOMRect | null>(null)
@@ -149,7 +162,6 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
           isCode: false,
           isLink: false,
           linkHref: '',
-          activeBlockLabel: 'Paragraph',
           activeBlockKind: 'paragraph' as BlockKind,
         }
       }
@@ -162,7 +174,6 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
         isCode: ed.isActive('code'),
         isLink: ed.isActive('link'),
         linkHref: typeof linkAttrs.href === 'string' ? linkAttrs.href : '',
-        activeBlockLabel: readActiveBlockLabel(ed),
         activeBlockKind: readActiveBlockKind(ed),
       }
     },
@@ -198,7 +209,7 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
     }
   }
 
-  const currentBlockLabel = state.activeBlockLabel
+  const currentBlockLabel = t(BLOCK_LABEL_KEYS[state.activeBlockKind])
 
   return (
     <BubbleMenu
@@ -227,7 +238,7 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
             <Button
               variant="ghost"
               size="sm"
-              tooltip="Turn into…"
+              tooltip={t('content.bubble.turnInto')}
               className={styles.blockTypeButton}
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
@@ -239,38 +250,38 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
             </Button>
             <span className={styles.divider} aria-hidden="true" />
             <MarkButton
-              label="Bold (Cmd-B)"
+              label={t('content.bubble.bold')}
               icon={BoldIcon}
               active={state.isBold}
               onClick={() => editor.chain().focus().toggleBold().run()}
             />
             <MarkButton
-              label="Italic (Cmd-I)"
+              label={t('content.bubble.italic')}
               icon={ItalicIcon}
               active={state.isItalic}
               onClick={() => editor.chain().focus().toggleItalic().run()}
             />
             <MarkButton
-              label="Underline (Cmd-U)"
+              label={t('content.bubble.underline')}
               icon={UnderlineIcon}
               active={state.isUnderline}
               onClick={() => editor.chain().focus().toggleUnderline().run()}
             />
             <MarkButton
-              label="Strikethrough"
+              label={t('content.bubble.strikethrough')}
               icon={StrikeIcon}
               active={state.isStrike}
               onClick={() => editor.chain().focus().toggleStrike().run()}
             />
             <MarkButton
-              label="Inline code"
+              label={t('content.bubble.inlineCode')}
               icon={CodeIcon}
               active={state.isCode}
               onClick={() => editor.chain().focus().toggleCode().run()}
             />
             <span className={styles.divider} aria-hidden="true" />
             <MarkButton
-              label="Link (Cmd-K)"
+              label={t('content.bubble.link')}
               icon={LinkIcon}
               active={state.isLink}
               onClick={() => {
@@ -282,8 +293,8 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
               variant="ghost"
               size="sm"
               iconOnly
-              tooltip="Insert block below"
-              aria-label="Insert block below"
+              tooltip={t('content.bubble.insertBelow')}
+              aria-label={t('content.bubble.insertBelow')}
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 setInsertMenuRect(event.currentTarget.getBoundingClientRect())
@@ -319,19 +330,19 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
           width={160}
           minWidth={160}
           zIndex={10001}
-          ariaLabel="Turn into"
+          ariaLabel={t('content.bubble.turnIntoMenu')}
           onClose={() => setTypeMenuRect(null)}
         >
-          {BLOCK_OPTIONS.map((option) => (
+          {BLOCK_OPTIONS.map((kind) => (
             <ContextMenuItem
-              key={option.kind}
-              active={option.kind === state.activeBlockKind}
+              key={kind}
+              active={kind === state.activeBlockKind}
               onClick={() => {
-                applyBlockKind(option.kind)
+                applyBlockKind(kind)
                 setTypeMenuRect(null)
               }}
             >
-              <span>{option.label}</span>
+              <span>{t(BLOCK_LABEL_KEYS[kind])}</span>
             </ContextMenuItem>
           ))}
         </ContextMenu>
@@ -343,19 +354,19 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
           width={220}
           minWidth={220}
           zIndex={10001}
-          ariaLabel="Insert block below"
+          ariaLabel={t('content.bubble.insertBelow')}
           onClose={() => setInsertMenuRect(null)}
         >
           {INSERT_BELOW_OPTIONS.map((option) => (
             <ContextMenuItem
-              key={option.label}
+              key={option.id}
               onClick={() => {
                 insertBlockBelow(editor, option.apply)
                 setInsertMenuRect(null)
               }}
             >
               {option.icon}
-              <span>{option.label}</span>
+              <span>{t(option.labelKey)}</span>
             </ContextMenuItem>
           ))}
         </ContextMenu>
@@ -369,7 +380,8 @@ export function BodyBubbleMenu({ editor, iframeEl }: BodyBubbleMenuProps) {
 // ---------------------------------------------------------------------------
 
 interface InsertBelowOption {
-  label: string
+  id: string
+  labelKey: TranslationKey
   icon: ReactNode
   apply: (chain: ChainedCommands) => boolean
 }
@@ -380,27 +392,32 @@ interface InsertBelowOption {
 // to `apply`, so the new block always lands after the selection.
 const INSERT_BELOW_OPTIONS: InsertBelowOption[] = [
   {
-    label: 'Paragraph',
+    id: 'paragraph',
+    labelKey: 'content.blocks.paragraph',
     icon: <TextStartTIcon size={14} aria-hidden="true" />,
     apply: (chain) => chain.insertContent({ type: 'paragraph' }).run(),
   },
   {
-    label: 'Heading 2',
+    id: 'heading-2',
+    labelKey: 'content.blocks.heading2',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: (chain) => chain.insertContent({ type: 'heading', attrs: { level: 2 } }).run(),
   },
   {
-    label: 'Heading 3',
+    id: 'heading-3',
+    labelKey: 'content.blocks.heading3',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: (chain) => chain.insertContent({ type: 'heading', attrs: { level: 3 } }).run(),
   },
   {
-    label: 'Heading 4',
+    id: 'heading-4',
+    labelKey: 'content.blocks.heading4',
     icon: <HeadingIcon size={14} aria-hidden="true" />,
     apply: (chain) => chain.insertContent({ type: 'heading', attrs: { level: 4 } }).run(),
   },
   {
-    label: 'Bullet list',
+    id: 'bullet-list',
+    labelKey: 'content.blocks.bulletList',
     icon: <BulletlistSolidIcon size={14} aria-hidden="true" />,
     apply: (chain) =>
       chain
@@ -408,13 +425,15 @@ const INSERT_BELOW_OPTIONS: InsertBelowOption[] = [
         .run(),
   },
   {
-    label: 'Quote',
+    id: 'quote',
+    labelKey: 'content.blocks.quote',
     icon: <TextPlusIcon size={14} aria-hidden="true" />,
     apply: (chain) =>
       chain.insertContent({ type: 'blockquote', content: [{ type: 'paragraph' }] }).run(),
   },
   {
-    label: 'Divider',
+    id: 'divider',
+    labelKey: 'content.blocks.divider',
     icon: <MinusIcon size={14} aria-hidden="true" />,
     apply: (chain) => chain.setHorizontalRule().run(),
   },
@@ -470,6 +489,7 @@ interface LinkEditorProps {
 }
 
 function LinkEditor({ initial, onCancel, onClear, onSubmit }: LinkEditorProps) {
+  const t = useT()
   const [value, setValue] = useState(initial)
   return (
     <form
@@ -483,7 +503,7 @@ function LinkEditor({ initial, onCancel, onClear, onSubmit }: LinkEditorProps) {
         autoFocus
         value={value}
         placeholder="https://"
-        aria-label="Link URL"
+        aria-label={t('content.bubble.linkUrl')}
         fieldSize="sm"
         emphasis="strong"
         onChange={(event) => setValue(event.target.value)}
@@ -495,11 +515,11 @@ function LinkEditor({ initial, onCancel, onClear, onSubmit }: LinkEditorProps) {
         }}
       />
       <Button type="submit" variant="primary" size="sm">
-        Apply
+        {t('content.bubble.apply')}
       </Button>
       {initial.length > 0 && (
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-          Remove
+          {t('common.remove')}
         </Button>
       )}
     </form>
@@ -514,23 +534,6 @@ function sliceContainsNonTextAtom(content: {
     if (child.isAtom && !child.isText) found = true
   })
   return found
-}
-
-function readActiveBlockLabel(editor: Editor): string {
-  return readActiveBlockKindLabel(readActiveBlockKind(editor))
-}
-
-function readActiveBlockKindLabel(kind: BlockKind): string {
-  switch (kind) {
-    case 'paragraph': return 'Paragraph'
-    case 'heading-2': return 'Heading 2'
-    case 'heading-3': return 'Heading 3'
-    case 'heading-4': return 'Heading 4'
-    case 'bullet-list': return 'Bullet list'
-    case 'ordered-list': return 'Numbered list'
-    case 'blockquote': return 'Quote'
-    case 'code-block': return 'Code block'
-  }
 }
 
 function readActiveBlockKind(editor: Editor): BlockKind {

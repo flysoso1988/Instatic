@@ -1,3 +1,4 @@
+import { getLocale, useT, type TranslationKey } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { RowAttachments } from './RowAttachments'
 import { useEffect, useEffectEvent, useState, type ReactElement, type ReactNode } from 'react'
@@ -54,7 +55,7 @@ interface PickerState {
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(getLocale(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -74,11 +75,11 @@ function statusPillClass(status: DataRow['status']): string {
   }
 }
 
-function statusLabel(status: DataRow['status']): string {
+function statusLabelKey(status: DataRow['status']): TranslationKey {
   switch (status) {
-    case 'published': return 'Published'
-    case 'unpublished': return 'Unpublished'
-    default: return 'Draft'
+    case 'published': return 'data.status.published'
+    case 'unpublished': return 'data.status.unpublished'
+    default: return 'data.status.draft'
   }
 }
 
@@ -112,12 +113,13 @@ function RowHeaderCard({
   actionAriaLabel: string
   onAction?: () => void
 }): ReactElement {
+  const t = useT()
   return (
     <div className={styles.rowHeaderCard}>
       <div className={styles.rowHeaderTitleRow}>
-        <span className={styles.rowHeaderTitle}>{primaryValue || '(untitled)'}</span>
+        <span className={styles.rowHeaderTitle}>{primaryValue || t('data.common.untitled')}</span>
         <span className={`${styles.statusPill} ${statusPillClass(status)}`}>
-          {statusLabel(status)}
+          {t(statusLabelKey(status))}
         </span>
       </div>
 
@@ -141,22 +143,23 @@ function RowHeaderCard({
 // ---------------------------------------------------------------------------
 
 function RowMetaBlock({ row }: { row: DataRow }): ReactElement {
+  const t = useT()
   return (
     <div className={styles.metaBlock}>
       <div className={styles.metaItem}>
-        <span className={styles.metaKey}>Created</span>
+        <span className={styles.metaKey}>{t('data.inspector.metaCreated')}</span>
         <span className={styles.metaValue}>{formatDate(row.createdAt)}</span>
       </div>
       <div className={styles.metaItem}>
-        <span className={styles.metaKey}>Updated</span>
+        <span className={styles.metaKey}>{t('data.inspector.metaUpdated')}</span>
         <span className={styles.metaValue}>{formatDate(row.updatedAt)}</span>
       </div>
       <div className={styles.metaItem}>
-        <span className={styles.metaKey}>Published</span>
+        <span className={styles.metaKey}>{t('data.status.published')}</span>
         <span className={styles.metaValue}>{formatDate(row.publishedAt)}</span>
       </div>
       <div className={styles.metaItem}>
-        <span className={styles.metaKey}>Author</span>
+        <span className={styles.metaKey}>{t('data.inspector.metaAuthor')}</span>
         <span className={styles.metaValue}>{authorDisplayName(row)}</span>
       </div>
     </div>
@@ -187,6 +190,7 @@ function DataRowForm({
   onOpenEditor?: () => void
   onDraftStateChange?: (state: DataRowDraftState | null) => void
 }): ReactElement {
+  const t = useT()
   const draft = useDataRowDraft(row, onSaveRow)
   const [pickerState, setPickerState] = useState<PickerState | null>(null)
 
@@ -232,7 +236,7 @@ function DataRowForm({
       <div className={cn(styles.section, !canEdit && styles.readOnlyForm)}>
         {!canEdit && (
           <p className={styles.readOnlyNote} role="note">
-            View only. Editing entries here is not part of your role.
+            {t('data.inspector.viewOnlyNote')}
           </p>
         )}
         {table.fields.map((field) => (
@@ -268,7 +272,7 @@ function DataRowForm({
         {(draft.isSaving || draft.saveError) && (
           <div className={styles.saveStatus} aria-live="polite" aria-atomic="true">
             {draft.isSaving && (
-              <span className={styles.savingText}>Saving…</span>
+              <span className={styles.savingText}>{t('data.common.saving')}</span>
             )}
             {!draft.isSaving && draft.saveError && (
               <span className={styles.saveErrorText} role="alert">{draft.saveError}</span>
@@ -324,6 +328,7 @@ export function RowDetail({
   canEdit,
   onDraftStateChange,
 }: RowDetailProps): ReactElement {
+  const t = useT()
   const showHeader = table.kind === 'postType' || table.kind === 'page' || table.kind === 'component'
 
   // Pick the right action for the header card based on kind. The handlers
@@ -336,9 +341,9 @@ export function RowDetail({
       <RowHeaderCard
         primaryValue={primaryValue}
         status={row.status}
-        actionLabel="Edit in Content"
+        actionLabel={t('data.actions.editInContent')}
         actionIcon={<ExternalLinkSolidIcon size={12} aria-hidden="true" />}
-        actionAriaLabel={`Edit ${primaryValue} in Content`}
+        actionAriaLabel={t('data.actions.editInContentFor', { name: primaryValue })}
         onAction={onEditInContent ? () => onEditInContent(row) : undefined}
       />
     )
@@ -347,9 +352,9 @@ export function RowDetail({
       <RowHeaderCard
         primaryValue={primaryValue}
         status={row.status}
-        actionLabel="Open in Site editor"
+        actionLabel={t('data.actions.openInSiteEditor')}
         actionIcon={<LayoutSolidIcon size={12} aria-hidden="true" />}
-        actionAriaLabel={`Open ${primaryValue} in Site editor`}
+        actionAriaLabel={t('data.actions.openInSiteEditorFor', { name: primaryValue })}
         onAction={onOpenInSiteEditor ? () => onOpenInSiteEditor(row) : undefined}
       />
     )

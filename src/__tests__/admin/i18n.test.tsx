@@ -20,6 +20,23 @@ import {
   USER_PREFERENCE_SCHEMAS,
 } from '@core/persistence/userPreferences'
 import { parseValue, safeParseValue } from '@core/utils/typeboxHelpers'
+import { isPluralMessages } from '@admin/i18n/messages'
+import { en } from '@admin/i18n/locales/en'
+import { zhCN } from '@admin/i18n/locales/zh-CN'
+
+function flattenCatalog(value: unknown, prefix = ''): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (typeof value !== 'object' || value === null) return out
+  for (const [key, child] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key
+    if (typeof child === 'string' || isPluralMessages(child)) {
+      out[path] = child
+    } else {
+      Object.assign(out, flattenCatalog(child, path))
+    }
+  }
+  return out
+}
 
 const originalFetch = globalThis.fetch
 
@@ -42,7 +59,7 @@ describe('admin i18n runtime', () => {
     expect(resolveLocaleFromTags(['de-DE', 'ja-JP'])).toBeNull()
   })
 
-  it('translates, interpolates, pluralizes and falls back to English', async () => {
+  it('translates, interpolates and pluralizes across namespaces', async () => {
     expect(t('account.title')).toBe('Account')
     expect(t('common.pluginsInError', { count: 1 })).toBe('1 plugin needs attention')
     expect(t('common.pluginsInError', { count: 3 })).toBe('3 plugins need attention')
@@ -53,8 +70,23 @@ describe('admin i18n runtime', () => {
 
     expect(t('account.title')).toBe('账号')
     expect(t('common.pluginsInError', { count: 3 })).toBe('3 个插件需要处理')
-    // `common.save` is not translated yet in zh-CN — per-key English fallback.
-    expect(t('common.save')).toBe('Save')
+    expect(t('common.save')).toBe('保存')
+    expect(t('nav.dashboard')).toBe('仪表盘')
+    expect(t('preauth.loginTitle')).toBe('管理员登录')
+    expect(t('dashboard.widgets.heading.pages')).toBe('页面')
+  })
+
+  it('ships a complete zh-CN catalog with no stray keys', () => {
+    const enFlat = flattenCatalog(en)
+    const zhFlat = flattenCatalog(zhCN)
+    const missing = Object.keys(enFlat).filter((key) => !(key in zhFlat))
+    const extra = Object.keys(zhFlat).filter((key) => !(key in enFlat))
+    expect(missing).toEqual([])
+    expect(extra).toEqual([])
+    for (const [key, value] of Object.entries(zhFlat)) {
+      if (typeof value === 'string') expect(value.trim().length, key).toBeGreaterThan(0)
+      else if (isPluralMessages(value)) expect(value.variants.other?.trim().length, key).toBeGreaterThan(0)
+    }
   })
 
   it('changes locale in place, updates <html lang> and caches the choice', async () => {

@@ -7,6 +7,7 @@
  * left edge of the scroll viewport during horizontal scroll.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import type { DataRowStatus } from '@core/data/schemas'
 import type { RowGroup } from './dataGridRows'
@@ -23,6 +24,7 @@ export function DataGridGroupHeader({
   collapsed,
   onToggle,
 }: DataGridGroupHeaderProps): ReactElement | null {
+  const t = useT()
   if (group.status == null) return null
   const status = group.status
   return (
@@ -38,7 +40,7 @@ export function DataGridGroupHeader({
         </span>
         <span className={styles.groupTitle}>
           <span className={styles.groupDot} data-status={status} aria-hidden="true" />
-          {group.label}
+          {group.labelKey == null ? null : t(group.labelKey)}
           <span className={styles.groupCount}>{group.rows.length}</span>
         </span>
       </span>

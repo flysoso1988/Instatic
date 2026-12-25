@@ -5,6 +5,7 @@ import { apiRequest } from '@core/http'
 import { ServiceOverviewSchema, ServiceCodeSchema, ServiceRenewalReceiptSchema, type ServiceAccount } from '@core/serviceAccounts'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { Type } from '@core/utils/typeboxHelpers'
+import { formatDate, t as translateNow, useFormat, useT, type TranslationKey } from '@admin/i18n'
 import { AdminPageLayout } from '@admin/layouts/AdminPageLayout'
 import { useLocation } from '@admin/lib/routing'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
@@ -29,13 +30,15 @@ import layout from '@admin/shared/SettingsWorkspace/WorkspaceSection.module.css'
 
 const base = '/admin/api/cms/service-accounts'
 const IdSchema = Type.Object({ id: Type.String() })
-function status(account: ServiceAccount) {
-  if (account.revoked) return 'Revoked'
-  if (account.expired) return 'Expired'
-  return account.connected ? 'Connected' : 'Awaiting connection'
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
+function statusKey(account: ServiceAccount): TranslationKey {
+  if (account.revoked) return 'ai.cli.status.revoked'
+  if (account.expired) return 'ai.cli.status.expired'
+  return account.connected ? 'ai.cli.status.connected' : 'ai.cli.status.awaiting'
 }
 function useOverview() {
-  const resource = useAsyncResource(signal => apiRequest(base, { schema: ServiceOverviewSchema, signal }), [], { fallbackError: 'Cannot load CLI connections.' })
+  const t = useT()
+  const resource = useAsyncResource(signal => apiRequest(base, { schema: ServiceOverviewSchema, signal }), [], { fallbackError: t('ai.cli.loadError') })
   const { refresh } = resource
   useEffect(() => {
     window.addEventListener('focus', refresh)
@@ -43,8 +46,9 @@ function useOverview() {
   }, [refresh])
   return resource
 }
-function report(title: string, err: unknown) {
+function report(titleKey: TranslationKey, err: unknown) {
   if (err instanceof Error && err.message === StepUpCancelledMessage) return
+  const title = translateNow(titleKey)
   pushToast({ kind: 'error', title, body: getErrorMessage(err, title) })
 }
 function agentPrompt(origin: string, account: string, filename: string) {
@@ -59,22 +63,26 @@ function agentPrompt(origin: string, account: string, filename: string) {
   ].join('\n')
 }
 
-const expires = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const inspectorId = 'service-account-inspector'
 
 function AccountStatus({ account }: { account: ServiceAccount }) {
+  const t = useT()
   const inactive = account.revoked || account.expired
-  return <span className={directory.status} data-tone={inactive ? 'neutral' : account.connected ? undefined : 'warning'}>{status(account)}</span>
+  return <span className={directory.status} data-tone={inactive ? 'neutral' : account.connected ? undefined : 'warning'}>{t(statusKey(account))}</span>
 }
 
 function AccountFacts({ account }: { account: ServiceAccount }) {
+  const t = useT()
+  const format = useFormat()
   return <dl className={directory.facts}>
-    <div><dt>Expires</dt><dd><time dateTime={account.expiresAt}>{expires.format(new Date(account.expiresAt))}</time></dd></div>
-    <div><dt>Permissions</dt><dd>{account.capabilities.map(capabilityLabel).join(', ')}</dd></div>
+    <div><dt>{t('ai.cli.colExpires')}</dt><dd><time dateTime={account.expiresAt}>{format.date(new Date(account.expiresAt), DATE_OPTIONS)}</time></dd></div>
+    <div><dt>{t('ai.cli.colPermissions')}</dt><dd>{account.capabilities.map(capabilityLabel).join(', ')}</dd></div>
   </dl>
 }
 
 export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string | null; onSelect: (id?: string) => void }) {
+  const t = useT()
+  const format = useFormat()
   const overview = useOverview()
   const { runStepUp } = useStepUp()
   const pairing = new URLSearchParams(useLocation().search).get('pairing')
@@ -86,14 +94,14 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
   const account = overview.data?.accounts.find(a => a.id === id)
   const origin = overview.data?.origin
   const prompt = account && origin && overview.data ? agentPrompt(origin, account.id, overview.data.cliFilename) : ''
-  const create = <Button variant="primary" disabled={!origin} onClick={() => setDialog('create')}>Create CLI connection</Button>
+  const create = <Button variant="primary" disabled={!origin} onClick={() => setDialog('create')}>{t('ai.cli.create')}</Button>
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(prompt)
-      pushToast({ kind: 'success', title: 'Agent prompt copied' })
+      pushToast({ kind: 'success', title: translateNow('ai.cli.promptCopied') })
     } catch (err) {
-      report('Could not copy the prompt. Allow clipboard access and try again.', err)
+      report('ai.cli.promptCopyFailed', err)
     }
   }
   async function renew() {
@@ -104,8 +112,12 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
         method: 'POST', body: { ttlHours: Number(ttl) }, schema: ServiceRenewalReceiptSchema,
       }))
       setDialog(null)
-      pushToast({ kind: 'success', title: 'Access renewed', body: 'Expires ' + expires.format(new Date(receipt.expiresAt)) })
-    } catch (err) { report('Could not renew CLI connection', err) }
+      pushToast({
+        kind: 'success',
+        title: translateNow('ai.cli.renewed'),
+        body: translateNow('ai.cli.renewedBody', { date: formatDate(new Date(receipt.expiresAt), DATE_OPTIONS) }),
+      })
+    } catch (err) { report('ai.cli.renewFailed', err) }
     finally { setBusy(false); overview.refresh() }
   }
   async function revoke() {
@@ -115,24 +127,24 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
       await apiRequest(base + '/' + account.id, { method: 'DELETE' })
       setDialog(null)
       overview.refresh()
-    } catch (err) { report('Could not revoke CLI connection', err) }
+    } catch (err) { report('ai.cli.revokeFailed', err) }
     setBusy(false)
   }
   return <div className={directory.directory} data-split={Boolean(account)}>
     <div className={directory.list}>
-      {pairing === 'failed' && <Alert tone="danger">The CLI could not finish connecting. Check the terminal and run the connection command again.</Alert>}
-      {pairing === 'declined' && <Text variant="muted">CLI connection request declined.</Text>}
+      {pairing === 'failed' && <Alert tone="danger">{t('ai.cli.pairingFailed')}</Alert>}
+      {pairing === 'declined' && <Text variant="muted">{t('ai.cli.pairingDeclined')}</Text>}
       {overview.error && <Alert tone="danger">{overview.error}</Alert>}
-      {overview.loading && !overview.data && <div role="status"><Text variant="muted">Loading CLI connections…</Text></div>}
-      {overview.data && !origin && <Alert tone="warning">Set PUBLIC_ORIGIN to the HTTPS address of this installation to enable CLI connections.</Alert>}
+      {overview.loading && !overview.data && <div role="status"><Text variant="muted">{t('ai.cli.loading')}</Text></div>}
+      {overview.data && !origin && <Alert tone="warning">{t('ai.cli.publicOrigin')}</Alert>}
       {overview.data && (overview.data.accounts.length ? <>
         <div className={directory.toolbar}>{create}</div>
-        <DataTable aria-label="CLI connections" className={directory.table} density="compact">
+        <DataTable aria-label={t('ai.cli.tableLabel')} className={directory.table} density="compact">
           <DataTableHead><DataTableRow>
-            <DataTableHeader>Connection</DataTableHeader>
-            <DataTableHeader className={directory.accessColumn}>Permissions</DataTableHeader>
-            <DataTableHeader className={directory.statusColumn}>Status</DataTableHeader>
-            <DataTableHeader className={directory.loginColumn}>Expires</DataTableHeader>
+            <DataTableHeader>{t('ai.cli.colConnection')}</DataTableHeader>
+            <DataTableHeader className={directory.accessColumn}>{t('ai.cli.colPermissions')}</DataTableHeader>
+            <DataTableHeader className={directory.statusColumn}>{t('ai.cli.colStatus')}</DataTableHeader>
+            <DataTableHeader className={directory.loginColumn}>{t('ai.cli.colExpires')}</DataTableHeader>
           </DataTableRow></DataTableHead>
           <DataTableBody>{overview.data.accounts.map(a => <DataTableRow key={a.id} aria-current={id === a.id}>
             <DataTableCell><Button className={directory.select} variant="ghost" aria-controls={id === a.id ? inspectorId : undefined}
@@ -141,13 +153,13 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
             </Button></DataTableCell>
             <DataTableCell className={directory.accessColumn}>{a.capabilities.length}</DataTableCell>
             <DataTableCell className={directory.statusColumn}><AccountStatus account={a} /></DataTableCell>
-            <DataTableCell className={directory.loginColumn}>{expires.format(new Date(a.expiresAt))}</DataTableCell>
+            <DataTableCell className={directory.loginColumn}>{format.date(new Date(a.expiresAt), DATE_OPTIONS)}</DataTableCell>
           </DataTableRow>)}</DataTableBody>
         </DataTable>
-      </> : <EmptyState variant="centered" icon={<CodeIcon size={22} />} title="Connect an external agent"
-        description="Choose what the agent can do and when its access expires." action={create} />)}
+      </> : <EmptyState variant="centered" icon={<CodeIcon size={22} />} title={t('ai.cli.emptyTitle')}
+        description={t('ai.cli.emptyBody')} action={create} />)}
     </div>
-    {account && <DirectoryInspector key={account.id} id={inspectorId} label="Connection details" onClose={() => {
+    {account && <DirectoryInspector key={account.id} id={inspectorId} label={t('ai.cli.detailsLabel')} onClose={() => {
       selectedRow.current?.focus({ preventScroll: true })
       onSelect()
     }}
@@ -155,12 +167,12 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
       status={<AccountStatus account={account} />}>
       <AccountFacts account={account} />
       {!account.revoked && <div className={styles.stack}>
-        {!account.expired && !account.connected && prompt && <Text variant="muted" size="sm">Paste the prompt into your agent, then approve its connection in your browser.</Text>}
+        {!account.expired && !account.connected && prompt && <Text variant="muted" size="sm">{t('ai.cli.promptHint')}</Text>}
         <div className={cn(directory.actions, styles.inspectorActions)}>
           {account.expired
-            ? <Button variant="primary" onClick={() => { setTtl('8'); setDialog('renew') }}>Renew access</Button>
-            : <Button variant={account.connected ? 'secondary' : 'primary'} disabled={!prompt} onClick={copy}><CopySolidIcon size={14} />Copy agent prompt</Button>}
-          <Button variant="destructive" onClick={() => setDialog('revoke')}>Revoke access</Button>
+            ? <Button variant="primary" onClick={() => { setTtl('8'); setDialog('renew') }}>{t('ai.cli.renew')}</Button>
+            : <Button variant={account.connected ? 'secondary' : 'primary'} disabled={!prompt} onClick={copy}><CopySolidIcon size={14} />{t('ai.cli.copyPrompt')}</Button>}
+          <Button variant="destructive" onClick={() => setDialog('revoke')}>{t('ai.cli.revoke')}</Button>
         </div>
       </div>}
       <RecentActivity account={account} refreshStatus={overview.refresh} />
@@ -171,29 +183,30 @@ export function ServiceAccountsTab({ accountId, onSelect }: { accountId: string 
         onSelect(result.id)
         setDialog(null)
         overview.refresh()
-      } catch (err) { report('Could not create CLI connection', err) }
+      } catch (err) { report('ai.cli.createFailed', err) }
     }} />}
-    {dialog === 'renew' && account && !account.revoked && account.expired && <Dialog open size="sm" title="Renew access" onClose={() => { if (!busy) setDialog(null) }}
+    {dialog === 'renew' && account && !account.revoked && account.expired && <Dialog open size="sm" title={t('ai.cli.renew')} onClose={() => { if (!busy) setDialog(null) }}
       footer={<>
-        <Button variant="secondary" disabled={busy} onClick={() => setDialog(null)}>Cancel</Button>
-        <Button variant="primary" busy={busy} onClick={renew}>Renew access</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setDialog(null)}>{t('common.cancel')}</Button>
+        <Button variant="primary" busy={busy} onClick={renew}>{t('ai.cli.renew')}</Button>
       </>}>
       <div className={styles.group}>
-        <Text size="sm">Renew <strong>{account.label}</strong> with its existing permissions.</Text>
+        <Text size="sm">{t('ai.cli.renewBodyBefore')}<strong>{account.label}</strong>{t('ai.cli.renewBodyAfter')}</Text>
         <ServiceAccountLifetime value={ttl} onChange={setTtl} />
       </div>
     </Dialog>}
-    {dialog === 'revoke' && account && <Dialog open tone="danger" size="sm" title="Revoke access?" onClose={() => { if (!busy) setDialog(null) }}
+    {dialog === 'revoke' && account && <Dialog open tone="danger" size="sm" title={t('ai.cli.revokeTitle')} onClose={() => { if (!busy) setDialog(null) }}
       footer={<>
-        <Button variant="secondary" disabled={busy} onClick={() => setDialog(null)}>Cancel</Button>
-        <Button variant="destructive" disabled={busy} onClick={revoke}>Revoke access</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setDialog(null)}>{t('common.cancel')}</Button>
+        <Button variant="destructive" disabled={busy} onClick={revoke}>{t('ai.cli.revoke')}</Button>
       </>}>
-      <Text>The CLI for <strong>{account.label}</strong> will lose access immediately.</Text>
+      <Text>{t('ai.cli.revokeBodyBefore')}<strong>{account.label}</strong>{t('ai.cli.revokeBodyAfter')}</Text>
     </Dialog>}
   </div>
 }
 
 export function ServiceConsent() {
+  const t = useT()
   const overview = useOverview()
   const query = new URLSearchParams(useLocation().search)
   const { runStepUp } = useStepUp()
@@ -217,28 +230,28 @@ export function ServiceConsent() {
         method: 'POST', body: { challenge }, schema: ServiceCodeSchema,
       }))
       returnToCli({ code })
-    } catch (err) { report('Could not authorize this CLI', err) }
+    } catch (err) { report('ai.cli.consent.authorizeFailed', err) }
     setBusy(false)
   }
 
   return <AdminPageLayout workspace="ai" mode="workspace">
-    <section className={cn(styles.consent, styles.stack, layout.detailCard)} aria-label="Connect Instatic CLI">
-      {overview.loading && !overview.data ? <Text variant="muted">Loading connection…</Text> : valid ? <>
+    <section className={cn(styles.consent, styles.stack, layout.detailCard)} aria-label={t('ai.cli.consent.label')}>
+      {overview.loading && !overview.data ? <Text variant="muted">{t('ai.cli.consent.loading')}</Text> : valid ? <>
         <header className={directory.identityText}>
-          <Text variant="muted" size="sm">CLI connection request</Text>
+          <Text variant="muted" size="sm">{t('ai.cli.consent.requestLabel')}</Text>
           <Heading level={3}>{account.label}</Heading>
         </header>
         <div className={styles.group}>
-          <Text variant="muted">Match this code with the one in your terminal.</Text>
+          <Text variant="muted">{t('ai.cli.consent.codeHint')}</Text>
           <Text variant="mono" size="lg">{state.slice(0, 8)}</Text>
         </div>
         <AccountFacts account={account} />
-        {account.connected && <Alert tone="warning">Approving replaces the current CLI connection.</Alert>}
+        {account.connected && <Alert tone="warning">{t('ai.cli.consent.replaceWarning')}</Alert>}
         <div className={styles.actions}>
-          <Button variant="primary" disabled={busy} onClick={approve}>Authorize CLI</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => returnToCli({ error: 'access_denied' })}>Cancel</Button>
+          <Button variant="primary" disabled={busy} onClick={approve}>{t('ai.cli.consent.authorize')}</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => returnToCli({ error: 'access_denied' })}>{t('common.cancel')}</Button>
         </div>
-      </> : <Alert tone="warning">{overview.error ?? 'This request is invalid, expired, or belongs to another administrator.'}</Alert>}
+      </> : <Alert tone="warning">{overview.error ?? t('ai.cli.consent.invalid')}</Alert>}
     </section>
   </AdminPageLayout>
 }

@@ -12,6 +12,7 @@
  */
 
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
 import styles from './MediaUploadPlaceholderView.module.css'
@@ -29,6 +30,7 @@ interface MediaUploadPlaceholderViewProps extends NodeViewProps {
 }
 
 export function MediaUploadPlaceholderView(props: MediaUploadPlaceholderViewProps) {
+  const t = useT()
   const attrs = props.node.attrs as MediaUploadPlaceholderAttributes
   const progressPct = Math.round(Math.max(0, Math.min(1, attrs.progress)) * 100)
   const isFailed = attrs.status === 'failed'
@@ -51,14 +53,14 @@ export function MediaUploadPlaceholderView(props: MediaUploadPlaceholderViewProp
               <video
                 src={attrs.previewUrl}
                 muted
-                aria-label={`${attrs.filename} upload preview`}
+                aria-label={t('content.uploadPlaceholder.previewAria', { name: attrs.filename })}
                 className={styles.thumb}
               />
             )
             : <img src={attrs.previewUrl} alt="" className={styles.thumb} />
           : (
             <div className={styles.thumbEmpty} aria-hidden="true">
-              {attrs.kind === 'video' ? 'Video' : 'Image'}
+              {attrs.kind === 'video' ? t('content.uploadPlaceholder.video') : t('content.uploadPlaceholder.image')}
             </div>
           )}
       </div>
@@ -67,16 +69,16 @@ export function MediaUploadPlaceholderView(props: MediaUploadPlaceholderViewProp
           <span className={styles.filename}>{attrs.filename}</span>
           <span className={styles.status}>
             {isFailed
-              ? (attrs.error ?? 'Upload failed')
-              : `Uploading… ${progressPct}%`}
+              ? (attrs.error ?? t('content.uploadPlaceholder.uploadFailed'))
+              : t('content.uploadPlaceholder.uploading', { percent: progressPct })}
           </span>
         </div>
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={isFailed ? 'Remove failed upload' : 'Cancel upload'}
-          tooltip={isFailed ? 'Remove' : 'Cancel'}
+          aria-label={t(isFailed ? 'content.uploadPlaceholder.removeFailed' : 'content.uploadPlaceholder.cancelUpload')}
+          tooltip={t(isFailed ? 'common.remove' : 'common.cancel')}
           onClick={(event) => {
             event.preventDefault()
             event.stopPropagation()

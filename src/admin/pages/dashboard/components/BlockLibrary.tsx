@@ -45,6 +45,8 @@ import type { DashboardWidgetDefinition } from '@core/dashboard'
 import { Button } from '@ui/components/Button'
 import { cn } from '@ui/cn'
 import { useDelayedUnmount } from '@ui/lib/useDelayedUnmount'
+import { useT, type TFunction } from '@admin/i18n'
+import { widgetDescription, widgetName } from '../widgetLabels'
 import {
   GRID_ROW_HEIGHT,
   LIBRARY_MAX_HEIGHT,
@@ -152,16 +154,16 @@ interface CategoryGroup {
  * deliberately). Future work: resolve plugin display name from the
  * runtime manifest if we want prettier labels.
  */
-function groupWidgetsByOwner(widgets: readonly DashboardWidgetDefinition[]): CategoryGroup[] {
+function groupWidgetsByOwner(widgets: readonly DashboardWidgetDefinition[], t: TFunction): CategoryGroup[] {
   const groups = new Map<string, CategoryGroup>()
   for (const w of widgets) {
     let group = groups.get(w.ownerId)
     if (!group) {
       group = {
-        label: w.ownerId === 'core' ? 'System' : w.ownerId,
+        label: w.ownerId === 'core' ? t('dashboard.library.system') : w.ownerId,
         ownerId: w.ownerId,
         description:
-          w.ownerId === 'core' ? 'Built-in blocks' : 'Plugin-provided blocks',
+          w.ownerId === 'core' ? t('dashboard.library.systemDescription') : t('dashboard.library.pluginDescription'),
         widgets: [],
       }
       groups.set(w.ownerId, group)
@@ -174,7 +176,7 @@ function groupWidgetsByOwner(widgets: readonly DashboardWidgetDefinition[]): Cat
   return Array.from(groups.values()).sort((a, b) => {
     if (a.ownerId === 'core') return -1
     if (b.ownerId === 'core') return 1
-    return a.label.localeCompare(b.label)
+    return a.ownerId.localeCompare(b.ownerId)
   })
 }
 
@@ -248,17 +250,18 @@ function ExpandedPanel({
   hiddenDuringDrag,
   exiting,
 }: ExpandedPanelProps) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const q = query.toLowerCase().trim()
 
   const filtered = q
     ? availableWidgets.filter((w) =>
-        w.name.toLowerCase().includes(q) ||
-        w.description.toLowerCase().includes(q) ||
+        widgetName(w, t).toLowerCase().includes(q) ||
+        widgetDescription(w, t).toLowerCase().includes(q) ||
         w.ownerId.toLowerCase().includes(q),
       )
     : availableWidgets
-  const filteredGroups = groupWidgetsByOwner(filtered)
+  const filteredGroups = groupWidgetsByOwner(filtered, t)
 
   const everythingPlaced = availableWidgets.length === 0
 
@@ -270,7 +273,7 @@ function ExpandedPanel({
         hiddenDuringDrag && styles.panelHiddenDuringDrag,
       )}
       role="dialog"
-      aria-label="Block library"
+      aria-label={t('dashboard.library.title')}
       style={{
         ['--lib-height' as string]: `${height}px`,
         ['--lib-row-h' as string]: `${GRID_ROW_HEIGHT}px`,
@@ -281,8 +284,8 @@ function ExpandedPanel({
 
       <header className={styles.head}>
         <div className={styles.title}>
-          <h3>Block library</h3>
-          <p>Drag a block onto the grid, or click to append it to the bottom.</p>
+          <h3>{t('dashboard.library.title')}</h3>
+          <p>{t('dashboard.library.description')}</p>
         </div>
         <div className={styles.headEnd}>
           <div className={styles.search}>
@@ -290,15 +293,15 @@ function ExpandedPanel({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search blocks…"
-              aria-label="Search blocks"
+              placeholder={t('dashboard.library.searchPlaceholder')}
+              aria-label={t('dashboard.library.searchLabel')}
             />
           </div>
           <Button
             variant="ghost"
             size="sm"
             iconOnly
-            aria-label="Close block library"
+            aria-label={t('dashboard.library.close')}
             onClick={onClose}
           >
             <CloseIcon size={12} aria-hidden="true" />
@@ -318,22 +321,22 @@ function ExpandedPanel({
               <span className={styles.everythingPlacedIcon}>
                 <ArrowDownIcon size={14} aria-hidden="true" />
               </span>
-              <strong>Every block is on your dashboard.</strong>
-              <span>Drag a block from the grid down here to put it back in the library.</span>
+              <strong>{t('dashboard.library.everythingPlacedTitle')}</strong>
+              <span>{t('dashboard.library.everythingPlacedDesc')}</span>
             </div>
           )}
           {!everythingPlaced && filteredGroups.length === 0 && (
-            <p className={styles.empty}>No blocks match “{query}”.</p>
+            <p className={styles.empty}>{t('dashboard.library.noMatch', { query })}</p>
           )}
           {filteredGroups.map((group) => (
             <section className={styles.group} key={group.ownerId}>
               <header className={styles.groupHead}>
                 <span className={styles.groupLabel}>
-                  {group.ownerId === 'core' ? 'System' : `Plugin · ${group.label}`}
+                  {group.ownerId === 'core' ? t('dashboard.library.system') : t('dashboard.library.pluginGroup', { label: group.label })}
                 </span>
                 <span className={styles.groupDescription}>{group.description}</span>
                 <span className={styles.groupCount}>
-                  {group.widgets.length} block{group.widgets.length === 1 ? '' : 's'}
+                  {t('dashboard.library.count', { count: group.widgets.length })}
                 </span>
               </header>
               <div className={styles.strip}>
@@ -376,6 +379,7 @@ interface MinimizedPillProps {
  * call `removeWidget(...)`.
  */
 function MinimizedPill({ draggingFromGrid }: MinimizedPillProps) {
+  const t = useT()
   const { setNodeRef, isOver } = useDroppable({ id: LIBRARY_DROP_ID })
   return (
     <aside
@@ -386,15 +390,15 @@ function MinimizedPill({ draggingFromGrid }: MinimizedPillProps) {
         draggingFromGrid && styles.pillRemove,
       )}
       role="dialog"
-      aria-label="Block library — drop zone"
+      aria-label={t('dashboard.library.pillLabel')}
     >
       <span className={styles.pillIcon}>
         <Grid2x22SolidIcon size={14} aria-hidden="true" />
       </span>
       <span className={styles.pillLabel}>
         {draggingFromGrid
-          ? (isOver ? 'Drop to put back in library' : 'Library — drop here to remove')
-          : 'Drop on grid to add'}
+          ? (isOver ? t('dashboard.library.pillDropPutBack') : t('dashboard.library.pillDropRemove'))
+          : t('dashboard.library.pillDropAdd')}
       </span>
     </aside>
   )
@@ -410,6 +414,9 @@ interface LibraryItemProps {
 }
 
 function LibraryItem({ widget, onAdd }: LibraryItemProps) {
+  const t = useT()
+  const name = widgetName(widget, t)
+  const description = widgetDescription(widget, t)
   // Destructure `useDraggable` so the React Compiler's refs gate doesn't
   // see property accesses on the same object that carries `setNodeRef`.
   // (Reading `.listeners` / `.isDragging` off the umbrella object trips
@@ -448,7 +455,7 @@ function LibraryItem({ widget, onAdd }: LibraryItemProps) {
       className={cn(styles.item, isDragging && styles.itemDragging)}
       style={{ ['--span' as string]: String(widget.defaultSize) }}
       role="group"
-      aria-label={`${widget.name} block preview`}
+      aria-label={t('dashboard.library.itemPreview', { name })}
     >
       {/* The clickable preview surface. dnd-kit listeners + click-to-add
           both live here. dnd-kit's `activationConstraint: { distance: 6 }`
@@ -480,7 +487,7 @@ function LibraryItem({ widget, onAdd }: LibraryItemProps) {
         className={styles.itemSurface}
         style={{ height: `${previewHeightPx}px` }}
         onClick={handleClick}
-        aria-label={`Add ${widget.name} to dashboard`}
+        aria-label={t('dashboard.library.addToDashboard', { name })}
         {...listeners}
         {...attributes}
       >
@@ -492,11 +499,11 @@ function LibraryItem({ widget, onAdd }: LibraryItemProps) {
       </button>
       <footer className={styles.itemFoot}>
         <div className={styles.itemMeta}>
-          <span className={styles.itemName}>{widget.name}</span>
-          <span className={styles.itemDescription}>{widget.description}</span>
+          <span className={styles.itemName}>{name}</span>
+          <span className={styles.itemDescription}>{description}</span>
         </div>
         <span className={styles.addHint}>
-          <PlusIcon size={10} aria-hidden="true" /> Add
+          <PlusIcon size={10} aria-hidden="true" /> {t('dashboard.library.addHint')}
         </span>
       </footer>
     </div>
@@ -513,6 +520,7 @@ interface ResizeHandleProps {
 }
 
 function ResizeHandle({ height, onHeightChange }: ResizeHandleProps) {
+  const t = useT()
   // Local state for the live drag — keeps the handle smooth without
   // round-tripping through the layout hook on every pointer-move (which
   // would also schedule a debounced server save 60 times per second).
@@ -562,7 +570,7 @@ function ResizeHandle({ height, onHeightChange }: ResizeHandleProps) {
       className={cn(styles.resize, dragging && styles.resizeActive)}
       role="separator"
       aria-orientation="horizontal"
-      aria-label="Resize block library"
+      aria-label={t('dashboard.library.resize')}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

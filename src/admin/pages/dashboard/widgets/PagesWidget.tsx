@@ -15,14 +15,17 @@ import type { DashboardWidgetRendererProps } from '@core/dashboard'
 import { Widget } from '@ui/components/Widget'
 import { usePagesStats } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useFormat, useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 export function PagesWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data: stats, loading, error, refresh } = usePagesStats()
   return (
     <Widget
       widgetId="pages"
-      title="Pages"
+      title={t('dashboard.widgets.heading.pages')}
       icon={FileTextSolidIcon}
       tint="lilac"
       span={span}
@@ -34,19 +37,19 @@ export function PagesWidget({ span, editing }: DashboardWidgetRendererProps) {
       {stats && (
         <>
           <StatValue
-            value={stats.published.toLocaleString()}
+            value={format.number(stats.published)}
             sub={(
               <>
-                <span>Published</span>
+                <span>{t('dashboard.widgets.pages.published')}</span>
                 {stats.deltaPublishedThisWeek > 0 && (
-                  <Delta>+{stats.deltaPublishedThisWeek} this week</Delta>
+                  <Delta>{t('dashboard.widgets.pages.deltaWeek', { count: stats.deltaPublishedThisWeek })}</Delta>
                 )}
               </>
             )}
           />
           <div className={styles.subFootRow}>
-            <span>{stats.drafts.toLocaleString()} draft{stats.drafts === 1 ? '' : 's'}</span>
-            <span>{stats.scheduled.toLocaleString()} scheduled</span>
+            <span>{t('dashboard.widgets.pages.drafts', { count: stats.drafts })}</span>
+            <span>{t('dashboard.widgets.pages.scheduled', { count: stats.scheduled })}</span>
           </div>
         </>
       )}

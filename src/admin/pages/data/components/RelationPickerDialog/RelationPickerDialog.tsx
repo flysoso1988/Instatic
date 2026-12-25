@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
@@ -51,6 +52,7 @@ export function RelationPickerDialog({
   allowMultiple,
   onPick,
 }: RelationPickerDialogProps) {
+  const t = useT()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Set<string>>(() => normalizeSelection(currentValue))
 
@@ -59,7 +61,7 @@ export function RelationPickerDialog({
   const { data, loading, error: loadError } = useAsyncResource(
     () => (open && targetTable ? listCmsDataRows(targetTable.id) : Promise.resolve<DataRow[]>([])),
     [open, targetTable],
-    { fallbackError: 'Failed to load rows' },
+    { fallbackError: t('data.relationPicker.loadFailed') },
   )
   const rows: DataRow[] = data ?? []
 
@@ -112,10 +114,10 @@ export function RelationPickerDialog({
 
   const title =
     targetTable == null
-      ? 'Pick relation'
-      : allowMultiple
-        ? `Pick ${targetTable.pluralLabel}`
-        : `Pick ${targetTable.singularLabel}`
+      ? t('data.relationPicker.title')
+      : t('data.relationPicker.pick', {
+          name: allowMultiple ? targetTable.pluralLabel : targetTable.singularLabel,
+        })
 
   return (
     <Dialog
@@ -126,7 +128,7 @@ export function RelationPickerDialog({
       footer={
         <>
           <Button variant="ghost" size="sm" type="button" onClick={handleClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -135,15 +137,15 @@ export function RelationPickerDialog({
             onClick={handleConfirm}
             disabled={targetTable == null}
           >
-            Confirm
+            {t('common.confirm')}
           </Button>
         </>
       }
     >
       {targetTable == null ? (
         <EmptyState
-          title="No target table configured"
-          description="Set a target table on the relation field to pick rows."
+          title={t('data.relationPicker.noTargetTitle')}
+          description={t('data.relationPicker.noTargetDescription')}
           variant="centered"
         />
       ) : (
@@ -151,15 +153,17 @@ export function RelationPickerDialog({
           <SearchBar
             value={search}
             onValueChange={setSearch}
-            placeholder={`Search ${targetTable.pluralLabel.toLowerCase()}…`}
+            placeholder={t('data.relationPicker.searchPlaceholder', {
+              noun: targetTable.pluralLabel.toLowerCase(),
+            })}
             className={styles.search}
           />
 
-          {loading && <SkeletonBlock minHeight={140} ariaLabel="Loading rows" />}
+          {loading && <SkeletonBlock minHeight={140} ariaLabel={t('data.relationPicker.loadingRows')} />}
 
           {!loading && loadError && (
             <EmptyState
-              title="Could not load rows"
+              title={t('data.relationPicker.loadFailedTitle')}
               description={loadError}
               variant="card"
             />
@@ -167,8 +171,10 @@ export function RelationPickerDialog({
 
           {!loading && !loadError && filteredRows.length === 0 && (
             <EmptyState
-              title={search ? 'No matches' : `No ${targetTable.pluralLabel.toLowerCase()} yet`}
-              description={search ? 'Try a different search term.' : undefined}
+              title={search
+                ? t('data.relationPicker.noMatches')
+                : t('data.relationPicker.empty', { noun: targetTable.pluralLabel.toLowerCase() })}
+              description={search ? t('data.relationPicker.tryDifferent') : undefined}
               variant="card"
             />
           )}

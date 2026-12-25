@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { Page } from '@core/page-tree'
 import {
   createUniquePageSlug,
@@ -26,11 +27,11 @@ interface SiteCreateDialogProps {
   onCreate: (payload: SiteCreatePayload) => void
 }
 
-const COPY: Record<SiteCreateKind, { title: string; placeholder: string }> = {
-  page: { title: 'New page', placeholder: 'About' },
-  component: { title: 'New component', placeholder: 'Hero card' },
-  style: { title: 'New stylesheet', placeholder: 'theme' },
-  script: { title: 'New script', placeholder: 'analytics' },
+const COPY: Record<SiteCreateKind, { title: TranslationKey; placeholder: TranslationKey }> = {
+  page: { title: 'shared.siteCreate.titlePage', placeholder: 'shared.siteCreate.placeholderPage' },
+  component: { title: 'shared.siteCreate.titleComponent', placeholder: 'shared.siteCreate.placeholderComponent' },
+  style: { title: 'shared.siteCreate.titleStyle', placeholder: 'shared.siteCreate.placeholderStyle' },
+  script: { title: 'shared.siteCreate.titleScript', placeholder: 'shared.siteCreate.placeholderScript' },
 }
 
 const FORM_ID = 'site-create-form'
@@ -41,6 +42,7 @@ export function SiteCreateDialog({
   onCancel,
   onCreate,
 }: SiteCreateDialogProps) {
+  const t = useT()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
@@ -73,13 +75,13 @@ export function SiteCreateDialog({
     <Dialog
       open
       onClose={onCancel}
-      title={copy.title}
+      title={t(copy.title)}
       size="sm"
       initialFocusRef={inputRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           {/* `form` attribute associates this submit button with the form
               that lives in the dialog body. Standard HTML — works across the
@@ -91,21 +93,21 @@ export function SiteCreateDialog({
             form={FORM_ID}
             disabled={!trimmedName || Boolean(slugError)}
           >
-            Create
+            {t('shared.actions.create')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.field}>
-          <label htmlFor={nameInputId} className={styles.label}>Name</label>
+          <label htmlFor={nameInputId} className={styles.label}>{t('shared.fields.name')}</label>
           <Input
             id={nameInputId}
             ref={inputRef}
             fieldSize="sm"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder={copy.placeholder}
+            placeholder={t(copy.placeholder)}
             autoComplete="off"
             spellCheck={false}
           />
@@ -113,7 +115,7 @@ export function SiteCreateDialog({
 
         {isPage && (
           <div className={styles.field}>
-            <label htmlFor={slugInputId} className={styles.label}>Slug</label>
+            <label htmlFor={slugInputId} className={styles.label}>{t('shared.fields.slug')}</label>
             <Input
               id={slugInputId}
               fieldSize="sm"

@@ -53,6 +53,7 @@ import { AdminPageLayout } from '@admin/layouts/AdminPageLayout'
 import { useAuthenticatedAdminUser } from '@admin/sessionContext'
 import { canAccessWorkspace } from '@admin/access'
 import { useAdminNavigate } from '@admin/lib/useAdminNavigate'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { FloatingActionBar } from '@ui/components/FloatingActionBar'
 import { cn } from '@ui/cn'
@@ -77,6 +78,7 @@ import {
   LIBRARY_DROP_ID,
 } from './components/BlockLibrary'
 import { DashboardGrid } from './components/DashboardGrid'
+import { greetingFor } from './greeting'
 import styles from './DashboardPage.module.css'
 import gridStyles from './components/DashboardGrid.module.css'
 
@@ -123,17 +125,11 @@ const PROXIMITY_MIN_SCALE = 0.32
  */
 const PILL_FOOTPRINT_PX = 72
 
-function greetingFor(displayName: string | null | undefined): string {
-  const hour = new Date().getHours()
-  const time = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  const name = displayName?.trim().split(' ')[0] || 'there'
-  return `Good ${time}, ${name}.`
-}
-
 /** Stands in for the registry while the saved layout is still loading. */
 const NO_DEFINITIONS: ReadonlyMap<string, DashboardWidgetDefinition> = new Map()
 
 export function DashboardPage() {
+  const t = useT()
   const currentUser = useAuthenticatedAdminUser()
   const navigate = useAdminNavigate()
   const canShowWidget = (widgetId: string) => canSeeDashboardWidget(currentUser, widgetId)
@@ -507,17 +503,17 @@ export function DashboardPage() {
   return (
     <AdminPageLayout
       workspace="dashboard"
-      title={greetingFor(currentUser.displayName)}
+      title={greetingFor(currentUser.displayName, t)}
       actions={canAccessWorkspace(currentUser, 'site') && (
         <Button variant="primary" onClick={() => navigate('/admin/site')}>
-          <LayoutSolidIcon size={12} aria-hidden="true" /> Open site editor
+          <LayoutSolidIcon size={12} aria-hidden="true" /> {t('dashboard.openSiteEditor')}
         </Button>
       )}
     >
       <div className={styles.crumbs}>
-        <span>Admin</span>
+        <span>{t('dashboard.admin')}</span>
         <ChevronRightIcon size={9} aria-hidden="true" />
-        <span className={styles.crumbsCurrent}>Dashboard</span>
+        <span className={styles.crumbsCurrent}>{t('dashboard.title')}</span>
       </div>
 
       {mounted && showOnboarding && (
@@ -526,9 +522,9 @@ export function DashboardPage() {
 
       <div className={styles.gridHeader}>
         <div className={styles.gridHeaderLeft}>
-          <h2>Overview</h2>
+          <h2>{t('dashboard.overview')}</h2>
           <span className={styles.gridCount}>
-            {String(visibleItems.length).padStart(2, '0')} blocks
+            {t('dashboard.blocks', { count: String(visibleItems.length).padStart(2, '0') })}
           </span>
         </div>
         <div className={styles.gridHeaderRight}>
@@ -539,10 +535,10 @@ export function DashboardPage() {
             pressed={editing}
           >
             <LayoutSolidIcon size={11} aria-hidden="true" />
-            {editing ? 'Done' : 'Customize'}
+            {editing ? t('common.done') : t('dashboard.customize')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setLibraryOpen(true)}>
-            <PlusIcon size={11} aria-hidden="true" /> Add block
+            <PlusIcon size={11} aria-hidden="true" /> {t('dashboard.addBlock')}
           </Button>
         </div>
       </div>
@@ -628,8 +624,8 @@ export function DashboardPage() {
           reconciliation pass. */}
       {mounted && <FloatingActionBar
         open={editing && !libraryOpen && activeId === null}
-        ariaLabel="Customize dashboard"
-        label={<><strong>Customize mode</strong> Drag, resize or add blocks.</>}
+        ariaLabel={t('dashboard.customizeDashboard')}
+        label={<><strong>{t('dashboard.customizeMode')}</strong> {t('dashboard.customizeHint')}</>}
       >
         <Button
           variant="ghost"
@@ -637,14 +633,14 @@ export function DashboardPage() {
           shape="pill"
           onClick={() => setLibraryOpen(true)}
         >
-          <PlusIcon size={11} aria-hidden="true" /> Add block
+          <PlusIcon size={11} aria-hidden="true" /> {t('dashboard.addBlock')}
         </Button>
         <Button variant="ghost" size="sm" shape="pill" onClick={resetLayout}>
-          Reset layout
+          {t('dashboard.resetLayout')}
         </Button>
         {canSetUpSite && layout.onboardingDismissed && (
           <Button variant="ghost" size="sm" shape="pill" onClick={restoreOnboarding}>
-            Show setup guide
+            {t('dashboard.showSetupGuide')}
           </Button>
         )}
         <Button
@@ -653,7 +649,7 @@ export function DashboardPage() {
           shape="pill"
           onClick={() => setEditing(false)}
         >
-          Done
+          {t('common.done')}
         </Button>
       </FloatingActionBar>}
     </AdminPageLayout>

@@ -10,6 +10,7 @@
  * grid owns its own toolbar so the visual language stays consistent across
  * all three kinds.
  */
+import { useT } from '@admin/i18n'
 import { DatabaseSolidIcon } from 'pixel-art-icons/icons/database-solid'
 import { EmptyState } from '@ui/components/EmptyState'
 import { DataGrid } from '../DataGrid/DataGrid'
@@ -86,6 +87,7 @@ export function DataCanvas({
   canDelete,
   canExport,
 }: DataCanvasProps) {
+  const t = useT()
   // Tables still loading — render the layout skeleton (toolbar + chip
   // filter + grid placeholder) instead of the "Select a table" empty
   // state. The workspace auto-selects the first table as soon as the
@@ -93,7 +95,7 @@ export function DataCanvas({
   // genuinely has no tables.
   if (!table && loadingTables) {
     return (
-      <section className={`${canvasStyles.canvas} ${styles.canvas}`} aria-label="Loading data tables">
+      <section className={`${canvasStyles.canvas} ${styles.canvas}`} aria-label={t('data.grid.loadingTables')}>
         <DataGridSkeleton />
       </section>
     )
@@ -101,12 +103,12 @@ export function DataCanvas({
 
   if (!table) {
     return (
-      <section className={`${canvasStyles.canvas} ${styles.canvasEmpty}`} aria-label="Data canvas">
+      <section className={`${canvasStyles.canvas} ${styles.canvasEmpty}`} aria-label={t('data.canvas.aria')}>
         <EmptyState
           variant="centered"
           icon={<DatabaseSolidIcon size={20} aria-hidden="true" />}
-          title="Select a table"
-          description="Choose a data table from the sidebar to view and edit its rows."
+          title={t('data.canvas.emptyTitle')}
+          description={t('data.canvas.emptyDescription')}
         />
       </section>
     )
@@ -118,7 +120,7 @@ export function DataCanvas({
   const rowCreationSupported = !table.system && table.fields.length > 0
 
   return (
-    <section className={`${canvasStyles.canvas} ${styles.canvas}`} aria-label={`${table.pluralLabel} data grid`}>
+    <section className={`${canvasStyles.canvas} ${styles.canvas}`} aria-label={t('data.grid.ariaLabel', { table: table.pluralLabel })}>
       <DataGrid
         table={table}
         rows={rows}

@@ -15,6 +15,7 @@
  * mutation refresh callback live here.
  */
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { useLocation, useNavigate } from '@admin/lib/routing'
 import { peekPendingAction } from '@admin/spotlight/pendingAction'
 import { Tab, TabList, TabPanel, Tabs } from '@ui/components/Tabs'
@@ -32,6 +33,7 @@ import directory from '@admin/shared/Directory/Directory.module.css'
 import styles from './UsersPage.module.css'
 
 export function UsersPage() {
+  const t = useT()
   const currentUser = useCurrentAdminUser()
   const unrestricted = !currentUser
   const canManageUsers = unrestricted || hasCapability(currentUser, 'users.manage')
@@ -78,10 +80,10 @@ export function UsersPage() {
   }, [])
 
   const tabs = (
-    <TabList ariaLabel="Users sections">
+    <TabList ariaLabel={t('users.sectionsLabel')}>
       {availableTabs.map((item) => (
         <Tab key={item} value={item}>
-          <span>{tabLabel(item)}</span>
+          <span>{tabLabel(item, t)}</span>
         </Tab>
       ))}
     </TabList>

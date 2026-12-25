@@ -47,6 +47,7 @@ import {
 } from 'react'
 import { Editor, Extension } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
+import { t as translateNow, useT } from '@admin/i18n'
 import { SkeletonBlock } from '@ui/components/Skeleton'
 import type { DataTable, DataRow } from '@core/data/schemas'
 import {
@@ -259,6 +260,7 @@ export function LiveCanvas({
   onPickMedia,
   onInsertDataToken,
 }: LiveCanvasProps) {
+  const t = useT()
   // Both the iframe element and the live editor instance live in
   // *state* (not refs) because:
   //   - The three floating menus subscribe to them via React props
@@ -327,7 +329,7 @@ export function LiveCanvas({
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === 'AbortError') return
-          const message = getErrorMessage(err, 'Preview failed')
+          const message = getErrorMessage(err, translateNow('content.errors.previewFailed'))
           setPreview({ status: 'error', html: '', error: message })
         })
     }, FETCH_DEBOUNCE_MS)
@@ -449,8 +451,8 @@ export function LiveCanvas({
         ...bodyDocumentExtensions(),
         Placeholder.configure({
           placeholder: ({ node }) => {
-            if (node.type.name === 'heading') return 'Heading'
-            return 'Start writing…'
+            if (node.type.name === 'heading') return translateNow('content.editor.headingPlaceholder')
+            return translateNow('content.editor.startWriting')
           },
           showOnlyCurrent: true,
         }),
@@ -465,7 +467,7 @@ export function LiveCanvas({
       editorProps: {
         attributes: {
           'data-testid': 'content-live-body-editor',
-          'aria-label': 'Post body (live preview)',
+          'aria-label': translateNow('content.editor.liveBodyAria'),
         },
       },
       onUpdate({ editor }) {
@@ -600,7 +602,11 @@ export function LiveCanvas({
         if (!editor) return
         const node =
           kind === 'heading'
-            ? { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Heading' }] }
+            ? {
+              type: 'heading',
+              attrs: { level: 2 },
+              content: [{ type: 'text', text: translateNow('content.editor.headingPlaceholder') }],
+            }
             : { type: 'paragraph' }
         editor.chain().focus('end').insertContent(node).run()
       },
@@ -618,11 +624,10 @@ export function LiveCanvas({
     return (
       <div className={styles.shell} data-testid="content-live-canvas">
         <div className={styles.errorState} role="alert">
-          <h2>Live preview unavailable</h2>
-          <p>{preview.error ?? 'The preview pipeline could not render this entry.'}</p>
+          <h2>{t('content.live.unavailableTitle')}</h2>
+          <p>{preview.error ?? t('content.live.unavailableFallback')}</p>
           <p className={styles.errorHint}>
-            Live mode needs at least one published version of the site so it
-            can resolve the entry template. Publish the site once and try again.
+            {t('content.live.unavailableHint')}
           </p>
         </div>
       </div>
@@ -645,7 +650,7 @@ export function LiveCanvas({
         ref={setIframeEl}
         srcDoc={preview.html}
         className={styles.frame}
-        title="Live preview"
+        title={t('content.live.previewTitle')}
         // Editing happens inside the iframe via the Tiptap instance we
         // mount after load; allow-scripts is required for plugin runtime
         // assets the publisher injects.

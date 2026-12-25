@@ -13,6 +13,7 @@
  * so an outside import refreshes their displayed value after the store reloads.
  */
 import { Suspense, lazy, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { useSiteSettingsController } from '../useSiteSettingsController'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { Input, Textarea } from '@ui/components/Input'
@@ -38,6 +39,7 @@ const MediaPickerModal = lazy(() =>
 )
 
 export function GeneralSection() {
+  const t = useT()
   const { site, error, updateSiteName, updateSiteSettings } = useSiteSettingsController()
 
   if (error) {
@@ -45,7 +47,7 @@ export function GeneralSection() {
   }
 
   if (!site) {
-    return <SkeletonBlock minHeight={200} ariaLabel="Loading site settings" />
+    return <SkeletonBlock minHeight={200} ariaLabel={t('shared.settings.general.loading')} />
   }
 
   const { settings } = site
@@ -53,13 +55,13 @@ export function GeneralSection() {
   return (
     <div>
       <p className={s.sectionDescription}>
-        Site name and HTML metadata used by the published CMS pages.
+        {t('shared.settings.general.description')}
       </p>
 
       {/* ── Site name ─────────────────────────────────────────────────────── */}
       <div className={s.genFieldRow}>
         <label htmlFor="gen-proj-name" className={s.label}>
-          Site Name
+          {t('shared.settings.general.siteName')}
         </label>
         <Input
           key={site.name}
@@ -77,14 +79,14 @@ export function GeneralSection() {
       {/* ── Meta Title ────────────────────────────────────────────────────── */}
       <div className={s.genFieldRow}>
         <label htmlFor="gen-meta-title" className={s.label}>
-          Meta Title
+          {t('shared.settings.general.metaTitle')}
         </label>
         <Input
           key={settings.metaTitle ?? ''}
           id="gen-meta-title"
           type="text"
           defaultValue={settings.metaTitle ?? ''}
-          placeholder="My Website"
+          placeholder={t('shared.settings.general.metaTitlePlaceholder')}
           onBlur={(e) =>
             updateSiteSettings({ metaTitle: e.target.value.trim() || undefined })
           }
@@ -95,13 +97,13 @@ export function GeneralSection() {
       {/* ── Meta Description ──────────────────────────────────────────────── */}
       <div className={s.genFieldRow}>
         <label htmlFor="gen-meta-desc" className={s.label}>
-          Meta Description
+          {t('shared.settings.general.metaDescription')}
         </label>
         <Textarea
           key={settings.metaDescription ?? ''}
           id="gen-meta-desc"
           defaultValue={settings.metaDescription ?? ''}
-          placeholder="A short description of your website."
+          placeholder={t('shared.settings.general.metaDescriptionPlaceholder')}
           rows={3}
           onBlur={(e) =>
             updateSiteSettings({ metaDescription: e.target.value.trim() || undefined })
@@ -112,7 +114,7 @@ export function GeneralSection() {
       {/* ── Language ──────────────────────────────────────────────────────── */}
       <div className={s.genFieldRow}>
         <label htmlFor="gen-lang" className={s.label}>
-          Language
+          {t('shared.settings.general.language')}
         </label>
         <Input
           key={settings.language ?? 'en'}
@@ -151,6 +153,7 @@ interface FaviconFieldProps {
  * sharing semantics, and never depends on a third-party host.
  */
 function FaviconField({ currentValue, onChange }: FaviconFieldProps) {
+  const t = useT()
   const [pickerOpen, setPickerOpen] = useState(false)
 
   // Single fetch of the asset list so the "currently picked" tile can show the
@@ -159,9 +162,11 @@ function FaviconField({ currentValue, onChange }: FaviconFieldProps) {
   const { data: cmsAssets, error } = useAsyncResource<CmsMediaAsset[]>(
     () => listCmsMediaAssets(),
     [],
-    { fallbackError: 'Unable to load media library' },
+    { fallbackError: t('shared.settings.general.mediaLoadFailed') },
   )
-  const libraryError = error === 'Unauthorized' ? 'Sign in again to use CMS media.' : error
+  const libraryError = error === 'Unauthorized'
+    ? t('shared.settings.general.mediaUnauthorized')
+    : error
 
   // A just-picked asset may post-date the loaded snapshot (e.g. uploaded inside
   // the modal), so keep it alongside the read-only resource to render its
@@ -179,26 +184,30 @@ function FaviconField({ currentValue, onChange }: FaviconFieldProps) {
 
   return (
     <div className={s.genFieldRow}>
-      <span className={s.label}>Favicon</span>
+      <span className={s.label}>{t('shared.settings.general.favicon')}</span>
       <FaviconPreview asset={currentAsset} currentValue={currentValue} />
       <div className={s.faviconActions}>
         <Button
           variant="secondary"
           size="sm"
           onClick={() => setPickerOpen(true)}
-          aria-label="Browse media library for favicon"
+          aria-label={t('shared.settings.general.browseFaviconAria')}
         >
           <ImagesSolidIcon size={13} />
-          <span>{currentValue ? 'Change favicon' : 'Browse library…'}</span>
+          <span>
+            {currentValue
+              ? t('shared.settings.general.changeFavicon')
+              : t('shared.settings.general.browseLibrary')}
+          </span>
         </Button>
         {currentValue && (
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onChange('')}
-            aria-label="Clear favicon"
+            aria-label={t('shared.settings.general.clearFaviconAria')}
           >
-            Clear
+            {t('shared.actions.clear')}
           </Button>
         )}
       </div>
@@ -234,13 +243,14 @@ interface FaviconPreviewProps {
  *   3. nothing saved → empty hint
  */
 function FaviconPreview({ asset, currentValue }: FaviconPreviewProps) {
+  const t = useT()
   if (!asset && !currentValue) {
     return (
       <div className={s.faviconEmpty}>
         <span className={s.faviconEmptyIcon} aria-hidden="true">
           <ImagesSolidIcon size={18} />
         </span>
-        <span>No favicon selected</span>
+        <span>{t('shared.settings.general.noFavicon')}</span>
       </div>
     )
   }
@@ -254,7 +264,7 @@ function FaviconPreview({ asset, currentValue }: FaviconPreviewProps) {
         </span>
         <span className={s.faviconMeta}>
           <span className={s.faviconName}>{filename}</span>
-          <span className={s.faviconSub}>Saved path</span>
+          <span className={s.faviconSub}>{t('shared.settings.general.savedPath')}</span>
         </span>
       </div>
     )

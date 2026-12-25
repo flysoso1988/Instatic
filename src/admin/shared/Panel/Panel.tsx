@@ -26,6 +26,7 @@
  * @see Guideline #357 — Compact UI density (36px header)
  */
 import type { CSSProperties, ReactNode, Ref } from 'react'
+import { useT } from '@admin/i18n'
 import {
   PanelHeader,
   PanelModeButton,
@@ -107,7 +108,7 @@ export function Panel({
   dragHandleProps,
   mode = 'docked',
   onToggleMode,
-  dockLocation = 'sidebar',
+  dockLocation,
   body = 'padded',
   bodyClassName,
   bodyRef,
@@ -116,6 +117,8 @@ export function Panel({
   children,
   ref,
 }: PanelProps) {
+  const t = useT()
+  const locationLabel = dockLocation ?? t('shared.panel.sidebar')
   return (
     <aside
       ref={ref}
@@ -141,7 +144,7 @@ export function Panel({
             <PanelModeButton
               mode={mode}
               panelLabel={title}
-              dockLocation={dockLocation}
+              dockLocation={locationLabel}
               onToggle={onToggleMode}
             />
           )}

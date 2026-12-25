@@ -4,6 +4,7 @@
  * pair so a failed endpoint reads the same on each tile.
  */
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 export function WidgetLoadError({ message }: { message: string | null }) {
@@ -17,6 +18,7 @@ export function WidgetRetry({ error, editing, onRetry }: {
   editing: boolean
   onRetry: () => void
 }) {
+  const t = useT()
   if (!error || editing) return null
-  return <Button variant="ghost" size="sm" onClick={onRetry}>Retry</Button>
+  return <Button variant="ghost" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
 }

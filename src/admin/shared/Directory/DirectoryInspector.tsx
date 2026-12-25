@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
@@ -15,6 +16,7 @@ export function DirectoryInspector({ id, label, heading, status, onClose, childr
   onClose: () => void
   children: ReactNode
 }) {
+  const t = useT()
   const closeButton = useRef<HTMLButtonElement>(null)
   const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW_DIRECTORY).matches ?? false)
   useEffect(() => {
@@ -42,7 +44,7 @@ export function DirectoryInspector({ id, label, heading, status, onClose, childr
     >
       <header className={styles.panelHeader}>
         {heading}
-        {!narrow && <Button ref={closeButton} variant="ghost" iconOnly aria-label="Close details" onClick={onClose}>
+        {!narrow && <Button ref={closeButton} variant="ghost" iconOnly aria-label={t('shared.directory.closeDetails')} onClick={onClose}>
           <CloseIcon size={16} aria-hidden="true" />
         </Button>}
         {status}

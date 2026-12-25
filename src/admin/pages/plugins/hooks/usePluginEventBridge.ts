@@ -18,6 +18,7 @@
 
 import { useEffect } from 'react'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import { listCmsPlugins } from '@core/persistence'
 import { subscribePluginEvents, type PluginEvent } from '../utils/pluginEventStream'
 import {
@@ -56,8 +57,11 @@ async function handlePluginEvent(event: PluginEvent): Promise<void> {
       // informed but don't escalate to error styling.
       pushToast({
         kind: 'warning',
-        title: `Plugin "${event.pluginId}" crashed`,
-        body: `Auto-respawning (crash #${event.recentCrashCount} in 5min). Reason: ${event.reason}`,
+        title: translateNow('plugins.events.crashTitle', { pluginId: event.pluginId }),
+        body: translateNow('plugins.events.crashBody', {
+          count: event.recentCrashCount,
+          reason: event.reason,
+        }),
         location: 'plugin-event-bridge',
       })
       break
@@ -66,8 +70,8 @@ async function handlePluginEvent(event: PluginEvent): Promise<void> {
       // Crash budget exceeded — needs manual intervention.
       pushToast({
         kind: 'error',
-        title: `Plugin "${event.pluginId}" parked in error state`,
-        body: `Crashed ${event.recentCrashCount} times in 5min. Open the Plugins page to restart.`,
+        title: translateNow('plugins.events.parkedTitle', { pluginId: event.pluginId }),
+        body: translateNow('plugins.events.parkedBody', { count: event.recentCrashCount }),
         location: 'plugin-event-bridge',
       })
       markPluginInError(event.pluginId)

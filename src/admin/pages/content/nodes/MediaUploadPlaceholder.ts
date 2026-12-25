@@ -21,6 +21,7 @@
 
 import { Node, mergeAttributes } from '@tiptap/core'
 import { ReactNodeViewRenderer } from '@tiptap/react'
+import { t as translateNow } from '@admin/i18n'
 import { MediaUploadPlaceholderView } from './MediaUploadPlaceholderView'
 import type {
   MediaUploadKind,
@@ -84,8 +85,13 @@ export const MediaUploadPlaceholder = Node.create<MediaUploadPlaceholderOptions>
     const attrs = node.attrs as MediaUploadPlaceholderAttributes
     const progressPct = Math.round(Math.max(0, Math.min(1, attrs.progress)) * 100)
     const stateText = attrs.status === 'failed'
-      ? `Upload failed: ${attrs.error ?? 'unknown error'}`
-      : `Uploading ${attrs.filename}… ${progressPct}%`
+      ? translateNow('content.uploadPlaceholder.failedHtml', {
+        error: attrs.error ?? translateNow('content.uploadPlaceholder.unknownError'),
+      })
+      : translateNow('content.uploadPlaceholder.uploadingFilename', {
+        name: attrs.filename,
+        percent: progressPct,
+      })
     return [
       'div',
       mergeAttributes(HTMLAttributes, {

@@ -9,13 +9,9 @@ import { type AccountSecurityProps, reportSecurityError, reportSecuritySuccess }
 import { isStepUpCancelled } from './securityErrors'
 import styles from '../AccountPage.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
-const STEP_UP_WINDOW_OPTIONS = [
-  { value: '5', label: '5 minutes' },
-  { value: '15', label: '15 minutes' },
-  { value: '30', label: '30 minutes' },
-  { value: '60', label: '60 minutes' },
-]
+const STEP_UP_WINDOW_VALUES = ['5', '15', '30', '60'] as const
 
 function parseStepUpWindowMinutes(value: string): CmsStepUpWindowMinutes | null {
   if (value === '5') return 5
@@ -38,12 +34,12 @@ async function updateStepUpSettings(
     setSessionUser(updated)
     reportSecuritySuccess(
       updated.stepUpAuthMode === 'required'
-        ? `Step-up authentication updated to ${updated.stepUpWindowMinutes} minutes.`
-        : 'Step-up authentication disabled.',
+        ? translateNow('account.stepUp.updatedOn', { minutes: updated.stepUpWindowMinutes })
+        : translateNow('account.stepUp.updatedOff'),
     )
   } catch (err) {
     if (!isStepUpCancelled(err)) {
-      reportSecurityError(getErrorMessage(err, 'Could not update step-up authentication.'))
+      reportSecurityError(getErrorMessage(err, translateNow('account.stepUp.updateFailed')))
     }
   } finally {
     setBusy(null)
@@ -51,13 +47,18 @@ async function updateStepUpSettings(
 }
 
 export function StepUpSettingsCard(props: AccountSecurityProps) {
+  const t = useT()
   const { user, busy, setBusy } = props
   const [editing, setEditing] = useState(false)
   const controlsId = useId()
   const stepUpEnabled = user.stepUpAuthMode === 'required'
   const stepUpStatus = stepUpEnabled
-    ? `Ask for your password again after ${user.stepUpWindowMinutes} minutes.`
-    : 'Off'
+    ? t('account.stepUp.statusOn', { minutes: user.stepUpWindowMinutes })
+    : t('common.off')
+  const windowOptions = STEP_UP_WINDOW_VALUES.map((value) => ({
+    value,
+    label: t('account.stepUp.minutes', { count: Number(value) }),
+  }))
 
   async function handleModeChange(checked: boolean): Promise<void> {
     if (busy) return
@@ -78,24 +79,24 @@ export function StepUpSettingsCard(props: AccountSecurityProps) {
   return (
     <div data-testid="security-step-up-card">
       <AccountRow
-        title="Confirm sensitive actions"
+        title={t('account.stepUp.title')}
         status={stepUpStatus}
         action={
           <Button
             variant="secondary"
             size="md"
-            aria-label="Edit sensitive action confirmation"
+            aria-label={t('account.stepUp.editLabel')}
             aria-expanded={editing}
             aria-controls={editing ? controlsId : undefined}
             onClick={() => setEditing(!editing)}
           >
-            {editing ? 'Done' : 'Edit'}
+            {editing ? t('common.done') : t('common.edit')}
           </Button>
         }
       />
       {editing && (
         <div id={controlsId} className={styles.policyEditor}>
-          <p className={styles.secondaryText}>Require a password check before sensitive account and publishing actions.</p>
+          <p className={styles.secondaryText}>{t('account.stepUp.description')}</p>
           <div className={styles.stepUpControls}>
             <div className={styles.switchControl}>
               <Switch
@@ -103,17 +104,17 @@ export function StepUpSettingsCard(props: AccountSecurityProps) {
                 disabled={busy !== null}
                 switchSize="sm"
                 onCheckedChange={(checked) => void handleModeChange(checked)}
-                aria-label="Require step-up authentication"
+                aria-label={t('account.stepUp.requireLabel')}
                 data-testid="security-step-up-toggle"
               />
-              <span>{stepUpEnabled ? 'Required' : 'Disabled'}</span>
+              <span>{stepUpEnabled ? t('account.stepUp.required') : t('common.disabled')}</span>
             </div>
             <Select
               value={String(user.stepUpWindowMinutes)}
-              options={STEP_UP_WINDOW_OPTIONS}
+              options={windowOptions}
               fieldSize="sm"
               disabled={busy !== null || !stepUpEnabled}
-              aria-label="Step-up window"
+              aria-label={t('account.stepUp.windowLabel')}
               data-testid="security-step-up-window"
               onChange={(event) => void handleWindowChange(event.currentTarget.value)}
             />

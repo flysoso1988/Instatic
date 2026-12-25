@@ -5,6 +5,7 @@
  * chosen in Member settings.
  */
 import { useId, useState, type FormEvent } from 'react'
+import { useT, t as translateNow } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import dialogStyles from '@admin/shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 import { StepUpCancelledMessage, useStepUp } from '@admin/shared/StepUp'
@@ -27,7 +28,7 @@ const MAX_REDIRECTS = 10
 /** A scope in words. One no longer on offer (its plugin is gone) is shown by name. */
 function scopeText(scope: string, options: readonly MemberAppScopeOption[]): string {
   const option = options.find((each) => each.scope === scope)
-  if (!option) return `${scope} (no longer offered)`
+  if (!option) return translateNow('users.memberApps.scopeNoLongerOffered', { scope })
   return option.plugin ? pluginAppScopeText(option.plugin, option.text) : option.text
 }
 
@@ -53,11 +54,13 @@ function redirectAllowed(raw: string): boolean {
 
 /** Why the form cannot be sent yet, or null when it can. */
 function formBlocker(name: string, redirects: string[], scopes: readonly string[]): string | null {
-  if (!name.trim()) return 'Give the app a name.'
-  if (redirects.length === 0) return 'Enter at least one redirect address.'
-  if (redirects.length > MAX_REDIRECTS) return `An app can have at most ${MAX_REDIRECTS} redirect addresses.`
-  if (!redirects.every(redirectAllowed)) return 'Redirect addresses must use https, or http on this machine (127.0.0.1).'
-  if (scopes.length === 0) return 'Choose at least one thing the app may ask for.'
+  if (!name.trim()) return translateNow('users.memberApps.blockers.name')
+  if (redirects.length === 0) return translateNow('users.memberApps.blockers.redirectsRequired')
+  if (redirects.length > MAX_REDIRECTS) {
+    return translateNow('users.memberApps.blockers.redirectsMax', { max: MAX_REDIRECTS })
+  }
+  if (!redirects.every(redirectAllowed)) return translateNow('users.memberApps.blockers.redirectsInvalid')
+  if (scopes.length === 0) return translateNow('users.memberApps.blockers.scopesRequired')
   return null
 }
 
@@ -74,6 +77,7 @@ function AppRow({
   busy: boolean
   onRemove: () => void
 }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
@@ -93,36 +97,48 @@ function AppRow({
         <strong className={styles.appName}>{app.name}</strong>
         {canManage && !confirming && (
           <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={() => setConfirming(true)}>
-            Remove
+            {t('common.remove')}
           </Button>
         )}
       </div>
       <dl className={styles.appFacts}>
-        <dt>Client id</dt>
+        <dt>{t('users.memberApps.clientId')}</dt>
         <dd className={styles.appId}>
           <code>{app.id}</code>
-          <Button type="button" variant="ghost" size="xs" aria-label={`Copy the client id of ${app.name}`} onClick={() => void copy()}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            aria-label={t('users.memberApps.copyClientIdAria', { name: app.name })}
+            onClick={() => void copy()}
+          >
             <CopySolidIcon size={12} aria-hidden="true" />
-            <span role="status">{copied ? 'Copied' : 'Copy'}</span>
+            <span role="status">
+              {copied ? t('users.shared.copied') : t('users.shared.copy')}
+            </span>
           </Button>
         </dd>
-        <dt>Redirects to</dt>
+        <dt>{t('users.memberApps.redirectsTo')}</dt>
         <dd>
           {app.redirectUris.map((uri) => (
             <code key={uri}>{uri}</code>
           ))}
         </dd>
-        <dt>May ask for</dt>
+        <dt>{t('users.memberApps.mayAskFor')}</dt>
         <dd>{app.scopes.map((scope) => scopeText(scope, scopeOptions)).join('; ')}</dd>
       </dl>
       {confirming && (
-        <div className={styles.appConfirm} role="group" aria-label={`Remove ${app.name}`}>
-          <p>Remove {app.name}? It can no longer sign anyone in, and everyone signed in through it is signed out.</p>
+        <div
+          className={styles.appConfirm}
+          role="group"
+          aria-label={t('users.memberApps.removeAppAria', { name: app.name })}
+        >
+          <p>{t('users.memberApps.removeConfirm', { name: app.name })}</p>
           <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={() => setConfirming(false)}>
-            Keep
+            {t('users.memberApps.keep')}
           </Button>
           <Button type="button" variant="destructive" size="xs" busy={busy} onClick={onRemove}>
-            Remove app
+            {t('users.memberApps.removeApp')}
           </Button>
         </div>
       )}
@@ -140,8 +156,11 @@ export function MemberAppsDialog({
   approvalPageLive: boolean
   onClose: () => void
 }) {
+  const t = useT()
   const { runStepUp } = useStepUp()
-  const registry = useAsyncResource((signal) => listCmsMemberApps(signal), [], { fallbackError: 'Could not load the apps.' })
+  const registry = useAsyncResource((signal) => listCmsMemberApps(signal), [], {
+    fallbackError: t('users.memberApps.errors.loadFailed'),
+  })
   const apps = registry.data?.apps
   const scopeOptions = registry.data?.availableScopes ?? []
   const [busy, setBusy] = useState(false)
@@ -166,7 +185,11 @@ export function MemberAppsDialog({
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return false
       console.error(`[MemberAppsDialog] ${failure}:`, err)
-      pushToast({ kind: 'error', title: failure, body: getErrorMessage(err, 'Unknown app error') })
+      pushToast({
+        kind: 'error',
+        title: failure,
+        body: getErrorMessage(err, translateNow('users.memberApps.errors.unknown')),
+      })
       return false
     } finally {
       setBusy(false)
@@ -179,8 +202,8 @@ export function MemberAppsDialog({
     const appName = name.trim()
     const added = await change(
       () => createCmsMemberApp({ name: appName, redirectUris: redirects, scopes: [...scopes] }),
-      'The app could not be added',
-      `${appName} can sign members in`,
+      translateNow('users.memberApps.errors.addFailed'),
+      translateNow('users.memberApps.toast.added', { name: appName }),
     )
     if (!added) return
     setName('')
@@ -192,37 +215,36 @@ export function MemberAppsDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Apps"
+      title={t('users.memberApps.title')}
       size="lg"
-      footer={<Button variant="secondary" size="sm" type="button" onClick={onClose}>Close</Button>}
+      footer={<Button variant="secondary" size="sm" type="button" onClick={onClose}>{t('common.close')}</Button>}
     >
       <div className={dialogStyles.form}>
         <p className={dialogStyles.hint}>
-          Apps listed here can ask a member to sign in. The member approves on the &quot;Approve an app&quot; page
-          chosen in Member settings.
+          {t('users.memberApps.intro')}
         </p>
         {!approvalPageLive && (
           <p role="status" className={styles.pageProblem}>
-            Apps cannot sign anyone in until a published page is chosen under Member settings → Approve an app.
+            {t('users.memberApps.approvalPageMissing')}
           </p>
         )}
 
         {registry.error && <p role="alert" className={dialogStyles.errorText}>{registry.error}</p>}
-        {registry.loading && !apps && <p className={dialogStyles.hint}>Loading apps…</p>}
+        {registry.loading && !apps && <p className={dialogStyles.hint}>{t('users.memberApps.loading')}</p>}
         {apps && apps.length === 0 && (
           <EmptyState
             variant="centered"
             icon={<PlugSolidIcon size={28} />}
-            title="No apps yet"
+            title={t('users.memberApps.emptyTitle')}
             description={
               canManage
-                ? 'Add an app below to let it sign your members in.'
-                : 'No app can sign members in. Someone who manages members can add one.'
+                ? t('users.memberApps.emptyDescriptionAdmin')
+                : t('users.memberApps.emptyDescriptionReadOnly')
             }
           />
         )}
         {apps && apps.length > 0 && (
-          <ul className={styles.apps} aria-label="Apps that can sign members in">
+          <ul className={styles.apps} aria-label={t('users.memberApps.listLabel')}>
             {apps.map((app) => (
               <AppRow
                 key={app.id}
@@ -231,7 +253,11 @@ export function MemberAppsDialog({
                 canManage={canManage}
                 busy={busy}
                 onRemove={() =>
-                  void change(() => deleteCmsMemberApp(app.id), 'The app could not be removed', `${app.name} is removed`)
+                  void change(
+                    () => deleteCmsMemberApp(app.id),
+                    translateNow('users.memberApps.errors.removeFailed'),
+                    translateNow('users.memberApps.toast.removed', { name: app.name }),
+                  )
                 }
               />
             ))}
@@ -241,9 +267,11 @@ export function MemberAppsDialog({
         {canManage && (
           <form id={FORM_ID} onSubmit={(event) => void handleSubmit(event)}>
             <fieldset className={dialogStyles.group}>
-              <legend className={dialogStyles.groupTitle}>Add an app</legend>
+              <legend className={dialogStyles.groupTitle}>{t('users.memberApps.addTitle')}</legend>
               <div className={dialogStyles.field}>
-                <label htmlFor={`${idPrefix}-name`} className={dialogStyles.label}>Name</label>
+                <label htmlFor={`${idPrefix}-name`} className={dialogStyles.label}>
+                  {t('users.fields.name')}
+                </label>
                 <Input
                   id={`${idPrefix}-name`}
                   fieldSize="sm"
@@ -251,12 +279,14 @@ export function MemberAppsDialog({
                   maxLength={80}
                   disabled={busy}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Instatic Desktop"
+                  placeholder={t('users.memberApps.namePlaceholder')}
                 />
-                <p className={dialogStyles.hint}>Members see this name when the app asks them to sign in.</p>
+                <p className={dialogStyles.hint}>{t('users.memberApps.nameHint')}</p>
               </div>
               <div className={dialogStyles.field}>
-                <label htmlFor={`${idPrefix}-redirects`} className={dialogStyles.label}>Redirect addresses</label>
+                <label htmlFor={`${idPrefix}-redirects`} className={dialogStyles.label}>
+                  {t('users.memberApps.redirectAddresses')}
+                </label>
                 <Textarea
                   id={`${idPrefix}-redirects`}
                   fieldSize="sm"
@@ -270,12 +300,11 @@ export function MemberAppsDialog({
                   autoCapitalize="none"
                 />
                 <p className={dialogStyles.hint}>
-                  One per line. Where the app is sent back to after the member answers: https, or http on this
-                  machine (127.0.0.1, any port).
+                  {t('users.memberApps.redirectsHint')}
                 </p>
               </div>
               <div className={dialogStyles.field}>
-                <span className={dialogStyles.label}>The app may ask for</span>
+                <span className={dialogStyles.label}>{t('users.memberApps.mayAskForLabel')}</span>
                 {scopeOptions.map((option) => (
                   <label key={option.scope} className={dialogStyles.checkboxRow}>
                     <Checkbox
@@ -295,7 +324,7 @@ export function MemberAppsDialog({
               </div>
               <div className={styles.appSubmit}>
                 <Button variant="primary" size="sm" type="submit" disabled={blocker !== null} busy={busy}>
-                  Add app
+                  {t('users.memberApps.addApp')}
                 </Button>
                 {blocker && <p className={dialogStyles.hint} role="status">{blocker}</p>}
               </div>

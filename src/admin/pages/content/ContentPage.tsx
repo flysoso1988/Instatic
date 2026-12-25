@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import {
   readWorkspaceLayout,
   writeWorkspaceLayout,
@@ -69,6 +70,7 @@ function readPersistedContentPanel(): ContentPanelId | null {
 }
 
 export function ContentPage() {
+  const t = useT()
   // Initial value pulls from the per-workspace stored layout so the rail
   // remembers the last panel the user had open in the Content workspace.
   // First-time visitors fall back to the 'content' panel; an explicit `null`
@@ -195,8 +197,8 @@ export function ContentPage() {
   function handleCreateEntry() {
     return withEntryOp(() => workspace.createUntitledEntry(), {
       permitted: canCreateEntries,
-      permMsg: 'Your role cannot create content entries',
-      fallback: 'Could not create entry',
+      permMsg: translateNow('content.errors.cannotCreateEntries'),
+      fallback: translateNow('content.errors.createEntry'),
       phase: SAVE_PHASE,
       // `createUntitledEntry` hands us an entry whose title is empty so the
       // editor's title field renders as a placeholder rather than pre-filling
@@ -211,8 +213,8 @@ export function ContentPage() {
   function handleMoveEntryCollection(tableId: string) {
     return withEntryOp(() => workspace.moveSelectedEntryToCollection(tableId), {
       permitted: canMoveSelectedEntry,
-      permMsg: 'Your role cannot move this entry',
-      fallback: 'Could not move entry',
+      permMsg: translateNow('content.errors.cannotMoveEntry'),
+      fallback: translateNow('content.errors.moveEntry'),
       phase: SAVE_PHASE,
       apply: (entry) => { if (entry) draft.applySelectedEntry(entry) },
     })
@@ -223,8 +225,8 @@ export function ContentPage() {
     if (!entry || entry.authorUserId === authorUserId) return Promise.resolve()
     return withEntryOp(() => workspace.updateEntryAuthor(entry, authorUserId), {
       permitted: canReassignAuthor,
-      permMsg: 'Your role cannot reassign authors',
-      fallback: 'Could not update author',
+      permMsg: translateNow('content.errors.cannotReassignAuthors'),
+      fallback: translateNow('content.errors.updateAuthor'),
       phase: SAVE_PHASE,
       apply: (updatedEntry) => draft.applySelectedEntry(updatedEntry),
     })
@@ -235,8 +237,8 @@ export function ContentPage() {
     if (!entry || entry.publishedAt === publishedAtIso) return Promise.resolve()
     return withEntryOp(() => workspace.updateEntryPublishedAt(entry, publishedAtIso), {
       permitted: canPublishSelectedEntry,
-      permMsg: 'Your role cannot change the publish date of this entry',
-      fallback: 'Could not update publish date',
+      permMsg: translateNow('content.errors.cannotChangePublishDate'),
+      fallback: translateNow('content.errors.updatePublishDate'),
       phase: SAVE_PHASE,
       // No draft re-apply: the date touches no cells, and re-applying the
       // server row would discard unsaved edits in the editor.
@@ -252,7 +254,7 @@ export function ContentPage() {
     input: UpdateDataTableInput,
   ) {
     if (!canManageCollections) {
-      workspace.setError('Your role cannot manage content collections')
+      workspace.setError(translateNow('content.errors.cannotManageCollections'))
       return
     }
     workspace.setError(null)
@@ -263,7 +265,7 @@ export function ContentPage() {
 
   async function handleDeleteCollection(collection: DataTable) {
     if (!canManageCollections) {
-      workspace.setError('Your role cannot manage content collections')
+      workspace.setError(translateNow('content.errors.cannotManageCollections'))
       return
     }
     workspace.setError(null)
@@ -274,7 +276,7 @@ export function ContentPage() {
       }
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
-      workspace.setError(getErrorMessage(err, 'Could not delete collection'))
+      workspace.setError(getErrorMessage(err, translateNow('content.errors.deleteCollection')))
     }
   }
 
@@ -299,8 +301,8 @@ export function ContentPage() {
       return workspace.renameEntry(entrySnapshot, input)
     }, {
       permitted: canEditContentEntry(permissionUser, entry),
-      permMsg: 'Your role cannot edit this entry',
-      fallback: 'Could not rename entry',
+      permMsg: translateNow('content.errors.cannotEditEntry'),
+      fallback: translateNow('content.errors.renameEntry'),
       phase: SAVE_PHASE,
       rethrow: true,
       apply: (updatedEntry) => {
@@ -314,8 +316,8 @@ export function ContentPage() {
   function handleDeleteEntry(entry: DataRow) {
     return withEntryOp(() => workspace.deleteEntry(entry), {
       permitted: canEditContentEntry(permissionUser, entry),
-      permMsg: 'Your role cannot delete this entry',
-      fallback: 'Could not delete entry',
+      permMsg: translateNow('content.errors.cannotDeleteEntry'),
+      fallback: translateNow('content.errors.deleteEntry'),
       rethrow: true,
       apply: (nextEntry) => {
         if (workspace.selectedEntry?.id === entry.id) {
@@ -347,8 +349,8 @@ export function ContentPage() {
       return workspace.duplicateEntry(source)
     }, {
       permitted: canCreateEntries,
-      permMsg: 'Your role cannot create content entries',
-      fallback: 'Could not duplicate entry',
+      permMsg: translateNow('content.errors.cannotCreateEntries'),
+      fallback: translateNow('content.errors.duplicateEntry'),
       phase: SAVE_PHASE,
       rethrow: true,
       apply: (duplicated) => draft.applySelectedEntry(duplicated),
@@ -359,8 +361,8 @@ export function ContentPage() {
     if (entry.tableId === tableId) return Promise.resolve()
     return withEntryOp(() => workspace.moveEntryToCollection(entry, tableId), {
       permitted: canMoveRows && canEditContentEntry(permissionUser, entry),
-      permMsg: 'Your role cannot move this entry',
-      fallback: 'Could not move entry',
+      permMsg: translateNow('content.errors.cannotMoveEntry'),
+      fallback: translateNow('content.errors.moveEntry'),
       rethrow: true,
       apply: (updatedEntry) => {
         if (workspace.selectedEntry?.id === entry.id) {
@@ -372,7 +374,7 @@ export function ContentPage() {
 
   async function handlePublishEntry(entry: DataRow) {
     if (!canPublishContentEntry(permissionUser, entry)) {
-      workspace.setError('Your role cannot publish this entry')
+      workspace.setError(translateNow('content.errors.cannotPublishEntry'))
       return
     }
 
@@ -381,7 +383,7 @@ export function ContentPage() {
         await draft.handlePublish()
       } else {
         await withEntryOp(() => workspace.publishEntry(entry), {
-          fallback: 'Could not publish entry',
+          fallback: translateNow('content.errors.publishEntry'),
           phase: { pending: 'publishing', done: 'published' },
           apply: (published) => draft.applySelectedEntry(published),
         })
@@ -390,7 +392,7 @@ export function ContentPage() {
     }
 
     await withEntryOp(() => workspace.publishEntry(entry), {
-      fallback: 'Could not publish entry',
+      fallback: translateNow('content.errors.publishEntry'),
       rethrow: true,
     })
   }
@@ -405,7 +407,7 @@ export function ContentPage() {
     }
 
     if (!canEditContentEntry(permissionUser, entry)) {
-      workspace.setError('Your role cannot edit this entry')
+      workspace.setError(translateNow('content.errors.cannotEditEntry'))
       return
     }
 
@@ -419,7 +421,7 @@ export function ContentPage() {
 
   async function handleConvertEntryToDraft(entry: DataRow) {
     if (!canEditContentEntry(permissionUser, entry)) {
-      workspace.setError('Your role cannot edit this entry')
+      workspace.setError(translateNow('content.errors.cannotEditEntry'))
       return
     }
     if (workspace.selectedEntry?.id === entry.id) {
@@ -428,7 +430,7 @@ export function ContentPage() {
     }
 
     await withEntryOp(() => workspace.updateEntryStatus(entry, 'draft'), {
-      fallback: 'Could not convert entry to draft',
+      fallback: translateNow('content.errors.convertToDraft'),
       rethrow: true,
     })
   }
@@ -441,25 +443,25 @@ export function ContentPage() {
   const notchActions: CanvasNotchAction[] = [
     {
       id: 'heading',
-      label: 'Heading',
+      label: t('content.notch.heading'),
       icon: HeadingIcon,
       onClick: () => bodyEditorRef.current?.appendBlock('heading'),
     },
     {
       id: 'text',
-      label: 'Text',
+      label: t('content.notch.text'),
       icon: TextPlusIcon,
       onClick: () => bodyEditorRef.current?.appendBlock('paragraph'),
     },
     {
       id: 'media',
-      label: 'Media',
+      label: t('content.notch.media'),
       icon: ImagesSolidIcon,
       onClick: () => void mediaPicker.openMediaPicker('media'),
     },
     {
       id: 'bind',
-      label: 'Insert data token',
+      label: t('content.notch.bind'),
       icon: BracesIcon,
       buttonRef: tokenPickerTriggerRef,
       expanded: tokenPickerOpen,
@@ -639,7 +641,7 @@ export function ContentPage() {
           variant="collection"
           onCreate={async (input) => {
             if (!canManageCollections) {
-              workspace.setError('Your role cannot manage content collections')
+              workspace.setError(translateNow('content.errors.cannotManageCollections'))
               setCollectionDialogOpen(false)
               return
             }
@@ -653,14 +655,14 @@ export function ContentPage() {
 
       {tokenPickerOpen && workspace.selectedCollection && (
         <DataBindingPicker
-          label="Post body"
-          control={{ type: 'text', label: 'Post body' }}
+          label={t('content.binding.postBody')}
+          control={{ type: 'text', label: t('content.binding.postBody') }}
           insertMode
           fieldSelectionMode="token"
           anchorRef={tokenPickerTriggerRef}
           triggerRef={tokenPickerTriggerRef}
           scopedTableId={workspace.selectedCollection.id}
-          scopeLabel="Current entry"
+          scopeLabel={t('content.binding.currentEntry')}
           previewFields={{
             ...workspace.selectedEntry?.cells,
             ...draft.customCells,

@@ -7,6 +7,7 @@ import { BranchChip } from '@admin/shared/BranchSwitcher'
 import { OpenLivePageButton } from '@admin/shared/OpenLivePageButton'
 import { SettingsButton } from '@site/toolbar/SettingsButton'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { AdminNavLink } from './AdminNavLink'
 import type { AdminNavEntry } from './navEntry'
 import styles from './MobileWorkspaceSheet.module.css'
@@ -26,6 +27,7 @@ export function MobileWorkspaceSheet({
   pluginActions,
   onNavigate,
 }: MobileWorkspaceSheetProps) {
+  const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const dragStart = useRef<number | null>(null)
@@ -48,7 +50,7 @@ export function MobileWorkspaceSheet({
         ref={trigger}
         variant="ghost"
         className={styles.switcher}
-        aria-label={`Switch workspace, current workspace: ${activeLabel}`}
+        aria-label={t('nav.switchWorkspace', { label: activeLabel })}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -86,13 +88,13 @@ export function MobileWorkspaceSheet({
             }}
             onPointerCancel={() => { dragStart.current = null }}
           >
-            <h2 id={titleId}>Workspaces</h2>
-            <Button variant="ghost" iconOnly aria-label="Close workspaces" onClick={close}>
+            <h2 id={titleId}>{t('nav.workspaces')}</h2>
+            <Button variant="ghost" iconOnly aria-label={t('nav.closeWorkspaces')} onClick={close}>
               <CloseIcon size={16} aria-hidden="true" />
             </Button>
           </header>
           <div className={styles.items}>
-            <nav aria-label="Admin sections" className={styles.grid}>
+            <nav aria-label={t('nav.sections')} className={styles.grid}>
               {entries.map((entry) => (
                 <AdminNavLink
                   key={entry.key}

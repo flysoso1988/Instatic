@@ -40,17 +40,18 @@ import { WorkspaceSection } from '@admin/shared/SettingsWorkspace/WorkspaceSecti
 import styles from '../AccountPage.module.css'
 import { EmptyState } from '@ui/components/EmptyState'
 import { LockSolidIcon } from 'pixel-art-icons/icons/lock-solid'
+import { useFormat, useT, type TranslationKey } from '@admin/i18n'
 
 const LOOKBACK_24H_MS = 24 * 60 * 60 * 1000
 
-const RESULT_LABELS: Record<CmsLoginActivityResult, string> = {
-  success: 'Success',
-  bad_password: 'Wrong password',
-  no_user: 'Unknown user',
-  account_disabled: 'Account suspended',
-  locked: 'Account locked',
-  rate_limited: 'Rate-limited',
-  mfa_failed: 'MFA failed',
+const RESULT_LABEL_KEYS: Record<CmsLoginActivityResult, TranslationKey> = {
+  success: 'account.activity.results.success',
+  bad_password: 'account.activity.results.bad_password',
+  no_user: 'account.activity.results.no_user',
+  account_disabled: 'account.activity.results.account_disabled',
+  locked: 'account.activity.results.locked',
+  rate_limited: 'account.activity.results.rate_limited',
+  mfa_failed: 'account.activity.results.mfa_failed',
 }
 
 function resultClass(result: CmsLoginActivityResult): string {
@@ -80,13 +81,11 @@ function isRecentSuspicious(event: CmsLoginActivityEvent, now: number): boolean 
   return isWithin24h(event, now)
 }
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString()
-}
-
 export function ActivityTab() {
+  const t = useT()
+  const format = useFormat()
   const { data, loading, error } = useAsyncResource(() => listCmsLoginActivity(), [], {
-    fallbackError: 'Could not load activity',
+    fallbackError: t('account.activity.loadFailed'),
   })
   const events: CmsLoginActivityEvent[] = data ?? []
   // `now` is captured once at mount so the suspicious-banner threshold is
@@ -102,13 +101,13 @@ export function ActivityTab() {
   ).length
 
   return (
-    <WorkspaceSection title="Sign-in history" actions={
+    <WorkspaceSection title={t('account.activity.title')} actions={
       failedIn24h > 0 && (
         <span
           className={`${styles.badge} ${styles.activityFailureBadge}`}
           data-testid="account-activity-failed-count"
         >
-          {failedIn24h} failed in last 24h
+          {t('account.activity.failedIn24h', { count: failedIn24h })}
         </span>
       )
     }>
@@ -117,55 +116,59 @@ export function ActivityTab() {
       {showSuspiciousBanner && (
         <Alert tone="warning" role="status" data-testid="account-activity-suspicious">
           <span>
-            Suspicious activity in the last 24 hours. Review the entries below — if any are unfamiliar,
-            change your password in Security.
+            {t('account.activity.suspicious')}
           </span>
         </Alert>
       )}
 
       {loading ? (
-        <SkeletonRows count={6} rowHeight={32} ariaLabel="Loading activity" />
+        <SkeletonRows count={6} rowHeight={32} ariaLabel={t('account.activity.loading')} />
       ) : events.length === 0 ? (
         <EmptyState
           variant="centered"
           icon={<LockSolidIcon size={28} />}
-          title="No login activity yet"
-          description="Sign-ins to your account appear here."
+          title={t('account.activity.emptyTitle')}
+          description={t('account.activity.emptyDescription')}
         />
       ) : (
-        <DataTable className={cn(auditTable.table, styles.recordTable)} aria-label="Login activity" density="compact">
+        <DataTable className={cn(auditTable.table, styles.recordTable)} aria-label={t('account.activity.tableLabel')} density="compact">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">When</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.wideColumn}>Device</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.wideColumn}>IP</DataTableHeader>
-              <DataTableHeader scope="col">Outcome</DataTableHeader>
+              <DataTableHeader scope="col">{t('account.activity.colWhen')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.wideColumn}>{t('account.activity.colDevice')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.wideColumn}>{t('account.activity.colIp')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('account.activity.colOutcome')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
-            {events.map((event) => (
-              <DataTableRow key={event.id} aria-label={`Activity ${event.result}`}>
-                <DataTableCell>
-                  <time dateTime={event.attemptedAt} className={styles.secondaryText}>{formatDateTime(event.attemptedAt)}</time>
-                  <span className={styles.mobileMeta}>
-                    {event.deviceLabel || 'Unknown device'} · IP {event.ipAddress ?? 'unknown'}
-                  </span>
-                </DataTableCell>
-                <DataTableCell className={styles.wideColumn}>
-                  <span className={styles.secondaryText}>{event.deviceLabel || 'Unknown device'}</span>
-                </DataTableCell>
-                <DataTableCell className={styles.wideColumn}>
-                  <span className={styles.secondaryText}>{event.ipAddress ?? 'unknown'}</span>
-                </DataTableCell>
-                <DataTableCell>
-                  <span className={styles.activityRow}>
-                    <span className={`${styles.activityResult} ${resultClass(event.result)}`}>
-                      {RESULT_LABELS[event.result]}
+            {events.map((event) => {
+              const device = event.deviceLabel || t('common.unknownDevice')
+              const ip = event.ipAddress ?? t('common.unknown')
+              const resultLabel = t(RESULT_LABEL_KEYS[event.result])
+              return (
+                <DataTableRow key={event.id} aria-label={t('account.activity.rowLabel', { result: resultLabel })}>
+                  <DataTableCell>
+                    <time dateTime={event.attemptedAt} className={styles.secondaryText}>{format.date(event.attemptedAt)}</time>
+                    <span className={styles.mobileMeta}>
+                      {t('account.activity.metaLine', { device, ip })}
                     </span>
-                  </span>
-                </DataTableCell>
-              </DataTableRow>
-            ))}
+                  </DataTableCell>
+                  <DataTableCell className={styles.wideColumn}>
+                    <span className={styles.secondaryText}>{device}</span>
+                  </DataTableCell>
+                  <DataTableCell className={styles.wideColumn}>
+                    <span className={styles.secondaryText}>{ip}</span>
+                  </DataTableCell>
+                  <DataTableCell>
+                    <span className={styles.activityRow}>
+                      <span className={`${styles.activityResult} ${resultClass(event.result)}`}>
+                        {resultLabel}
+                      </span>
+                    </span>
+                  </DataTableCell>
+                </DataTableRow>
+              )
+            })}
           </DataTableBody>
         </DataTable>
       )}

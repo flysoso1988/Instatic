@@ -11,6 +11,7 @@
  * Labels + descriptions come from the co-located `CAPABILITY_META`, so both
  * dialogs render identical wording. Styling lives in `CapabilityPicker.module.css`.
  */
+import { useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Checkbox } from '@ui/components/Checkbox'
 import type { CoreCapability } from '@core/capabilities'
@@ -43,8 +44,9 @@ export function CapabilitySelectionSummary({
   onChange,
   readonly = false,
   disabledCapabilities = new Set(),
-  title = 'Capabilities',
+  title,
 }: CapabilityPickerProps) {
+  const t = useT()
   // De-duplicate across groups for the master count/toggle (groups are normally
   // disjoint, but don't assume it).
   const renderedCaps = [...new Set(groups.flatMap((g) => g.capabilities))]
@@ -54,13 +56,15 @@ export function CapabilitySelectionSummary({
   const totalCount = selectableCaps.length
   const selectedCount = selectableCaps.reduce((n, cap) => (selected.has(cap) ? n + 1 : n), 0)
   const allSelected = totalCount > 0 && selectedCount === totalCount
+  const heading = t((title ?? 'shared.capabilities.title') as TranslationKey)
 
   return (
     <div className={styles.selectionControls}>
       <div className={styles.capabilityPickerSummary}>
-        <h3 className={styles.capabilityPickerTitle}>{title}</h3>
+        <h3 className={styles.capabilityPickerTitle}>{heading}</h3>
         <p className={styles.capabilityPickerCount}>
-          <strong>{selectedCount}</strong> of {totalCount} selected
+          <strong>{selectedCount}</strong>{' '}
+          {t('shared.capabilities.selectedOf', { total: totalCount })}
         </p>
       </div>
       {!readonly && (
@@ -68,10 +72,16 @@ export function CapabilitySelectionSummary({
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={allSelected ? 'Clear all capabilities' : 'Select all capabilities'}
+          aria-label={
+            allSelected
+              ? t('shared.capabilities.clearAllAria')
+              : t('shared.capabilities.selectAllAria')
+          }
           onClick={() => onChange(toggleCapabilities(selected, selectableCaps, !allSelected))}
         >
-          <span>{allSelected ? 'Clear all' : 'Select all'}</span>
+          <span>
+            {allSelected ? t('shared.capabilities.clearAll') : t('shared.capabilities.selectAll')}
+          </span>
         </Button>
       )}
     </div>
@@ -98,9 +108,11 @@ export function CapabilityGroups({
   readonly = false,
   disabledCapabilities = new Set(),
 }: CapabilityPickerProps) {
+  const t = useT()
   return (
     <div className={styles.capabilityGroups}>
       {groups.map((group) => {
+        const groupTitle = t(group.title as TranslationKey)
         const selectableGroupCapabilities = readonly
           ? group.capabilities
           : group.capabilities.filter((capability) => !disabledCapabilities.has(capability))
@@ -111,7 +123,7 @@ export function CapabilityGroups({
           <section key={group.title} className={styles.capabilityGroup}>
             <header className={styles.capabilityGroupHeader}>
               <div className={styles.capabilityGroupHeading}>
-                <h4>{group.title}</h4>
+                <h4>{groupTitle}</h4>
                 <span
                   className={styles.capabilityGroupCount}
                   data-state={groupAllSelected ? 'full' : groupSelected > 0 ? 'partial' : 'empty'}
@@ -126,12 +138,16 @@ export function CapabilityGroups({
                   size="xs"
                   aria-label={
                     groupAllSelected
-                      ? `Clear ${group.title} capabilities`
-                      : `Select all ${group.title} capabilities`
+                      ? t('shared.capabilities.clearGroupAria', { group: groupTitle })
+                      : t('shared.capabilities.selectGroupAria', { group: groupTitle })
                   }
                   onClick={() => onChange(toggleCapabilities(selected, selectableGroupCapabilities, !groupAllSelected))}
                 >
-                  <span>{groupAllSelected ? 'Clear' : 'Select all'}</span>
+                  <span>
+                    {groupAllSelected
+                      ? t('shared.capabilities.clearGroup')
+                      : t('shared.capabilities.selectAll')}
+                  </span>
                 </Button>
               )}
             </header>
@@ -150,10 +166,12 @@ export function CapabilityGroups({
                       />
                       <span className={styles.capabilityRowText}>
                         <span className={styles.capabilityRowLabel}>
-                          {meta?.label ?? capabilityLabel(capability)}
+                          {meta ? t(meta.label) : capabilityLabel(capability)}
                         </span>
                         {meta && (
-                          <span className={styles.capabilityRowDescription}>{meta.description}</span>
+                          <span className={styles.capabilityRowDescription}>
+                            {t(meta.description)}
+                          </span>
                         )}
                       </span>
                     </label>
@@ -169,8 +187,12 @@ export function CapabilityGroups({
 }
 
 export function CapabilityPicker(props: CapabilityPickerProps) {
+  const t = useT()
   return (
-    <section className={styles.capabilityPicker} aria-label={props.title ?? 'Capabilities'}>
+    <section
+      className={styles.capabilityPicker}
+      aria-label={t((props.title ?? 'shared.capabilities.title') as TranslationKey)}
+    >
       <header className={styles.capabilityPickerHeader}>
         <CapabilitySelectionSummary {...props} />
       </header>

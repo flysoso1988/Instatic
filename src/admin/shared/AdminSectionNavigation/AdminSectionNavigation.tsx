@@ -23,6 +23,7 @@ import {
 } from '@admin/pages/plugins/utils/pluginIssuesStore'
 import { CMS_PLUGINS_CHANGED_EVENT } from '@admin/pages/plugins/utils/pluginEvents'
 import type { AdminWorkspace } from '@admin/workspace'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { MobileWorkspaceSheet } from './MobileWorkspaceSheet'
 import { AdminNavLink } from './AdminNavLink'
@@ -38,6 +39,18 @@ import toolbarStyles from '@site/toolbar/Toolbar.module.css'
  * balanced with the text without crowding the 28px button track.
  */
 const NAV_ICON_SIZE = 13
+
+const NAV_LABEL_KEYS = {
+  dashboard: 'nav.dashboard',
+  site: 'nav.site',
+  content: 'nav.content',
+  data: 'nav.data',
+  media: 'nav.media',
+  plugins: 'nav.plugins',
+  ai: 'nav.ai',
+  email: 'nav.email',
+  users: 'nav.users',
+} as const
 
 interface AdminSectionNavigationProps {
   section: AdminWorkspace
@@ -69,6 +82,7 @@ export function AdminSectionNavigation({
   mobile,
   onWorkspaceNavigateStart,
 }: AdminSectionNavigationProps) {
+  const t = useT()
   // Hydrate from the session cache so the nav links don't flash empty
   // on every re-mount.
   const [pluginPages, setPluginPages] = useState<PluginAdminPageRoute[]>(
@@ -132,20 +146,20 @@ export function AdminSectionNavigation({
   const navigateTo = useAdminRouteNavigation(onWorkspaceNavigateStart)
 
   const firstPartyEntries: Array<AdminNavEntry & { workspace: AdminWorkspace }> = [
-    { workspace: 'dashboard', key: 'dashboard', to: '/admin/dashboard', label: 'Dashboard', icon: <DashboardSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'dashboard' },
-    { workspace: 'site', key: 'site', to: '/admin/site', label: 'Site', icon: <LayoutSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'site' || section === 'branchReview' },
-    { workspace: 'content', key: 'content', to: '/admin/content', label: 'Content', icon: <ArticleSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'content' },
-    { workspace: 'data', key: 'data', to: '/admin/data', label: 'Data', icon: <DatabaseSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'data' },
-    { workspace: 'media', key: 'media', to: '/admin/media', label: 'Media', icon: <ImagesSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'media' },
+    { workspace: 'dashboard', key: 'dashboard', to: '/admin/dashboard', label: t(NAV_LABEL_KEYS.dashboard), icon: <DashboardSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'dashboard' },
+    { workspace: 'site', key: 'site', to: '/admin/site', label: t(NAV_LABEL_KEYS.site), icon: <LayoutSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'site' || section === 'branchReview' },
+    { workspace: 'content', key: 'content', to: '/admin/content', label: t(NAV_LABEL_KEYS.content), icon: <ArticleSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'content' },
+    { workspace: 'data', key: 'data', to: '/admin/data', label: t(NAV_LABEL_KEYS.data), icon: <DatabaseSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'data' },
+    { workspace: 'media', key: 'media', to: '/admin/media', label: t(NAV_LABEL_KEYS.media), icon: <ImagesSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'media' },
     {
-      workspace: 'plugins', key: 'plugins', to: '/admin/plugins', label: 'Plugins',
+      workspace: 'plugins', key: 'plugins', to: '/admin/plugins', label: t(NAV_LABEL_KEYS.plugins),
       icon: <PackageSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />,
       active: section === 'plugins',
       badge: pluginIssuesCount > 0 ? <PluginsErrorDot count={pluginIssuesCount} /> : undefined,
     },
-    { workspace: 'ai', key: 'ai', to: '/admin/ai', label: 'AI', icon: <AiBoxSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'ai' },
-    { workspace: 'email', key: 'email', to: '/admin/email', label: 'Email', icon: <MailSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'email' },
-    { workspace: 'users', key: 'users', to: '/admin/users', label: 'Users', icon: <UsersSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'users' },
+    { workspace: 'ai', key: 'ai', to: '/admin/ai', label: t(NAV_LABEL_KEYS.ai), icon: <AiBoxSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'ai' },
+    { workspace: 'email', key: 'email', to: '/admin/email', label: t(NAV_LABEL_KEYS.email), icon: <MailSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'email' },
+    { workspace: 'users', key: 'users', to: '/admin/users', label: t(NAV_LABEL_KEYS.users), icon: <UsersSolidIcon size={NAV_ICON_SIZE} aria-hidden="true" />, active: section === 'users' },
   ]
   const entries: AdminNavEntry[] = [
     ...firstPartyEntries.filter((entry) => canAccess(entry.workspace)),
@@ -163,7 +177,7 @@ export function AdminSectionNavigation({
       <MobileWorkspaceSheet
         key={pathname}
         entries={entries}
-        activeLabel={entries.find((entry) => entry.active)?.label ?? (section === 'account' ? 'Account' : 'Workspaces')}
+        activeLabel={entries.find((entry) => entry.active)?.label ?? (section === 'account' ? t('nav.account') : t('nav.workspaces'))}
         siteName={mobile.siteName}
         pluginActions={mobile.pluginActions}
         onNavigate={navigateTo}
@@ -174,6 +188,7 @@ export function AdminSectionNavigation({
 }
 
 function DesktopNavigation({ entries, navigateTo }: { entries: AdminNavEntry[]; navigateTo: (to: string) => void }) {
+  const t = useT()
   const rowRef = useRef<HTMLElement>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   // Plugins add entries, so the row has no upper bound. Whatever does not fit
@@ -182,7 +197,7 @@ function DesktopNavigation({ entries, navigateTo }: { entries: AdminNavEntry[]; 
   const overflowed = entries.slice(fit.count)
 
   return (
-    <nav ref={rowRef} aria-label="Admin sections" className={toolbarStyles.adminNavigation}>
+    <nav ref={rowRef} aria-label={t('nav.sections')} className={toolbarStyles.adminNavigation}>
       {entries.map((entry, index) => (
         <span
           key={entry.key}
@@ -235,11 +250,12 @@ function NavItem({ entry, onNavigate }: { entry: AdminNavEntry; onNavigate: (to:
  * while the user is on (say) the Content page lights up in real time.
  */
 function PluginsErrorDot({ count }: { count: number }) {
+  const t = useT()
   return (
     <output
       className={toolbarStyles.pluginsErrorDot}
-      aria-label={`${count} plugin${count === 1 ? '' : 's'} in error state`}
-      title={`${count} plugin${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} attention`}
+      aria-label={t('common.pluginsInErrorState', { count })}
+      title={t('common.pluginsInError', { count })}
     />
   )
 }

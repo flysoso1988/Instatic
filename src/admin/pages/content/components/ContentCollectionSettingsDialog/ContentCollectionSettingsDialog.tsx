@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { buildPostTypeDefaultFields, dataTableHasField } from '@core/data/fields'
 import {
   POST_TYPE_FIELD_BODY,
@@ -30,7 +31,7 @@ function normalizeRouteBase(value: string): string {
 }
 
 function errorMessage(err: unknown) {
-  return getErrorMessage(err, 'Could not update collection').replace(/^\[[^\]]+\]\s*/, '')
+  return getErrorMessage(err, translateNow('content.errors.updateCollection')).replace(/^\[[^\]]+\]\s*/, '')
 }
 
 const FORM_ID = 'content-collection-settings-form'
@@ -40,6 +41,7 @@ export function ContentCollectionSettingsDialog({
   onCancel,
   onSave,
 }: ContentCollectionSettingsDialogProps) {
+  const t = useT()
   const [name, setName] = useState(collection.name)
   const [slug, setSlug] = useState(collection.slug)
   const [routeBase, setRouteBase] = useState(collection.routeBase)
@@ -104,13 +106,13 @@ export function ContentCollectionSettingsDialog({
     <Dialog
       open
       onClose={onCancel}
-      title="Collection settings"
+      title={t('content.collectionSettings.title')}
       size="sm"
       initialFocusRef={inputRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -119,14 +121,14 @@ export function ContentCollectionSettingsDialog({
             form={FORM_ID}
             disabled={!canSave}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} className={dialogStyles.form} onSubmit={handleSubmit}>
         <div className={dialogStyles.field}>
-          <label htmlFor={nameId} className={dialogStyles.label}>Name</label>
+          <label htmlFor={nameId} className={dialogStyles.label}>{t('content.fields.name')}</label>
           <Input
             id={nameId}
             ref={inputRef}
@@ -142,7 +144,7 @@ export function ContentCollectionSettingsDialog({
         </div>
 
         <div className={dialogStyles.field}>
-          <label htmlFor={slugId} className={dialogStyles.label}>Slug</label>
+          <label htmlFor={slugId} className={dialogStyles.label}>{t('content.fields.slug')}</label>
           <Input
             id={slugId}
             fieldSize="sm"
@@ -157,7 +159,7 @@ export function ContentCollectionSettingsDialog({
         </div>
 
         <div className={dialogStyles.field}>
-          <label htmlFor={routeId} className={dialogStyles.label}>URL path</label>
+          <label htmlFor={routeId} className={dialogStyles.label}>{t('content.fields.urlPath')}</label>
           <Input
             id={routeId}
             fieldSize="sm"
@@ -172,7 +174,7 @@ export function ContentCollectionSettingsDialog({
         </div>
 
         <div className={dialogStyles.field}>
-          <label htmlFor={singularId} className={dialogStyles.label}>Singular label</label>
+          <label htmlFor={singularId} className={dialogStyles.label}>{t('content.fields.singularLabel')}</label>
           <Input
             id={singularId}
             fieldSize="sm"
@@ -187,7 +189,7 @@ export function ContentCollectionSettingsDialog({
         </div>
 
         <div className={dialogStyles.field}>
-          <label htmlFor={pluralId} className={dialogStyles.label}>Plural label</label>
+          <label htmlFor={pluralId} className={dialogStyles.label}>{t('content.fields.pluralLabel')}</label>
           <Input
             id={pluralId}
             fieldSize="sm"
@@ -202,14 +204,14 @@ export function ContentCollectionSettingsDialog({
         </div>
 
         <fieldset className={styles.collectionFields}>
-          <legend>Fields</legend>
+          <legend>{t('content.collectionSettings.fields')}</legend>
           <div>
             <Checkbox
               id={bodyFieldId}
               checked={bodyField}
               onCheckedChange={setBodyField}
             />
-            <label htmlFor={bodyFieldId}>Body</label>
+            <label htmlFor={bodyFieldId}>{t('content.fields.body')}</label>
           </div>
           <div>
             <Checkbox
@@ -217,7 +219,7 @@ export function ContentCollectionSettingsDialog({
               checked={featuredMediaField}
               onCheckedChange={setFeaturedMediaField}
             />
-            <label htmlFor={featuredMediaFieldId}>Featured media</label>
+            <label htmlFor={featuredMediaFieldId}>{t('content.fields.featuredMedia')}</label>
           </div>
           <div>
             <Checkbox
@@ -225,7 +227,7 @@ export function ContentCollectionSettingsDialog({
               checked={seoField}
               onCheckedChange={setSeoField}
             />
-            <label htmlFor={seoFieldId}>SEO fields</label>
+            <label htmlFor={seoFieldId}>{t('content.collectionSettings.seoFields')}</label>
           </div>
         </fieldset>
 

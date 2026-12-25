@@ -14,6 +14,7 @@ import type { DashboardWidgetRendererProps } from '@core/dashboard'
 import { Widget } from '@ui/components/Widget'
 import { usePluginsStats, type DashboardPluginRow } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useT, type TFunction } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 function dotClass(state: DashboardPluginRow['state']): string {
@@ -22,13 +23,14 @@ function dotClass(state: DashboardPluginRow['state']): string {
   return styles.dotMuted
 }
 
-function stateLabel(state: DashboardPluginRow['state']): string {
-  if (state === 'active') return 'Active'
-  if (state === 'error') return 'Error'
-  return 'Off'
+function stateLabel(state: DashboardPluginRow['state'], t: TFunction): string {
+  if (state === 'active') return t('dashboard.widgets.plugins.active')
+  if (state === 'error') return t('dashboard.widgets.plugins.error')
+  return t('common.off')
 }
 
 export function PluginsWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
   const { data: stats, loading: isLoading, error, refresh } = usePluginsStats()
   const plugins = stats?.rows ?? []
   const isEmpty = stats !== null && plugins.length === 0
@@ -36,7 +38,7 @@ export function PluginsWidget({ span, editing }: DashboardWidgetRendererProps) {
   return (
     <Widget
       widgetId="plugins"
-      title="Plugins"
+      title={t('dashboard.widgets.heading.plugins')}
       icon={PlugSolidIcon}
       tint="mint"
       span={span}
@@ -47,7 +49,7 @@ export function PluginsWidget({ span, editing }: DashboardWidgetRendererProps) {
       <WidgetLoadError message={error} />
       <div>
         {isEmpty && (
-          <p className={styles.widgetHint}>No plugins installed yet.</p>
+          <p className={styles.widgetHint}>{t('dashboard.widgets.plugins.empty')}</p>
         )}
         {!isLoading && plugins.map((p) => (
           <div key={p.id} className={styles.pluginRow}>
@@ -75,7 +77,7 @@ export function PluginsWidget({ span, editing }: DashboardWidgetRendererProps) {
             </span>
             <span className={styles.wlistMeta}>
               <span className={`${styles.dot} ${dotClass(p.state)}`} />
-              {stateLabel(p.state)}
+              {stateLabel(p.state, t)}
             </span>
           </div>
         ))}

@@ -10,8 +10,10 @@
 import { useAdminUi } from '@admin/state/adminUi'
 import { SettingsCogSolidIcon } from 'pixel-art-icons/icons/settings-cog-solid'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 
 export function SettingsButton({ labeled = false }: { labeled?: boolean }) {
+  const t = useT()
   const openSettings = useAdminUi((s) => s.openSettings)
 
   return (
@@ -19,12 +21,12 @@ export function SettingsButton({ labeled = false }: { labeled?: boolean }) {
       variant="ghost"
       size="sm"
       iconOnly={!labeled}
-      aria-label="Open settings"
-      tooltip={labeled ? undefined : 'Settings'}
+      aria-label={t('toolbar.openSettings')}
+      tooltip={labeled ? undefined : t('toolbar.settings')}
       onClick={() => openSettings('general')}
       data-testid="toolbar-settings-btn"
     >
-      {labeled ? 'Settings' : <SettingsCogSolidIcon size={16} aria-hidden="true" />}
+      {labeled ? t('toolbar.settings') : <SettingsCogSolidIcon size={16} aria-hidden="true" />}
     </Button>
   )
 }

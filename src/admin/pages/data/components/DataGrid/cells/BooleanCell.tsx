@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Switch } from '@ui/components/Switch'
 import { readBooleanCell } from '@core/data/cells'
 import type { CellEditorProps } from '@admin/pages/data/types'
@@ -15,6 +16,7 @@ export function BooleanCell({
   readOnly,
   ariaLabel,
 }: CellEditorProps<BooleanField>): ReactElement {
+  const t = useT()
   const checked = readBooleanCell({ [field.id]: value }, field.id)
 
   return (
@@ -29,7 +31,7 @@ export function BooleanCell({
         }}
       />
       <span className={styles.booleanLabel} aria-hidden="true">
-        {checked ? 'Yes' : 'No'}
+        {checked ? t('data.common.yes') : t('data.common.no')}
       </span>
     </div>
   )

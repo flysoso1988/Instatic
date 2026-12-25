@@ -16,6 +16,7 @@
  * two is tiny.
  */
 import { type CSSProperties } from 'react'
+import { useT } from '@admin/i18n'
 import { Skeleton } from '@ui/components/Skeleton'
 import { DataGridSkeletonRows } from './DataGridSkeletonRows'
 import styles from './DataGrid.module.css'
@@ -33,6 +34,7 @@ const SKELETON_COLUMN_WIDTHS = [
 ]
 
 export function DataGridSkeleton() {
+  const t = useT()
   const gridStyle = {
     '--data-grid-columns': SKELETON_COLUMN_WIDTHS.join(' '),
   } as CSSProperties
@@ -41,7 +43,7 @@ export function DataGridSkeleton() {
   const checkboxStickyLeft: CSSProperties = { left: '0' }
 
   return (
-    <div className={styles.gridWrapper} aria-busy="true" aria-label="Loading data tables">
+    <div className={styles.gridWrapper} aria-busy="true" aria-label={t('data.grid.loadingTables')}>
       {/* Toolbar — matches `.toolbar` / `.toolbarTop` / `.toolbarBottom` */}
       <div className={styles.toolbar}>
         <div className={styles.toolbarTop}>
@@ -80,7 +82,7 @@ export function DataGridSkeleton() {
           role="grid"
           className={styles.grid}
           style={gridStyle}
-          aria-label="Loading data rows"
+          aria-label={t('data.grid.loadingRows')}
           aria-busy="true"
         >
           {/* Header row — matches the real DataGrid's column-header cells. */}

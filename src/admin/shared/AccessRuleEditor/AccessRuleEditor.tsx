@@ -3,6 +3,7 @@
  * page settings dialog and the table settings, so both read the same.
  */
 import { useId } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { AccessRule } from '@core/members'
 import { Select } from '@ui/components/Select'
 import { MemberTagsInput } from './MemberTagsInput'
@@ -11,15 +12,15 @@ import styles from './AccessRuleEditor.module.css'
 type Level = AccessRule['level']
 type OnDeny = 'login' | 'hide'
 
-const LEVEL_OPTIONS: Array<{ value: Level; label: string }> = [
-  { value: 'public', label: 'Anyone' },
-  { value: 'members', label: 'Signed-in members' },
-  { value: 'tags', label: 'Members with a tag' },
+const LEVEL_OPTIONS: Array<{ value: Level; labelKey: TranslationKey }> = [
+  { value: 'public', labelKey: 'shared.accessRule.levelAnyone' },
+  { value: 'members', labelKey: 'shared.accessRule.levelMembers' },
+  { value: 'tags', labelKey: 'shared.accessRule.levelTags' },
 ]
 
-const ON_DENY_OPTIONS: Array<{ value: OnDeny; label: string }> = [
-  { value: 'login', label: 'Send them to the sign-in page' },
-  { value: 'hide', label: 'Answer "not found"' },
+const ON_DENY_OPTIONS: Array<{ value: OnDeny; labelKey: TranslationKey }> = [
+  { value: 'login', labelKey: 'shared.accessRule.onDenyLogin' },
+  { value: 'hide', labelKey: 'shared.accessRule.onDenyHide' },
 ]
 
 function isLevel(value: string): value is Level {
@@ -46,18 +47,29 @@ export function AccessRuleEditor({
   disabled?: boolean
   subject: string
 }) {
+  const t = useT()
   const levelId = useId()
   const denyId = useId()
+  const levelOptions = LEVEL_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
+  const onDenyOptions = ON_DENY_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
 
   return (
     <div className={styles.root}>
       <div className={styles.field}>
-        <label htmlFor={levelId} className={styles.label}>Who can open {subject}</label>
+        <label htmlFor={levelId} className={styles.label}>
+          {t('shared.accessRule.subjectLabel', { subject })}
+        </label>
         <Select
           id={levelId}
           fieldSize="sm"
           value={value.level}
-          options={LEVEL_OPTIONS}
+          options={levelOptions}
           disabled={disabled}
           onChange={(event) => {
             const level = event.currentTarget.value
@@ -68,7 +80,7 @@ export function AccessRuleEditor({
 
       {value.level === 'tags' && (
         <div className={styles.field}>
-          <span className={styles.label}>Tags (a member needs any one)</span>
+          <span className={styles.label}>{t('shared.accessRule.tagsLabel')}</span>
           <MemberTagsInput
             value={value.tags}
             disabled={disabled}
@@ -79,22 +91,21 @@ export function AccessRuleEditor({
 
       {value.level !== 'public' && (
         <div className={styles.field}>
-          <label htmlFor={denyId} className={styles.label}>When someone else tries to open it</label>
+          <label htmlFor={denyId} className={styles.label}>
+            {t('shared.accessRule.onDenyLabel')}
+          </label>
           <Select
             id={denyId}
             fieldSize="sm"
             value={value.onDeny}
-            options={ON_DENY_OPTIONS}
+            options={onDenyOptions}
             disabled={disabled}
             onChange={(event) =>
               onChange({ ...value, onDeny: event.currentTarget.value === 'hide' ? 'hide' : 'login' })
             }
           />
           {value.onDeny === 'login' && (
-            <p className={styles.hint}>
-              Uses the sign-in page set under Users, Site members, Member settings. With none set, the answer
-              is "not found". A signed-in member who may not open it always gets "not found".
-            </p>
+            <p className={styles.hint}>{t('shared.accessRule.onDenyHint')}</p>
           )}
         </div>
       )}

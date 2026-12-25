@@ -15,6 +15,7 @@ import { useState, type CSSProperties } from 'react'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { Select } from '@ui/components/Select'
 import { WorkspaceSection } from '@admin/shared/SettingsWorkspace/WorkspaceSection'
+import { useFormat, useT, type TFunction, type TranslationKey } from '@admin/i18n'
 import {
   listAiAudit,
   type AiAuditResponse,
@@ -24,16 +25,17 @@ import {
   type AiUsageByUserRow,
 } from '../../../ai/api'
 import { UsageTablePanel } from './UsageTablePanel'
-import { formatCost, formatNumber } from '@admin/ai/usageFormat'
 import styles from '@admin/shared/SettingsWorkspace/SettingsWorkspace.module.css'
 
 type Range = 'today' | '7d' | '30d' | 'all'
 
-const RANGE_OPTIONS: Array<{ value: Range; label: string }> = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: '7 days' },
-  { value: '30d', label: '30 days' },
-  { value: 'all', label: 'All time' },
+type Format = ReturnType<typeof useFormat>
+
+const RANGE_OPTIONS: Array<{ value: Range; labelKey: TranslationKey }> = [
+  { value: 'today', labelKey: 'ai.audit.range.today' },
+  { value: '7d', labelKey: 'ai.audit.range.d7' },
+  { value: '30d', labelKey: 'ai.audit.range.d30' },
+  { value: 'all', labelKey: 'ai.audit.range.all' },
 ]
 
 // "All time" is implemented as a long lookback rather than a separate
@@ -61,6 +63,7 @@ function rangeToSinceIso(range: Range): string {
 }
 
 export function AuditTab() {
+  const t = useT()
   const [range, setRange] = useState<Range>('30d')
   // Pass the viewer's IANA zone so the server buckets the daily rollup into
   // the operator's calendar day, not UTC. Matches the local-day boundary that
@@ -69,13 +72,14 @@ export function AuditTab() {
   const { data, loading, error } = useAsyncResource(
     () => listAiAudit(rangeToSinceIso(range), timeZone),
     [range, timeZone],
-    { fallbackError: 'Failed to load audit data.' },
+    { fallbackError: t('ai.audit.loadError') },
   )
+  const rangeOptions = RANGE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))
 
   return (
-    <WorkspaceSection title="Usage audit" actions={
+    <WorkspaceSection title={t('ai.audit.title')} actions={
       <div className={styles.auditRange}>
-        <Select aria-label="Audit range" fieldSize="sm" value={range} options={RANGE_OPTIONS}
+        <Select aria-label={t('ai.audit.rangeLabel')} fieldSize="sm" value={range} options={rangeOptions}
           onChange={(event) => {
             const option = RANGE_OPTIONS.find(({ value }) => value === event.currentTarget.value)
             if (option) setRange(option.value)
@@ -86,7 +90,7 @@ export function AuditTab() {
       {error && <Alert tone="danger">{error}</Alert>}
 
       {loading && !data && (
-        <div className={styles.emptyState}>Loading…</div>
+        <div className={styles.emptyState}>{t('common.loading')}</div>
       )}
 
       {data && (
@@ -104,40 +108,54 @@ export function AuditTab() {
   )
 }
 
-const PROVIDER_LABEL: Record<string, string> = {
+const PROVIDER_NAMES: Record<string, string> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
   ollama: 'Ollama',
   openrouter: 'OpenRouter',
-  'openai-compatible': 'Custom endpoint',
-  unknown: 'Unknown (deleted credential)',
 }
 
-function countLabel(count: number, noun: string) {
-  return `${formatNumber(count)} ${noun}${count === 1 ? '' : 's'}`
+function providerLabel(providerId: string, t: TFunction): string {
+  if (providerId === 'openai-compatible') return t('ai.providers.specs.openaiCompatible.label')
+  if (providerId === 'unknown') return t('ai.audit.unknownProvider')
+  return PROVIDER_NAMES[providerId] ?? providerId
+}
+
+/** USD spend: $0.00, the tiny-value label, else 2-dp grouped. */
+function formatUsd(usd: number, format: Format, lessThanCent: string): string {
+  if (usd === 0) return '$0.00'
+  if (usd < 0.01) return lessThanCent
+  if (usd < 1) return `$${format.number(usd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `$${format.number(usd, { maximumFractionDigits: 2 })}`
 }
 
 function ModelsPanel({ rows }: { rows: AiUsageByModelRow[] }) {
+  const t = useT()
+  const format = useFormat()
+  const lessThanCent = t('ai.audit.lessThanCent')
   return (
     <UsageTablePanel<AiUsageByModelRow>
-      title="By model"
-      hint={countLabel(rows.length, 'model')}
+      title={t('ai.audit.panels.byModel')}
+      hint={t('ai.audit.counts.models', { count: rows.length, display: format.number(rows.length) })}
       rows={rows}
       rowKey={(row) => `${row.providerId}:${row.modelId}`}
-      emptyLabel="No model activity yet."
+      emptyLabel={t('ai.audit.panels.byModelEmpty')}
       columns={[
-        { header: 'Provider', cell: (row) => PROVIDER_LABEL[row.providerId] ?? row.providerId },
-        { header: 'Model', cell: (row) => <code>{row.modelId}</code> },
-        { header: 'Chats', numeric: true, cell: (row) => formatNumber(row.chatCount) },
-        { header: 'Input', numeric: true, cell: (row) => formatNumber(row.promptTokens) },
-        { header: 'Output', numeric: true, cell: (row) => formatNumber(row.completionTokens) },
-        { header: 'Spend', numeric: true, cell: (row) => formatCost(row.costUsd) },
+        { header: t('ai.audit.cols.provider'), cell: (row) => providerLabel(row.providerId, t) },
+        { header: t('ai.audit.cols.model'), cell: (row) => <code>{row.modelId}</code> },
+        { header: t('ai.audit.cols.chats'), numeric: true, cell: (row) => format.number(row.chatCount) },
+        { header: t('ai.audit.cols.input'), numeric: true, cell: (row) => format.number(row.promptTokens) },
+        { header: t('ai.audit.cols.output'), numeric: true, cell: (row) => format.number(row.completionTokens) },
+        { header: t('ai.audit.cols.spend'), numeric: true, cell: (row) => formatUsd(row.costUsd, format, lessThanCent) },
       ]}
     />
   )
 }
 
 function TotalsRow({ data }: { data: AiAuditResponse }) {
+  const t = useT()
+  const format = useFormat()
+  const lessThanCent = t('ai.audit.lessThanCent')
   const { totals } = data
   // Cache-hit ratio: cached reads vs. total input the model consumed. Only
   // meaningful when the operator's using a provider that supports caching
@@ -154,37 +172,37 @@ function TotalsRow({ data }: { data: AiAuditResponse }) {
   return (
     <div className={styles.auditTotalsRow}>
       <div className={styles.auditTotalCard}>
-        <span className={styles.auditTotalLabel}>Spend</span>
-        <span className={styles.auditTotalValue}>{formatCost(totals.costUsd)}</span>
+        <span className={styles.auditTotalLabel}>{t('ai.audit.totals.spend')}</span>
+        <span className={styles.auditTotalValue}>{formatUsd(totals.costUsd, format, lessThanCent)}</span>
         <span className={styles.auditTotalHint}>
-          Best-effort estimate from the price table.
+          {t('ai.audit.totals.spendHint')}
         </span>
       </div>
       <div className={styles.auditTotalCard}>
-        <span className={styles.auditTotalLabel}>Chats</span>
-        <span className={styles.auditTotalValue}>{formatNumber(totals.chatCount)}</span>
-        <span className={styles.auditTotalHint}>Distinct conversations with activity.</span>
+        <span className={styles.auditTotalLabel}>{t('ai.audit.totals.chats')}</span>
+        <span className={styles.auditTotalValue}>{format.number(totals.chatCount)}</span>
+        <span className={styles.auditTotalHint}>{t('ai.audit.totals.chatsHint')}</span>
       </div>
       <div className={styles.auditTotalCard}>
-        <span className={styles.auditTotalLabel}>Input tokens</span>
-        <span className={styles.auditTotalValue}>{formatNumber(totals.promptTokens)}</span>
+        <span className={styles.auditTotalLabel}>{t('ai.audit.totals.inputTokens')}</span>
+        <span className={styles.auditTotalValue}>{format.number(totals.promptTokens)}</span>
         <span className={styles.auditTotalHint}>
           {showCache
-            ? `Uncached billed input. ${formatNumber(totals.cacheReadTokens)} more served from cache.`
-            : 'Prompt + cached input combined.'}
+            ? t('ai.audit.totals.inputCacheHint', { count: format.number(totals.cacheReadTokens) })
+            : t('ai.audit.totals.inputNoCacheHint')}
         </span>
       </div>
       <div className={styles.auditTotalCard}>
         <span className={styles.auditTotalLabel}>
-          {showCache ? 'Cache hit' : 'Output tokens'}
+          {showCache ? t('ai.audit.totals.cacheHit') : t('ai.audit.totals.outputTokens')}
         </span>
         <span className={styles.auditTotalValue}>
-          {showCache ? `${cacheHitPct}%` : formatNumber(totals.completionTokens)}
+          {showCache ? `${format.number(cacheHitPct)}%` : format.number(totals.completionTokens)}
         </span>
         <span className={styles.auditTotalHint}>
           {showCache
-            ? `Cached reads ÷ total input. Higher = bigger cost savings.`
-            : 'Assistant text + tool-call envelopes.'}
+            ? t('ai.audit.totals.cacheHitHint')
+            : t('ai.audit.totals.outputHint')}
         </span>
       </div>
     </div>
@@ -192,47 +210,56 @@ function TotalsRow({ data }: { data: AiAuditResponse }) {
 }
 
 function UsersPanel({ rows }: { rows: AiUsageByUserRow[] }) {
+  const t = useT()
+  const format = useFormat()
+  const lessThanCent = t('ai.audit.lessThanCent')
   return (
     <UsageTablePanel<AiUsageByUserRow>
-      title="Top users by cost"
-      hint={countLabel(rows.length, 'user')}
+      title={t('ai.audit.panels.topUsers')}
+      hint={t('ai.audit.counts.users', { count: rows.length, display: format.number(rows.length) })}
       rows={rows}
       rowKey={(row) => row.userId}
-      emptyLabel="No AI activity in this range yet."
+      emptyLabel={t('ai.audit.panels.topUsersEmpty')}
       columns={[
-        { header: 'User', cell: (row) => row.userLabel },
-        { header: 'Chats', numeric: true, cell: (row) => formatNumber(row.chatCount) },
-        { header: 'Input', numeric: true, cell: (row) => formatNumber(row.promptTokens) },
-        { header: 'Output', numeric: true, cell: (row) => formatNumber(row.completionTokens) },
-        { header: 'Spend', numeric: true, cell: (row) => formatCost(row.costUsd) },
+        { header: t('ai.audit.cols.user'), cell: (row) => row.userLabel },
+        { header: t('ai.audit.cols.chats'), numeric: true, cell: (row) => format.number(row.chatCount) },
+        { header: t('ai.audit.cols.input'), numeric: true, cell: (row) => format.number(row.promptTokens) },
+        { header: t('ai.audit.cols.output'), numeric: true, cell: (row) => format.number(row.completionTokens) },
+        { header: t('ai.audit.cols.spend'), numeric: true, cell: (row) => formatUsd(row.costUsd, format, lessThanCent) },
       ]}
     />
   )
 }
 
 function ScopesPanel({ rows }: { rows: AiUsageByScopeRow[] }) {
+  const t = useT()
+  const format = useFormat()
+  const lessThanCent = t('ai.audit.lessThanCent')
   return (
     <UsageTablePanel<AiUsageByScopeRow>
-      title="By surface"
-      hint={countLabel(rows.length, 'scope')}
+      title={t('ai.audit.panels.bySurface')}
+      hint={t('ai.audit.counts.scopes', { count: rows.length, display: format.number(rows.length) })}
       rows={rows}
       rowKey={(row) => row.scope}
-      emptyLabel="No surface activity yet."
+      emptyLabel={t('ai.audit.panels.bySurfaceEmpty')}
       columns={[
-        { header: 'Scope', cellClassName: styles.auditScopeLabel, cell: (row) => row.scope },
-        { header: 'Chats', numeric: true, cell: (row) => formatNumber(row.chatCount) },
+        { header: t('ai.audit.cols.scope'), cellClassName: styles.auditScopeLabel, cell: (row) => row.scope },
+        { header: t('ai.audit.cols.chats'), numeric: true, cell: (row) => format.number(row.chatCount) },
         {
-          header: 'Tokens',
+          header: t('ai.audit.cols.tokens'),
           numeric: true,
-          cell: (row) => formatNumber(row.promptTokens + row.completionTokens),
+          cell: (row) => format.number(row.promptTokens + row.completionTokens),
         },
-        { header: 'Spend', numeric: true, cell: (row) => formatCost(row.costUsd) },
+        { header: t('ai.audit.cols.spend'), numeric: true, cell: (row) => formatUsd(row.costUsd, format, lessThanCent) },
       ]}
     />
   )
 }
 
 function DaysPanel({ rows }: { rows: AiUsageByDayRow[] }) {
+  const t = useT()
+  const format = useFormat()
+  const lessThanCent = t('ai.audit.lessThanCent')
   // Derive the max cost so each bar reads as a proportion of the busiest
   // day in the window. Cheap, no need for a chart library.
   const maxCost = rows.reduce((acc, r) => Math.max(acc, r.costUsd), 0)
@@ -240,12 +267,12 @@ function DaysPanel({ rows }: { rows: AiUsageByDayRow[] }) {
   return (
     <div className={styles.auditPanel}>
       <div className={styles.auditPanelHeader}>
-        <h3 className={styles.auditPanelTitle}>Daily spend</h3>
-        <span className={styles.auditPanelHint}>{countLabel(rows.length, 'day')}</span>
+        <h3 className={styles.auditPanelTitle}>{t('ai.audit.panels.dailySpend')}</h3>
+        <span className={styles.auditPanelHint}>{t('ai.audit.counts.days', { count: rows.length, display: format.number(rows.length) })}</span>
       </div>
       <div className={styles.auditChartShell}>
         {rows.length === 0 ? (
-          <p className={styles.auditEmptyRow}>No daily activity in this range.</p>
+          <p className={styles.auditEmptyRow}>{t('ai.audit.panels.dailySpendEmpty')}</p>
         ) : (
           <ul className={styles.auditDayList}>
             {rows.map((row) => {
@@ -257,7 +284,7 @@ function DaysPanel({ rows }: { rows: AiUsageByDayRow[] }) {
                   <span className={styles.auditDayBar}>
                     <span className={styles.auditDayBarFill} style={fillStyle} />
                   </span>
-                  <span className={styles.auditDayCost}>{formatCost(row.costUsd)}</span>
+                  <span className={styles.auditDayCost}>{formatUsd(row.costUsd, format, lessThanCent)}</span>
                 </li>
               )
             })}

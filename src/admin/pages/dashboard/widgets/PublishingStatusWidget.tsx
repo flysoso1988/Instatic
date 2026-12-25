@@ -6,9 +6,12 @@ import { Button } from '@ui/components/Button'
 import { Widget } from '@ui/components/Widget'
 import { cn } from '@ui/cn'
 import { ZapSolidIcon } from 'pixel-art-icons/icons/zap-solid'
+import { useFormat, useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 export function PublishingStatusWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
+  const format = useFormat()
   const { data, loading, error, refresh } = useAsyncResource(async (signal) => {
     try {
       return { status: await getCmsPublishStatus({ signal }) }
@@ -22,36 +25,36 @@ export function PublishingStatusWidget({ span, editing }: DashboardWidgetRendere
   return (
     <Widget
       widgetId="status"
-      title="Publishing status"
+      title={t('dashboard.widgets.heading.status')}
       icon={ZapSolidIcon}
       tint="mint"
       span={span}
       editing={editing}
       loading={loading}
       action={error && !editing && (
-        <Button variant="ghost" size="sm" onClick={refresh}>Retry</Button>
+        <Button variant="ghost" size="sm" onClick={refresh}>{t('common.retry')}</Button>
       )}
     >
-      {error && <p className={styles.widgetHint} role="status">Couldn’t load publishing status.</p>}
+      {error && <p className={styles.widgetHint} role="status">{t('dashboard.widgets.status.loadFailed')}</p>}
       {status === null && (
-        <p className={styles.widgetHint} role="status">You don’t have permission to view publishing status.</p>
+        <p className={styles.widgetHint} role="status">{t('dashboard.widgets.status.noPermission')}</p>
       )}
       {status && (
         <>
           <p className={styles.publishState}>
             <span className={cn(styles.dot, status.hasPublishedVersion ? styles.dotGreen : styles.dotMuted)} aria-hidden="true" />
-            {status.hasPublishedVersion ? 'Published' : 'Not published'}
+            {status.hasPublishedVersion ? t('dashboard.widgets.status.published') : t('dashboard.widgets.status.notPublished')}
           </p>
           {status.hasPublishedVersion && (
             <p className={styles.widgetHint}>
-              {status.draftMatchesPublished ? 'Site draft is up to date.' : 'Unpublished site changes.'}
+              {status.draftMatchesPublished ? t('dashboard.widgets.status.upToDate') : t('dashboard.widgets.status.unpublishedChanges')}
             </p>
           )}
           {status.lastPublishedAt && (
             <p className={styles.widgetHint}>
-              Last published{' '}
+              {t('dashboard.widgets.status.lastPublishedBefore')}{' '}
               <time dateTime={status.lastPublishedAt}>
-                {new Date(status.lastPublishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                {format.date(status.lastPublishedAt, { dateStyle: 'medium', timeStyle: 'short' })}
               </time>
             </p>
           )}

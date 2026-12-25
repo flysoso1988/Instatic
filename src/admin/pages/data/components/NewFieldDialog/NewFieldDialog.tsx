@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input, Textarea } from '@ui/components/Input'
@@ -66,6 +67,7 @@ export function NewFieldDialog({
   lockLabel = false,
   onCreate,
 }: NewFieldDialogProps) {
+  const t = useT()
   const [type, setType] = useState<DataFieldType>(initialField?.type ?? 'text')
   const [id, setId] = useState(initialField?.id ?? '')
   const [idManuallyEdited, setIdManuallyEdited] = useState(false)
@@ -368,12 +370,12 @@ export function NewFieldDialog({
       }
       const message = getErrorMessage(
         err,
-        initialField ? 'Could not save field' : 'Could not create field',
+        translateNow(initialField ? 'data.fields.saveFailedFallback' : 'data.fields.createFailedFallback'),
       ).replace(/^\[[^\]]+\]\s*/, '')
       console.error('[NewFieldDialog] Field save failed:', err)
       pushToast({
         kind: 'error',
-        title: initialField ? 'Field update failed' : 'Field creation failed',
+        title: translateNow(initialField ? 'data.fields.updateFailedTitle' : 'data.fields.createFailedTitle'),
         body: message,
         location: 'data-workspace',
       })
@@ -400,11 +402,11 @@ export function NewFieldDialog({
         setSaving(false)
         return
       }
-      const message = getErrorMessage(err, 'Could not add field').replace(/^\[[^\]]+\]\s*/, '')
+      const message = getErrorMessage(err, translateNow('data.fields.addFailedFallback')).replace(/^\[[^\]]+\]\s*/, '')
       console.error('[NewFieldDialog] Built-in field add failed:', err)
       pushToast({
         kind: 'error',
-        title: 'Field creation failed',
+        title: translateNow('data.fields.createFailedTitle'),
         body: message,
         location: 'data-workspace',
       })
@@ -428,7 +430,7 @@ export function NewFieldDialog({
     <Dialog
       open={open}
       onClose={handleClose}
-      title={initialField ? `Edit ${initialField.label}` : 'New field'}
+      title={initialField ? t('data.fields.editTitle', { name: initialField.label }) : t('data.fields.newTitle')}
       size={type === 'repeater' ? 'xl' : 'md'}
       className={styles.dialog}
       closeOnEscape={!nestedFieldDialogOpen}
@@ -436,7 +438,7 @@ export function NewFieldDialog({
       footer={
         <>
           <Button variant="ghost" size="sm" type="button" onClick={handleClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -445,7 +447,7 @@ export function NewFieldDialog({
             form={formId}
             disabled={!canCreate}
           >
-            {saving ? 'Saving…' : initialField ? 'Save field' : 'Create field'}
+            {saving ? t('data.common.saving') : initialField ? t('data.fields.save') : t('data.fields.create')}
           </Button>
         </>
       }
@@ -453,7 +455,7 @@ export function NewFieldDialog({
       {/* Quick-add section for missing optional built-ins (postType tables only) */}
       {quickAddFields.length > 0 && (
         <div className={styles.builtInSection}>
-          <span className={styles.builtInHeading}>Re-add built-in fields</span>
+          <span className={styles.builtInHeading}>{t('data.fields.reAddBuiltIn')}</span>
           <div className={styles.builtInList}>
             {quickAddFields.map((field) => (
               <Button
@@ -476,13 +478,13 @@ export function NewFieldDialog({
       <form id={formId} className={styles.form} onSubmit={handleSubmit}>
         <section className={styles.formSection}>
           <div className={styles.sectionHeading}>
-            <h3>Field identity</h3>
-            <p>Name the value authors will see and the stable key used by templates.</p>
+            <h3>{t('data.fields.identityTitle')}</h3>
+            <p>{t('data.fields.identityHint')}</p>
           </div>
 
           <div className={styles.field}>
             <label htmlFor={labelInputId} className={styles.label}>
-              Label <span className={styles.requiredIndicator} aria-hidden="true" title="Required">*</span>
+              {t('data.fields.label')} <span className={styles.requiredIndicator} aria-hidden="true" title={t('data.common.required')}>*</span>
             </label>
             <Input
               id={labelInputId}
@@ -497,7 +499,7 @@ export function NewFieldDialog({
                 }
                 setSubmitError(null)
               }}
-              placeholder="Product name"
+              placeholder={t('data.fields.labelPlaceholder')}
               autoComplete="off"
               spellCheck={false}
             />
@@ -506,7 +508,7 @@ export function NewFieldDialog({
           <div className={styles.identityRow}>
             <div className={styles.field}>
               <label htmlFor={idInputId} className={styles.label}>
-                ID <span className={styles.requiredIndicator} aria-hidden="true" title="Required">*</span>
+                {t('data.fields.id')} <span className={styles.requiredIndicator} aria-hidden="true" title={t('data.common.required')}>*</span>
               </label>
               <Input
                 id={idInputId}
@@ -518,7 +520,7 @@ export function NewFieldDialog({
                   setId(event.target.value)
                   setSubmitError(null)
                 }}
-                placeholder="product_name"
+                placeholder={t('data.fields.idPlaceholder')}
                 autoComplete="off"
                 spellCheck={false}
                 monospace
@@ -530,21 +532,23 @@ export function NewFieldDialog({
               {!idErr && (
                 <span className={styles.caption}>
                   {initialField
-                    ? 'ID is fixed after creation.'
-                    : 'Generated from the label. You can change it.'}
+                    ? t('data.fields.idFixed')
+                    : t('data.fields.idGenerated')}
                 </span>
               )}
             </div>
 
             <div className={styles.field}>
               <label htmlFor={typeSelectId} className={styles.label}>
-                Type <span className={styles.requiredIndicator} aria-hidden="true" title="Required">*</span>
+                {t('data.fields.type')} <span className={styles.requiredIndicator} aria-hidden="true" title={t('data.common.required')}>*</span>
               </label>
               <Select
                 id={typeSelectId}
                 fieldSize="sm"
                 value={type}
-                options={FIELD_TYPE_OPTIONS.filter((option) => allowRepeater || option.value !== 'repeater')}
+                options={FIELD_TYPE_OPTIONS
+                  .filter((option) => allowRepeater || option.value !== 'repeater')
+                  .map((option) => ({ value: option.value, label: t(option.labelKey) }))}
                 disabled={Boolean(initialField)}
                 onChange={(event) => {
                   setType(event.target.value as DataFieldType)
@@ -552,7 +556,7 @@ export function NewFieldDialog({
                 }}
               />
               <span className={styles.caption}>
-                {initialField ? 'Type is fixed after creation.' : 'Controls the value and authoring UI.'}
+                {initialField ? t('data.fields.typeFixed') : t('data.fields.typeHint')}
               </span>
             </div>
           </div>
@@ -560,30 +564,30 @@ export function NewFieldDialog({
 
         <section className={styles.formSection}>
           <div className={styles.sectionHeading}>
-            <h3>Authoring</h3>
-            <p>Set the expectations and guidance shown when someone edits a record.</p>
+            <h3>{t('data.fields.authoringTitle')}</h3>
+            <p>{t('data.fields.authoringHint')}</p>
           </div>
 
           <div className={styles.wideNarrowRow}>
             <div className={styles.field}>
-              <label htmlFor={descriptionInputId} className={styles.label}>Description <span className={styles.optional}>(optional)</span></label>
+              <label htmlFor={descriptionInputId} className={styles.label}>{t('data.fields.description')} <span className={styles.optional}>{t('data.common.optional')}</span></label>
               <Textarea
                 id={descriptionInputId}
                 fieldSize="sm"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Shown next to the field in the editor"
+                placeholder={t('data.fields.descriptionPlaceholder')}
                 rows={2}
               />
             </div>
 
             <div className={styles.field}>
-              <span className={styles.label}>Required</span>
+              <span className={styles.label}>{t('data.common.required')}</span>
               <div className={styles.switchControl}>
                 <Switch
                   checked={required}
                   onCheckedChange={setRequired}
-                  aria-label="Required"
+                  aria-label={t('data.common.required')}
                 />
               </div>
             </div>
@@ -593,11 +597,11 @@ export function NewFieldDialog({
         {hasTypeSettings && (
           <section className={`${styles.formSection} ${styles.typeSettingsSection}`}>
             <div className={styles.sectionHeading}>
-              <h3>{type === 'repeater' ? 'Item structure' : 'Field behavior'}</h3>
+              <h3>{type === 'repeater' ? t('data.fields.itemStructureTitle') : t('data.fields.behaviorTitle')}</h3>
               <p>
                 {type === 'repeater'
-                  ? 'Build the reusable group of values stored inside every item.'
-                  : 'Configure how this field accepts and presents values.'}
+                  ? t('data.fields.itemStructureHint')
+                  : t('data.fields.behaviorHint')}
               </p>
             </div>
 
@@ -679,7 +683,7 @@ export function NewFieldDialog({
           onCreate={async (field) => {
             const result = safeParseValue(RepeaterItemFieldSchema, field)
             if (!result.ok) {
-              throw new Error('This field type cannot be used inside a repeater.')
+              throw new Error(translateNow('data.fields.repeaterUnsupported'))
             }
             setRepeaterFields((current) => editingNestedField
               ? current.map((item) => item.id === editingNestedField.id ? result.value : item)

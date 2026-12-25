@@ -31,6 +31,7 @@ import { StepUpDialog } from './StepUpDialog'
 import { notifySessionTokenRotated } from './sessionTokenRotation'
 import { StepUpCancelledMessage, StepUpContext, type StepUpContextValue } from './StepUpContext'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 interface PendingState<T = unknown> {
   action: () => Promise<T>
@@ -112,7 +113,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       if (result.user) setSessionUser(result.user)
     } catch (err) {
       setSubmitting(false)
-      const message = getErrorMessage(err, 'Could not confirm password.')
+      const message = getErrorMessage(err, translateNow('stepUp.confirmFailed'))
       if (message === 'Authentication code required') setMfaRequiredOverride(true)
       setError(message)
       return
@@ -131,7 +132,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       // already deleted, or a permission changed). Surface the message
       // and let the user dismiss.
       setSubmitting(false)
-      setError(getErrorMessage(err, 'Action failed.'))
+      setError(getErrorMessage(err, translateNow('stepUp.actionFailed')))
     }
   }
 

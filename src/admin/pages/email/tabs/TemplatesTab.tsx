@@ -18,6 +18,7 @@ import { StepUpCancelledMessage, useStepUp } from '@admin/shared/StepUp'
 import { TemplateNavigation } from './TemplateNavigation'
 import { WorkspaceSection } from '@admin/shared/SettingsWorkspace/WorkspaceSection'
 import ws from '@admin/shared/SettingsWorkspace/SettingsWorkspace.module.css'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Switch } from '@ui/components/Switch'
 import { Button } from '@ui/components/Button'
 import { ContextMenu, ContextMenuItem } from '@ui/components/ContextMenu'
@@ -51,10 +52,11 @@ function isCancelledStepUp(err: unknown): boolean {
 }
 
 export function TemplatesTab({ initialKey }: { initialKey: string | null }) {
+  const t = useT()
   const { data, loading, error, refresh } = useAsyncResource(
     (signal) => listCmsMailTemplates(signal),
     [],
-    { fallbackError: 'Could not load the email templates.' },
+    { fallbackError: t('email.templates.loadError') },
   )
   const [selectedKey, setSelectedKey] = useState<string | null>(initialKey)
   // A save or reset returns the fresh template; keep it so the list and the
@@ -65,9 +67,9 @@ export function TemplatesTab({ initialKey }: { initialKey: string | null }) {
   const selected = templates.find((template) => template.key === selectedKey) ?? templates[0]
 
   return (
-    <WorkspaceSection title="Templates">
+    <WorkspaceSection title={t('email.templates.title')}>
       {error && <Alert tone="danger">{error}</Alert>}
-      {loading && templates.length === 0 && <p className={ws.emptyState}>Loading templates…</p>}
+      {loading && templates.length === 0 && <p className={ws.emptyState}>{t('email.templates.loading')}</p>}
       {selected && (
         <div className={styles.templatesLayout}>
           <TemplateNavigation templates={templates} selectedKey={selected.key} onSelect={setSelectedKey} />
@@ -94,6 +96,7 @@ function TemplateEditor({
   template: MailTemplate
   onSaved: (template: MailTemplate) => void
 }) {
+  const t = useT()
   const user = useCurrentAdminUser()
   const { runStepUp } = useStepUp()
   const subjectId = useId()
@@ -116,16 +119,17 @@ function TemplateEditor({
   const samples = sampleMailVariables(template.variables)
   const unknown = unknownMailVariables(`${subject}\n${body}`, template.variables)
   const preview = renderMailTemplate({ key: template.key, subject, body, variables: template.variables }, samples)
+  const unknownNames = unknown.map((name) => `{${name}}`).join(', ')
   const refusedNames = preview.refused.map((name) => `{${name}}`).join(', ')
   const saveProblem = !subject.trim()
-    ? 'Write a subject.'
+    ? t('email.templates.problems.subject')
     : !body.trim()
-      ? 'Write a body.'
+      ? t('email.templates.problems.body')
       : unknown.length > 0
-        ? `${unknown.map((name) => `{${name}}`).join(', ')} is not a variable of this email.`
+        ? t('email.templates.problems.unknownVariable', { names: unknownNames })
         : preview.refused.length > 0
-          ? `${refusedNames} must stand alone before this can be saved.`
-        : dirty ? null : 'No changes to save.'
+          ? t('email.templates.problems.refused', { names: refusedNames })
+        : dirty ? null : t('email.templates.problems.noChanges')
 
   function insertVariable(name: string) {
     const token = `{${name}}`
@@ -144,11 +148,15 @@ function TemplateEditor({
     setBusy('save')
     try {
       onSaved(await runStepUp(() => saveCmsMailTemplate(template.key, { subject: subject.trim(), body })))
-      pushToast({ kind: 'success', title: `${template.label} saved` })
+      pushToast({ kind: 'success', title: translateNow('email.templates.saved', { label: template.label }) })
     } catch (err) {
       if (isCancelledStepUp(err)) return
       console.error('[TemplatesTab] save failed:', err)
-      pushToast({ kind: 'error', title: 'Could not save the template', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.templates.saveFailed'),
+        body: getErrorMessage(err, translateNow('email.unknownError')),
+      })
     } finally {
       setBusy(null)
     }
@@ -161,7 +169,11 @@ function TemplateEditor({
     } catch (err) {
       if (isCancelledStepUp(err)) return
       console.error('[TemplatesTab] changing sending failed:', err)
-      pushToast({ kind: 'error', title: 'Could not change template sending', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.templates.sendingFailed'),
+        body: getErrorMessage(err, translateNow('email.unknownError')),
+      })
     } finally {
       setBusy(null)
     }
@@ -171,11 +183,15 @@ function TemplateEditor({
     setBusy('reset')
     try {
       onSaved(await runStepUp(() => resetCmsMailTemplate(template.key)))
-      pushToast({ kind: 'success', title: `${template.label} is back to the built-in wording` })
+      pushToast({ kind: 'success', title: translateNow('email.templates.resetDone', { label: template.label }) })
     } catch (err) {
       if (isCancelledStepUp(err)) return
       console.error('[TemplatesTab] reset failed:', err)
-      pushToast({ kind: 'error', title: 'Could not reset the template', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.templates.resetFailed'),
+        body: getErrorMessage(err, translateNow('email.unknownError')),
+      })
     } finally {
       setBusy(null)
     }
@@ -188,12 +204,20 @@ function TemplateEditor({
       setTestOpen(false)
       pushToast(
         status === 'captured'
-          ? { kind: 'success', title: 'Test email captured', body: 'Nothing was sent. Read it under Activity.' }
-          : { kind: 'success', title: 'Test email sent', body: `Check the inbox of ${testTo.trim()}.` },
+          ? { kind: 'success', title: translateNow('email.test.capturedTitle'), body: translateNow('email.test.capturedBody') }
+          : {
+              kind: 'success',
+              title: translateNow('email.test.sentTitle'),
+              body: translateNow('email.test.sentBody', { email: testTo.trim() }),
+            },
       )
     } catch (err) {
       console.error('[TemplatesTab] test send failed:', err)
-      pushToast({ kind: 'error', title: 'The test email was not sent', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('email.templates.testFailed'),
+        body: getErrorMessage(err, translateNow('email.unknownError')),
+      })
     } finally {
       setBusy(null)
     }
@@ -208,8 +232,8 @@ function TemplateEditor({
       onChange={(event) => setSubject(event.currentTarget.value)}
       onFocus={() => setLastFocus('subject')}
       maxLength={200}
-      placeholder="Subject"
-      aria-label="Subject"
+      placeholder={t('email.templates.subject')}
+      aria-label={t('email.templates.subject')}
     />
   )
   const bodyEditor = (
@@ -220,7 +244,7 @@ function TemplateEditor({
         editorRef={editorRef}
         onChange={setBody}
         onInsertDataToken={() => setVariableMenu(subjectRef.current?.getBoundingClientRect() ?? null)}
-        ariaLabel="Email body"
+        ariaLabel={t('email.templates.bodyLabel')}
       />
     </div>
   )
@@ -241,16 +265,16 @@ function TemplateEditor({
         </div>
         <div className={styles.headerActions}>
           <Switch className={styles.sendingSwitch} checked={template.sendingEnabled} onCheckedChange={handleSending} disabled={busy !== null}>
-            Sending
+            {t('email.templates.sending')}
           </Switch>
           {template.customised && (
             <Button type="button" variant="ghost" size="md" onClick={() => void handleReset()} disabled={busy !== null} busy={busy === 'reset'}>
-              Reset to built-in
+              {t('email.templates.reset')}
             </Button>
           )}
           <Button type="button" variant="secondary" size="md" onClick={() => setTestOpen(true)} disabled={busy !== null || !template.sendingEnabled}>
             <SendSolidIcon size={14} aria-hidden="true" />
-            <span>Send test</span>
+            <span>{t('email.actions.sendTest')}</span>
           </Button>
           <Button
             type="button"
@@ -261,7 +285,7 @@ function TemplateEditor({
             busy={busy === 'save'}
             tooltip={saveProblem ?? undefined}
           >
-            Save template
+            {t('email.templates.save')}
           </Button>
         </div>
       </header>
@@ -277,10 +301,10 @@ function TemplateEditor({
             variant="ghost"
             size="xs"
             onClick={(event) => setVariableMenu(event.currentTarget.getBoundingClientRect())}
-            tooltip={`Inserts into the ${lastFocus}`}
+            tooltip={lastFocus === 'subject' ? t('email.templates.insertIntoSubject') : t('email.templates.insertIntoBody')}
           >
             <BracesIcon size={13} aria-hidden="true" />
-            <span>Insert variable</span>
+            <span>{t('email.templates.insertVariable')}</span>
           </Button>
         </div>
 
@@ -302,21 +326,18 @@ function TemplateEditor({
 
       {template.wordingProblem !== null && !dirty && (
         <p className={styles.warning} role="alert">
-          Your wording is not used: {template.wordingProblem} Until you change it, this email is sent with the built-in
-          wording.
+          {t('email.templates.wordingNotUsedBefore')} {template.wordingProblem} {t('email.templates.wordingNotUsedAfter')}
         </p>
       )}
       {unknown.length > 0 && (
         <p className={styles.warning} role="status">
-          {unknown.map((name) => `{${name}}`).join(', ')} {unknown.length === 1 ? 'is not a variable' : 'are not variables'} of
-          this email. Remove {unknown.length === 1 ? 'it' : 'them'}, or write <code>{'\\{'}</code> to keep the braces.
+          {t(unknown.length === 1 ? 'email.templates.unknownSingle' : 'email.templates.unknownMany', { names: unknownNames })}{' '}
+          <code>{'\\{'}</code> {t('email.templates.unknownAfter')}
         </p>
       )}
       {preview.refused.length > 0 && (
         <p className={styles.warning} role="status">
-          {refusedNames} must stand alone: put a space or a line break around{' '}
-          {preview.refused.length === 1 ? 'it' : 'each'}, or use it as the address of a link, so the value cannot
-          become part of another address.
+          {t(preview.refused.length === 1 ? 'email.templates.refusedSingle' : 'email.templates.refusedMany', { names: refusedNames })}
         </p>
       )}
 
@@ -326,7 +347,7 @@ function TemplateEditor({
           y={variableMenu.bottom + 6}
           width={300}
           minWidth={300}
-          ariaLabel="Insert a variable"
+          ariaLabel={t('email.templates.variableMenuLabel')}
           onClose={() => setVariableMenu(null)}
         >
           {template.variables.map((variable) => (
@@ -342,12 +363,12 @@ function TemplateEditor({
         <Dialog
           open
           onClose={() => setTestOpen(false)}
-          title="Send a test email"
+          title={t('email.test.dialogTitle')}
           size="lg"
           footer={(
             <>
               <Button type="button" variant="secondary" size="sm" onClick={() => setTestOpen(false)} disabled={busy === 'test'}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -357,24 +378,24 @@ function TemplateEditor({
                 disabled={dirty || !ADDRESS_RE.test(testTo.trim())}
                 busy={busy === 'test'}
               >
-                Send test
+                {t('email.actions.sendTest')}
               </Button>
             </>
           )}
         >
           <div className={styles.testDialog}>
             <div className={styles.field}>
-              <label htmlFor={testId}>Send to</label>
+              <label htmlFor={testId}>{t('email.test.sendTo')}</label>
               <Input id={testId} type="email" value={testTo} onChange={(event) => setTestTo(event.currentTarget.value)} placeholder="you@example.com" />
               <p className={styles.hint}>
                 {dirty
-                  ? 'Save the template first: a test sends the saved version.'
-                  : 'Sent as shown below. Links use sample values, so they do not work.'}
+                  ? t('email.templates.testHintDirty')
+                  : t('email.templates.testHint')}
               </p>
             </div>
             <div className={styles.previewFrame}>
               <p className={styles.previewSubject}>{preview.subject}</p>
-              <iframe className={styles.previewBody} title="Email preview" sandbox="" srcDoc={preview.html} />
+              <iframe className={styles.previewBody} title={t('email.templates.previewTitle')} sandbox="" srcDoc={preview.html} />
             </div>
           </div>
         </Dialog>

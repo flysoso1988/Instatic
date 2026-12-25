@@ -21,6 +21,7 @@
  */
 import { ArrowLeftIcon } from 'pixel-art-icons/icons/arrow-left'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import styles from './PanelHeader.module.css'
 
@@ -61,13 +62,15 @@ interface PanelHeaderProps {
 }
 
 export function PanelHeader({ title, titleContent, panelId, closeLabel, onClose, dragHandleProps, children }: PanelHeaderProps) {
+  const t = useT()
+  const closeAria = closeLabel ?? t('shared.panel.close', { title })
   return (
     <div
       {...dragHandleProps}
       className={styles.header}
       data-draggable={dragHandleProps ? 'true' : 'false'}
       role="toolbar"
-      aria-label={`${title} panel header`}
+      aria-label={t('shared.panel.headerAria', { title })}
     >
       <div className={styles.title}>{titleContent ?? title}</div>
 
@@ -84,8 +87,8 @@ export function PanelHeader({ title, titleContent, panelId, closeLabel, onClose,
         size={closeLabel ? 'md' : 'xs'}
         iconOnly={!closeLabel}
         onClick={onClose}
-        aria-label={closeLabel ?? `Close ${title} panel`}
-        tooltip={closeLabel ? undefined : `Close ${title} panel`}
+        aria-label={closeAria}
+        tooltip={closeLabel ? undefined : closeAria}
         data-testid={`panel-close-${panelId}`}
       >
         {closeLabel ? (

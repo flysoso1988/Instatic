@@ -17,6 +17,7 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { isMobileViewport, useMobileViewport } from '@admin/lib/mobileViewport'
 import canvasLayout from '@admin/layouts/AdminCanvasLayout/AdminCanvasLayout.module.css'
 import { Button } from '@ui/components/Button'
@@ -27,17 +28,18 @@ import { MediaCanvas } from '../MediaCanvas/MediaCanvas'
 import { useMediaWorkspace } from '../../hooks/useMediaWorkspace'
 import { bucketForMime, isSvgMime } from '../../utils/filters'
 
-/** Modal heading / aria-label for the requested media kind. */
-function pickerTitle(kind: 'image' | 'video' | 'svg' | 'any'): string {
-  switch (kind) {
-    case 'image': return 'Select an image'
-    case 'video': return 'Select a video'
-    case 'svg': return 'Select an SVG'
-    default: return 'Select media'
-  }
-}
 import { blurHashToDataUrl, pickVariantUrl } from '../../utils/variants'
 import styles from './MediaPickerModal.module.css'
+
+/** Modal heading / aria-label key for the requested media kind. */
+function pickerTitleKey(kind: 'image' | 'video' | 'svg' | 'any'): TranslationKey {
+  switch (kind) {
+    case 'image': return 'media.pickerModal.titleImage'
+    case 'video': return 'media.pickerModal.titleVideo'
+    case 'svg': return 'media.pickerModal.titleSvg'
+    default: return 'media.pickerModal.titleAny'
+  }
+}
 
 interface MediaPickerModalProps {
   open: boolean
@@ -98,6 +100,7 @@ function MediaPickerModalBody({
   onPick,
   onPickMultiple,
 }: Omit<MediaPickerModalProps, 'open'>) {
+  const t = useT()
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const trigger = document.activeElement
@@ -199,18 +202,18 @@ function MediaPickerModalBody({
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
-        aria-label={pickerTitle(mediaKind)}
+        aria-label={t(pickerTitleKey(mediaKind))}
         data-testid="media-picker-modal"
         data-ui-dialog="true"
       >
         <header className={styles.header}>
-          <h2 className={styles.title}>{pickerTitle(mediaKind)}</h2>
+          <h2 className={styles.title}>{t(pickerTitleKey(mediaKind))}</h2>
           <Button
             variant="ghost"
             size={phone ? 'lg' : 'sm'}
             iconOnly
             ref={closeButton}
-            aria-label="Close picker"
+            aria-label={t('media.pickerModal.close')}
             onClick={onClose}
           >
             <CloseIcon size={14} />
@@ -241,7 +244,7 @@ function MediaPickerModalBody({
           />
           <div className={styles.footerActions}>
             <Button variant="ghost" size={phone ? 'lg' : 'sm'} onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="primary"
@@ -250,8 +253,8 @@ function MediaPickerModalBody({
               onClick={commit}
             >
               {allowMultiple && pickedMany.length > 0
-                ? `Use ${pickedMany.length} selected`
-                : 'Use selected'}
+                ? t('media.pickerModal.useSelectedCount', { count: pickedMany.length })
+                : t('media.pickerModal.useSelected')}
             </Button>
           </div>
         </footer>
@@ -275,6 +278,7 @@ interface PickedSummaryProps {
  * picked").
  */
 function PickedSummary({ asset, matchesKind, mediaKind, selectionCount }: PickedSummaryProps) {
+  const t = useT()
   const summary = asset
     ? {
         bucket: bucketForMime(asset.mimeType),
@@ -284,10 +288,16 @@ function PickedSummary({ asset, matchesKind, mediaKind, selectionCount }: Picked
     : null
 
   if (!asset) {
-    const kindLabel = mediaKind === 'image' ? 'image' : mediaKind === 'video' ? 'video' : mediaKind === 'svg' ? 'SVG' : 'asset'
+    const kind = mediaKind === 'image'
+      ? t('media.pickerModal.kindImage')
+      : mediaKind === 'video'
+        ? t('media.pickerModal.kindVideo')
+        : mediaKind === 'svg'
+          ? t('media.pickerModal.kindSvg')
+          : t('media.pickerModal.kindAsset')
     return (
       <p className={styles.pickedEmpty}>
-        No {kindLabel} selected — pick {selectionCount === 0 ? 'one' : 'from the grid'}.
+        {t(selectionCount === 0 ? 'media.pickerModal.noneSelectedPickOne' : 'media.pickerModal.noneSelectedPickGrid', { kind })}
       </p>
     )
   }
@@ -311,11 +321,21 @@ function PickedSummary({ asset, matchesKind, mediaKind, selectionCount }: Picked
       <span className={styles.pickedMeta}>
         <span className={styles.pickedName}>{asset.filename}</span>
         {selectionCount > 1 && (
-          <span className={styles.pickedCount}>{selectionCount} assets selected</span>
+          <span className={styles.pickedCount}>
+            {t('media.pickerModal.assetsSelected', { count: selectionCount })}
+          </span>
         )}
         {!matchesKind && mediaKind !== 'any' && (
           <span className={styles.pickedWrongKind} role="alert">
-            This is not {mediaKind === 'image' ? 'an image' : mediaKind === 'video' ? 'a video' : mediaKind === 'svg' ? 'an SVG' : 'a matching'} asset.
+            {t(
+              mediaKind === 'image'
+                ? 'media.pickerModal.notImage'
+                : mediaKind === 'video'
+                  ? 'media.pickerModal.notVideo'
+                  : mediaKind === 'svg'
+                    ? 'media.pickerModal.notSvg'
+                    : 'media.pickerModal.notMatching',
+            )}
           </span>
         )}
       </span>
