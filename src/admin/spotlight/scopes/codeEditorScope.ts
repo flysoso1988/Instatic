@@ -12,8 +12,8 @@ import { siteFilesProvider } from '../providers/siteFilesProvider'
 
 export const codeEditorScope: Scope = {
   id: 'codeEditor',
-  title: 'Open file in code editor',
-  placeholder: 'Search site files…',
+  titleKey: 'spotlight.scopes.codeEditor.title',
+  placeholderKey: 'spotlight.scopes.codeEditor.placeholder',
   commands: () => [],
   providers: [siteFilesProvider],
 }

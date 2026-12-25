@@ -16,9 +16,11 @@ import { Tooltip } from '@ui/components/Tooltip'
 import { useEditorStore } from '@site/store/store'
 import { activeEditorDocId, useSitePeers } from '@site/collab/awarenessState'
 import { PeerAvatar } from '@site/collab/PeerAvatar'
+import { useT } from '@admin/i18n'
 import styles from './PeerAvatarStack.module.css'
 
 export function PeerAvatarStack() {
+  const t = useT()
   const docId = useEditorStore((s) =>
     activeEditorDocId({ activeDocument: s.activeDocument, activePageId: s.activePageId }),
   )
@@ -26,11 +28,13 @@ export function PeerAvatarStack() {
   if (peers.length === 0) return null
 
   return (
-    <div className={styles.stack} role="group" aria-label="Admins editing this site">
+    <div className={styles.stack} role="group" aria-label={t('site.toolbar.adminsEditing')}>
       {peers.map((peer) => (
         <Tooltip
           key={peer.user.id}
-          content={peer.onSameDoc ? peer.user.name : `${peer.user.name} (viewing another page)`}
+          content={peer.onSameDoc
+            ? peer.user.name
+            : t('site.toolbar.viewingAnotherPage', { name: peer.user.name })}
         >
           <PeerAvatar
             user={peer.user}

@@ -7,13 +7,14 @@
 
 import type { Scope, Command } from '../types'
 import { contentProvider } from '../providers/contentProvider'
+import { defineCommand } from '../localize'
 
 function getContentScopeCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'content.newDocument',
-      title: 'New content document…',
-      subtitle: 'Create a new untitled document in the current collection',
+      titleKey: 'spotlight.scopes.content.commands.newDocument.title',
+      subtitleKey: 'spotlight.scopes.content.commands.newDocument.subtitle',
       group: 'content',
       iconName: 'file-plus-solid',
       keywords: ['new', 'create', 'document', 'content', 'entry'],
@@ -23,11 +24,11 @@ function getContentScopeCommands(): Command[] {
         // The content page listens for this URL param to auto-create a row.
         ctx.navigate('/admin/content?action=new')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'content.createCollection',
-      title: 'Create collection…',
-      subtitle: 'Add a new content collection',
+      titleKey: 'spotlight.scopes.content.commands.createCollection.title',
+      subtitleKey: 'spotlight.scopes.content.commands.createCollection.subtitle',
       group: 'content',
       iconName: 'folder-solid',
       keywords: ['new', 'create', 'collection', 'table', 'post type'],
@@ -36,11 +37,11 @@ function getContentScopeCommands(): Command[] {
         ctx.closeSpotlight()
         ctx.navigate('/admin/content?action=createCollection')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'content.openMedia',
-      title: 'Open Media picker…',
-      subtitle: 'Browse and insert media assets',
+      titleKey: 'spotlight.scopes.content.commands.openMedia.title',
+      subtitleKey: 'spotlight.scopes.content.commands.openMedia.subtitle',
       group: 'content',
       iconName: 'image-solid',
       keywords: ['media', 'image', 'file', 'asset', 'picker'],
@@ -49,14 +50,14 @@ function getContentScopeCommands(): Command[] {
         ctx.closeSpotlight()
         ctx.navigate('/admin/content?action=media')
       },
-    },
+    }),
   ]
 }
 
 export const contentScope: Scope = {
   id: 'content',
-  title: 'Open content document',
-  placeholder: 'Search content…',
+  titleKey: 'spotlight.scopes.content.title',
+  placeholderKey: 'spotlight.scopes.content.placeholder',
   commands: getContentScopeCommands,
   providers: [contentProvider],
 }

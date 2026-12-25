@@ -22,6 +22,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import { registry } from '@core/module-engine'
 import type { AnyModuleDefinition } from '@core/module-engine'
@@ -60,6 +61,7 @@ export function ModulePicker({
   autoFocusSearch = true,
   containerRef,
 }: ModulePickerProps) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -140,10 +142,10 @@ export function ModulePicker({
       >
         <SearchBar
           ref={searchRef}
-          placeholder="Search modules…"
+          placeholder={t('site.modulePicker.picker.searchPlaceholder')}
           value={query}
           onValueChange={setQuery}
-          aria-label="Search modules"
+          aria-label={t('site.modulePicker.picker.searchAria')}
           onKeyDown={handleSearchKeyDown}
           className={styles.searchField}
         />
@@ -151,7 +153,7 @@ export function ModulePicker({
 
       {isEmpty && (
         <ContextMenuItem disabled aria-disabled="true">
-          No modules match
+          {t('site.modulePicker.picker.noMatch')}
         </ContextMenuItem>
       )}
 

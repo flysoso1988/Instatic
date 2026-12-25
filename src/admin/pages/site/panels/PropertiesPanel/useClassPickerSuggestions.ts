@@ -32,6 +32,7 @@ import {
 /** Installation-local class-usage table — return type of `readClassUsage`. */
 type ClassUsageMap = ReturnType<typeof readClassUsage>
 import { rankBySuggestionScore } from './classPickerRanking'
+import { t as translateNow } from '@admin/i18n'
 
 // When the input is empty and Recent + Frequent (deduped) collectively surface
 // at least this many classes, the dropdown skips the "All classes" section —
@@ -200,7 +201,7 @@ export function useClassPickerSuggestions(
     ? selectorItems.find((item) => styleRuleSelector(item.rule) === createIntent.selector) ?? null
     : null
   const createValidationError = createIntent.kind === 'ambient' && !isValidCssSelector(createIntent.selector)
-    ? `Invalid CSS selector: ${createIntent.selector}`
+    ? translateNow('site.properties.suggestions.invalidSelector', { selector: createIntent.selector })
     : null
   const canCreateNew =
     !isEmptyQuery
@@ -325,26 +326,48 @@ function deriveSubmitTooltip(args: {
     exactMatchAlreadyAssigned,
   } = args
   if (createValidationError) return createValidationError
-  if (hasArrowSelection && highlightedName) return `Add class “${highlightedName}”`
+  if (hasArrowSelection && highlightedName) {
+    return translateNow('site.properties.suggestions.addClass', { name: highlightedName })
+  }
   if (hasArrowSelection && highlightedSelectorItem) {
     if (highlightedSelectorItem.disabled) {
-      return highlightedSelectorItem.disabledReason ?? 'Selector does not match this element'
+      return highlightedSelectorItem.disabledReason
+        ?? translateNow('site.properties.suggestions.selectorMismatch')
     }
-    return `Edit selector “${styleRuleSelector(highlightedSelectorItem.rule)}”`
+    return translateNow('site.properties.suggestions.editSelector', {
+      selector: styleRuleSelector(highlightedSelectorItem.rule),
+    })
   }
-  if (exactMatchedClass && !exactMatchAlreadyAssigned) return `Add class “${styleRuleSelector(exactMatchedClass)}”`
+  if (exactMatchedClass && !exactMatchAlreadyAssigned) {
+    return translateNow('site.properties.suggestions.addClass', {
+      name: styleRuleSelector(exactMatchedClass),
+    })
+  }
   if (exactMatchedClass && exactMatchAlreadyAssigned) {
-    return `“${styleRuleSelector(exactMatchedClass)}” is already on this element`
+    return translateNow('site.properties.suggestions.alreadyOnElement', {
+      name: styleRuleSelector(exactMatchedClass),
+    })
   }
   if (exactMatchedSelectorItem) {
     if (exactMatchedSelectorItem.disabled) {
-      return exactMatchedSelectorItem.disabledReason ?? 'Selector does not match this element'
+      return exactMatchedSelectorItem.disabledReason
+        ?? translateNow('site.properties.suggestions.selectorMismatch')
     }
-    return `Edit selector “${styleRuleSelector(exactMatchedSelectorItem.rule)}”`
+    return translateNow('site.properties.suggestions.editSelector', {
+      selector: styleRuleSelector(exactMatchedSelectorItem.rule),
+    })
   }
   if (canCreateNew && trimmedQueryRaw) {
-    if (createIntent.kind === 'ambient') return `Create selector “${createIntent.selector}”`
-    if (createIntent.kind === 'class') return `Create class “${classKindSelector(createIntent.name)}”`
+    if (createIntent.kind === 'ambient') {
+      return translateNow('site.properties.suggestions.createSelector', {
+        selector: createIntent.selector,
+      })
+    }
+    if (createIntent.kind === 'class') {
+      return translateNow('site.properties.suggestions.createClass', {
+        name: classKindSelector(createIntent.name),
+      })
+    }
   }
-  return 'Type a class name or selector to add or create'
+  return translateNow('site.properties.suggestions.typeHint')
 }

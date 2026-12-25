@@ -10,6 +10,7 @@ import type { FileRuntimeDiagnostics, SiteRuntimeDiagnostic } from '@core/site-r
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
 import { CircleAlertSolidIcon } from 'pixel-art-icons/icons/circle-alert-solid'
 import { describeCounts } from './describeCounts'
+import { useT } from '@admin/i18n'
 import styles from './RuntimeDiagnosticsList.module.css'
 
 /** Long compiler messages are truncated: the tooltip is a pointer, the editor has the full text. */
@@ -47,6 +48,7 @@ function DiagnosticRow({ diagnostic, showFile }: { diagnostic: SiteRuntimeDiagno
 
 /** Every diagnostic for one file — the Explorer badge's tooltip. */
 export function FileDiagnosticsList({ file }: { file: FileRuntimeDiagnostics }) {
+  const t = useT()
   const shown = file.diagnostics.slice(0, MAX_ROWS)
   return (
     <div className={styles.wrap}>
@@ -57,7 +59,9 @@ export function FileDiagnosticsList({ file }: { file: FileRuntimeDiagnostics }) 
         ))}
       </ul>
       {file.diagnostics.length > shown.length && (
-        <p className={styles.more}>{file.diagnostics.length - shown.length} more in this file.</p>
+        <p className={styles.more}>
+          {t('site.diagnostics.moreInFile', { count: file.diagnostics.length - shown.length })}
+        </p>
       )}
     </div>
   )
@@ -72,6 +76,7 @@ interface SiteDiagnosticsListProps {
 
 /** The whole site's build failures — the publish gate's tooltip. */
 export function SiteDiagnosticsList({ files, siteWide, errors, warnings }: SiteDiagnosticsListProps) {
+  const t = useT()
   const flat = [...siteWide, ...files.flatMap((file) => file.diagnostics)]
   const shown = flat.slice(0, MAX_ROWS)
   return (
@@ -82,8 +87,10 @@ export function SiteDiagnosticsList({ files, siteWide, errors, warnings }: SiteD
           <DiagnosticRow key={`${diagnostic.fileId ?? 'site'}:${diagnostic.code}:${index}`} diagnostic={diagnostic} showFile />
         ))}
       </ul>
-      {flat.length > shown.length && <p className={styles.more}>{flat.length - shown.length} more.</p>}
-      <p className={styles.hint}>Open the file in the Code tab to fix them.</p>
+      {flat.length > shown.length && (
+        <p className={styles.more}>{t('site.diagnostics.more', { count: flat.length - shown.length })}</p>
+      )}
+      <p className={styles.hint}>{t('site.diagnostics.openInCodeTab')}</p>
     </div>
   )
 }

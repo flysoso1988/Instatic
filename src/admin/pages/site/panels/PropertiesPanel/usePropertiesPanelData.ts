@@ -19,6 +19,7 @@ import { registry } from '@core/module-engine'
 import { getAncestors, resolveProps } from '@core/page-tree'
 import { useLoopSource } from '@site/hooks/useLoopSources'
 import { buildClassTokenUsageMap, buildSelectorUsageMap, resolveSelectorUsage } from '../selectorUsage'
+import { t as translateNow } from '@admin/i18n'
 import type {
   AnyModuleDefinition,
 } from '@core/module-engine'
@@ -211,25 +212,25 @@ export function usePropertiesPanelData(): PropertiesPanelData {
     } else {
       updateNodeProps(selectedNodeId, { [propKey]: value })
     }
-    setStatusMessage(`${propKey} updated`)
+    setStatusMessage(translateNow('site.properties.status.propUpdated', { prop: propKey }))
   }
 
   const handlePatch = (patch: Record<string, unknown>) => {
     if (!selectedNodeId) return
     updateNodeProps(selectedNodeId, patch)
-    setStatusMessage('Form settings updated')
+    setStatusMessage(translateNow('site.properties.status.formSettingsUpdated'))
   }
 
   const handleSetDynamicBinding = (propKey: string, binding: DynamicPropBinding) => {
     if (!selectedNodeId) return
     setNodeDynamicBinding(selectedNodeId, propKey, binding)
-    setStatusMessage(`${propKey} bound`)
+    setStatusMessage(translateNow('site.properties.status.propBound', { prop: propKey }))
   }
 
   const handleClearDynamicBinding = (propKey: string) => {
     if (!selectedNodeId) return
     clearNodeDynamicBinding(selectedNodeId, propKey)
-    setStatusMessage(`${propKey} binding removed`)
+    setStatusMessage(translateNow('site.properties.status.bindingRemoved', { prop: propKey }))
   }
 
   const collapsed = panelState.collapsed

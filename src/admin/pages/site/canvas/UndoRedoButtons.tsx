@@ -13,6 +13,7 @@
  * Shortcut display strings come from the keybindings registry (keybindings.ts)
  * — not hardcoded here.
  */
+import { useT } from '@admin/i18n'
 import { useMobileViewport } from '@admin/lib/mobileViewport'
 import { useCanUndo, useCanRedo, useUndo, useRedo } from '@site/store/store'
 import { UndoIcon } from 'pixel-art-icons/icons/undo'
@@ -26,6 +27,7 @@ const kbUndo = getKeybindingForCommand('editor.undo')
 const kbRedo = getKeybindingForCommand('editor.redo')
 
 export function UndoRedoButtons() {
+  const t = useT()
   const phone = useMobileViewport()
   const canUndo = useCanUndo()
   const canRedo = useCanRedo()
@@ -39,7 +41,7 @@ export function UndoRedoButtons() {
   return (
     <div
       role="group"
-      aria-label="Undo and redo"
+      aria-label={t('site.canvas.history.groupAria')}
       className={styles.historyGroup}
     >
       <Button
@@ -47,11 +49,13 @@ export function UndoRedoButtons() {
         size={phone ? 'md' : 'sm'}
         iconOnly
         className={styles.quickButton}
-        aria-label="Undo"
+        aria-label={t('site.canvas.history.undo')}
         aria-keyshortcuts={kbUndo?.ariaKeyshortcuts}
         aria-disabled={!canUndo}
         onClick={canUndo ? undo : undefined}
-        tooltip={undoHint ? `Undo (${undoHint})` : 'Undo'}
+        tooltip={undoHint
+          ? t('site.canvas.history.undoWithHint', { hint: undoHint })
+          : t('site.canvas.history.undo')}
         data-testid="canvas-notch-undo-btn"
       >
         <UndoIcon size={14} aria-hidden="true" />
@@ -62,11 +66,13 @@ export function UndoRedoButtons() {
         size={phone ? 'md' : 'sm'}
         iconOnly
         className={styles.quickButton}
-        aria-label="Redo"
+        aria-label={t('site.canvas.history.redo')}
         aria-keyshortcuts={kbRedo?.ariaKeyshortcuts}
         aria-disabled={!canRedo}
         onClick={canRedo ? redo : undefined}
-        tooltip={redoHint ? `Redo (${redoHint})` : 'Redo'}
+        tooltip={redoHint
+          ? t('site.canvas.history.redoWithHint', { hint: redoHint })
+          : t('site.canvas.history.redo')}
         data-testid="canvas-notch-redo-btn"
       >
         <RedoIcon size={14} aria-hidden="true" />

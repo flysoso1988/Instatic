@@ -18,6 +18,7 @@
  */
 
 import { use, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocale, useT, type TranslationKey } from '@admin/i18n'
 import { SpotlightInternalContext } from './spotlightContext'
 import { SpotlightRow } from './SpotlightRow'
 import { SpotlightSkeleton } from './SpotlightSkeleton'
@@ -33,6 +34,14 @@ import { groupAccent } from './groupAccent'
 import type { Command, CommandGroup } from './types'
 import type { ScoredCommand } from './matcher'
 import type { ArgModeState } from './state'
+import {
+  argLabel,
+  argOptionLabel,
+  argPlaceholder,
+  commandTitle,
+  providerLabel,
+  scopeTitle,
+} from './localize'
 import styles from './Spotlight.module.css'
 import { SearchSolidIcon } from 'pixel-art-icons/icons/search-solid'
 
@@ -41,30 +50,29 @@ import { SearchSolidIcon } from 'pixel-art-icons/icons/search-solid'
 const EMPTY_ASYNC_RESULTS: Record<string, Command[]> = {}
 const EMPTY_LOADING_PROVIDERS: Set<string> = new Set()
 
-const GROUP_LABELS: Record<CommandGroup, string> = {
-  navigation: 'Navigation',
-  editor: 'Editor',
-  pages: 'Pages',
-  content: 'Content',
-  data: 'Data',
-  media: 'Media',
-  visualComponents: 'Visual Components',
-  framework: 'Framework',
-  plugins: 'Plugins',
-  users: 'Users',
-  account: 'Account',
-  settings: 'Settings',
-  preview: 'Preview',
-  branches: 'Branches',
-  ai: 'AI Assistant',
-  help: 'Help',
-  recent: 'Recent',
-  results: 'Results',
+const GROUP_LABEL_KEYS: Record<CommandGroup, TranslationKey> = {
+  navigation: 'spotlight.groups.navigation',
+  editor: 'spotlight.groups.editor',
+  pages: 'spotlight.groups.pages',
+  content: 'spotlight.groups.content',
+  data: 'spotlight.groups.data',
+  media: 'spotlight.groups.media',
+  visualComponents: 'spotlight.groups.visualComponents',
+  framework: 'spotlight.groups.framework',
+  plugins: 'spotlight.groups.plugins',
+  users: 'spotlight.groups.users',
+  account: 'spotlight.groups.account',
+  settings: 'spotlight.groups.settings',
+  preview: 'spotlight.groups.preview',
+  branches: 'spotlight.groups.branches',
+  ai: 'spotlight.groups.ai',
+  help: 'spotlight.groups.help',
+  recent: 'spotlight.groups.recent',
+  results: 'spotlight.groups.results',
 }
 
 interface GroupedResults {
   group: CommandGroup
-  label: string
   items: ScoredCommand[]
 }
 
@@ -81,7 +89,7 @@ function groupResults(scored: ScoredCommand[]): GroupedResults[] {
   }
   const groups: GroupedResults[] = []
   for (const [group, items] of map) {
-    groups.push({ group, label: GROUP_LABELS[group] ?? group, items })
+    groups.push({ group, items })
   }
   return groups
 }
@@ -101,6 +109,7 @@ function ArgModeResults({
   onHighlightChange: (index: number) => void
   onSelectArg: (value: string) => void
 }): ReactNode {
+  const t = useT()
   const args = argMode.command.args ?? []
   const currentArg = args[argMode.argIndex]
 
@@ -111,19 +120,19 @@ function ArgModeResults({
     if (!q) return [...currentArg.options]
     return currentArg.options.filter(
       (opt) =>
-        opt.label.toLowerCase().includes(q) ||
+        argOptionLabel(opt, t).toLowerCase().includes(q) ||
         opt.value.toLowerCase().includes(q),
     )
   })()
 
   return (
-    <div className={styles.results} aria-label="Argument collection">
+    <div className={styles.results} aria-label={t('spotlight.results.argListLabel')}>
       {/* Breadcrumb: parent command title */}
       <div className={styles.argBreadcrumb}>
-        <span className={styles.argBreadcrumbTitle}>{argMode.command.title}</span>
+        <span className={styles.argBreadcrumbTitle}>{commandTitle(argMode.command, t)}</span>
         <span className={styles.argBreadcrumbSeparator}>›</span>
         <span className={styles.argBreadcrumbCurrent}>
-          {currentArg?.label ?? 'Done'}
+          {currentArg ? argLabel(currentArg, t) : t('common.done')}
         </span>
       </div>
 
@@ -131,7 +140,7 @@ function ArgModeResults({
       {args.slice(0, argMode.argIndex).map((arg) => (
         <div key={arg.id} className={styles.argCompletedRow}>
           <span className={styles.argRowGlyph}>↳</span>
-          <span className={styles.argRowLabel}>{arg.label}</span>
+          <span className={styles.argRowLabel}>{argLabel(arg, t)}</span>
           <span className={styles.argRowValue}>{argMode.values[arg.id] ?? ''}</span>
         </div>
       ))}
@@ -140,10 +149,10 @@ function ArgModeResults({
       {currentArg && (
         <div className={styles.argCurrentRow}>
           <span className={styles.argRowGlyph}>↳</span>
-          <span className={styles.argRowLabel}>{currentArg.label}</span>
+          <span className={styles.argRowLabel}>{argLabel(currentArg, t)}</span>
           {currentArg.type !== 'select' && (
             <span className={styles.argRowValueActive}>
-              {query || <span className={styles.argRowPlaceholder}>{currentArg.placeholder ?? 'Enter value…'}</span>}
+              {query || <span className={styles.argRowPlaceholder}>{argPlaceholder(currentArg, t) ?? t('spotlight.results.argPlaceholder')}</span>}
             </span>
           )}
         </div>
@@ -163,7 +172,7 @@ function ArgModeResults({
             >
               <span className={styles.rowIcon} />
               <span className={styles.rowContent}>
-                <span className={styles.rowLabel}>{opt.label}</span>
+                <span className={styles.rowLabel}>{argOptionLabel(opt, t)}</span>
                 {opt.sublabel && (
                   <span className={styles.rowSublabel}>{opt.sublabel}</span>
                 )}
@@ -176,7 +185,7 @@ function ArgModeResults({
       {/* For select type with no matches */}
       {currentArg?.type === 'select' && query && filteredOptions.length === 0 && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyStateText}>No options match "{query}"</p>
+          <p className={styles.emptyStateText}>{t('spotlight.results.noOptions', { query })}</p>
         </div>
       )}
     </div>
@@ -186,13 +195,17 @@ function ArgModeResults({
 // ─── Scope breadcrumb ─────────────────────────────────────────────────────────
 
 function ScopeBreadcrumb({ scopeStack }: { scopeStack: Array<{ scopeId: string }> }): ReactNode {
+  const t = useT()
   if (scopeStack.length <= 1) return null
   const parts = scopeStack.slice(1).map((frame) => {
     const scope = getScope(frame.scopeId)
-    return scope?.title ?? frame.scopeId
+    return scope ? scopeTitle(scope, t) : frame.scopeId
   })
   return (
-    <div className={styles.scopeBreadcrumb} aria-label={`Scope: ${parts.join(' › ')}`}>
+    <div
+      className={styles.scopeBreadcrumb}
+      aria-label={t('spotlight.results.scopeBreadcrumb', { scopes: parts.join(' › ') })}
+    >
       {parts.map((part, i) => (
         <span key={i} className={styles.scopeBreadcrumbPart}>
           {i > 0 && <span className={styles.scopeBreadcrumbSep}>›</span>}
@@ -222,6 +235,8 @@ export function SpotlightResults({
   onRun,
   activeScopeId,
 }: SpotlightResultsProps): ReactNode {
+  const t = useT()
+  const locale = useLocale()
   const ctx = use(SpotlightInternalContext)
 
   const query = ctx?.state.phase === 'open' ? ctx.state.query : ''
@@ -261,7 +276,7 @@ export function SpotlightResults({
   // ─── Static results ───────────────────────────────────────────────────────
   // Must be before any early returns to satisfy the Rules of Hooks.
 
-  const capped = argMode ? [] : getCappedResults(query, commandContext, activeScopeId)
+  const capped = argMode ? [] : getCappedResults(query, commandContext, activeScopeId, locale)
 
   // ─── Async results ────────────────────────────────────────────────────────
 
@@ -276,7 +291,7 @@ export function SpotlightResults({
 
   const mergedFlatList = argMode
     ? []
-    : getMergedCommandList(query, commandContext, activeScopeId, asyncResults)
+    : getMergedCommandList(query, commandContext, activeScopeId, asyncResults, locale)
   const highlightedCommandId = mergedFlatList[highlightedIndex]?.id ?? null
   const resultsRef = useRef<HTMLDivElement>(null)
 
@@ -360,7 +375,7 @@ export function SpotlightResults({
       <div
         id={listboxId}
         role="listbox"
-        aria-label="Command results"
+        aria-label={t('spotlight.results.listboxLabel')}
         className={styles.results}
         data-scope-direction={scopeDirection ?? undefined}
       >
@@ -371,11 +386,10 @@ export function SpotlightResults({
           </span>
           {query ? (
             <p className={styles.emptyStateText}>
-              No results for{' '}
-              <span className={styles.emptyStateQuery}>"{query}"</span>
+              {t('spotlight.results.noResults', { query })}
             </p>
           ) : (
-            <p className={styles.emptyStateText}>No commands available</p>
+            <p className={styles.emptyStateText}>{t('spotlight.results.noCommands')}</p>
           )}
         </div>
       </div>
@@ -391,80 +405,86 @@ export function SpotlightResults({
       ref={resultsRef}
       id={listboxId}
       role="listbox"
-      aria-label="Command results"
+      aria-label={t('spotlight.results.listboxLabel')}
       className={styles.results}
       data-scope-direction={scopeDirection ?? undefined}
     >
       {breadcrumb}
 
       {/* Static built-in commands, grouped by CommandGroup */}
-      {groups.map(({ group, label, items }) => (
-        <div key={group} role="group" aria-label={label} data-accent={groupAccent(group)}>
-          <div className={styles.groupHeader} aria-hidden="true">
-            <span className={styles.groupBar} />
-            <span className={styles.groupTitle}>{label}</span>
-            <span className={styles.groupCount}>{items.length} items</span>
-          </div>
-          <div className={styles.groupItems}>
-            {items.map((scoredCmd) => {
-              const cmd = scoredCmd.command
-              // Look up by id rather than reference — robust to fresh command
-              // objects produced by dynamic factories like getPluginsCommands().
-              const flatIdx = mergedFlatList.findIndex((c) => c.id === cmd.id)
-              const isHighlighted = flatIdx === highlightedIndex
-              const isConfirming = pendingConfirm === cmd.id
+      {groups.map(({ group, items }) => {
+        const label = t(GROUP_LABEL_KEYS[group])
+        return (
+          <div key={group} role="group" aria-label={label} data-accent={groupAccent(group)}>
+            <div className={styles.groupHeader} aria-hidden="true">
+              <span className={styles.groupBar} />
+              <span className={styles.groupTitle}>{label}</span>
+              <span className={styles.groupCount}>{t('spotlight.results.groupCount', { count: items.length })}</span>
+            </div>
+            <div className={styles.groupItems}>
+              {items.map((scoredCmd) => {
+                const cmd = scoredCmd.command
+                // Look up by id rather than reference — robust to fresh command
+                // objects produced by dynamic factories like getPluginsCommands().
+                const flatIdx = mergedFlatList.findIndex((c) => c.id === cmd.id)
+                const isHighlighted = flatIdx === highlightedIndex
+                const isConfirming = pendingConfirm === cmd.id
 
-              return (
-                <SpotlightRow
-                  key={cmd.id}
-                  id={rowId(cmd.id)}
-                  command={cmd}
-                  isHighlighted={isHighlighted}
-                  isConfirming={isConfirming}
-                  matchRanges={scoredCmd.matchRanges}
-                  onHighlight={() => onHighlightChange(flatIdx)}
-                  onSelect={() => onRun(cmd)}
-                />
-              )
-            })}
+                return (
+                  <SpotlightRow
+                    key={cmd.id}
+                    id={rowId(cmd.id)}
+                    command={cmd}
+                    isHighlighted={isHighlighted}
+                    isConfirming={isConfirming}
+                    matchRanges={scoredCmd.matchRanges}
+                    onHighlight={() => onHighlightChange(flatIdx)}
+                    onSelect={() => onRun(cmd)}
+                  />
+                )
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
 
       {/* Async provider result groups — rendered in provider-definition order */}
-      {asyncGroups.map(({ providerId, provider, commands }) => (
-        <div key={providerId} role="group" aria-label={provider.label} data-accent={groupAccent('results')}>
-          <div className={styles.groupHeader} aria-hidden="true">
-            <span className={styles.groupBar} />
-            <span className={styles.groupTitle}>{provider.label}</span>
-            <span className={styles.groupCount}>{commands.length} items</span>
-          </div>
-          <div className={styles.groupItems}>
-            {commands.map((cmd) => {
-              const flatIdx = mergedFlatList.findIndex((c) => c.id === cmd.id)
-              const isHighlighted = flatIdx === highlightedIndex
-              const isConfirming = pendingConfirm === cmd.id
+      {asyncGroups.map(({ providerId, provider, commands }) => {
+        const label = providerLabel(provider, t)
+        return (
+          <div key={providerId} role="group" aria-label={label} data-accent={groupAccent('results')}>
+            <div className={styles.groupHeader} aria-hidden="true">
+              <span className={styles.groupBar} />
+              <span className={styles.groupTitle}>{label}</span>
+              <span className={styles.groupCount}>{t('spotlight.results.groupCount', { count: commands.length })}</span>
+            </div>
+            <div className={styles.groupItems}>
+              {commands.map((cmd) => {
+                const flatIdx = mergedFlatList.findIndex((c) => c.id === cmd.id)
+                const isHighlighted = flatIdx === highlightedIndex
+                const isConfirming = pendingConfirm === cmd.id
 
-              return (
-                <SpotlightRow
-                  key={cmd.id}
-                  id={rowId(cmd.id)}
-                  command={cmd}
-                  isHighlighted={isHighlighted}
-                  isConfirming={isConfirming}
-                  matchRanges={[]}
-                  onHighlight={() => onHighlightChange(flatIdx)}
-                  onSelect={() => onRun(cmd)}
-                />
-              )
-            })}
+                return (
+                  <SpotlightRow
+                    key={cmd.id}
+                    id={rowId(cmd.id)}
+                    command={cmd}
+                    isHighlighted={isHighlighted}
+                    isConfirming={isConfirming}
+                    matchRanges={[]}
+                    onHighlight={() => onHighlightChange(flatIdx)}
+                    onSelect={() => onRun(cmd)}
+                  />
+                )
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
 
       {/* Skeleton groups for providers still in-flight (shown after 240 ms) */}
       {skeletonProviders.map((provider) => (
-        <SpotlightSkeleton key={provider.id} label={provider.label} />
+        <SpotlightSkeleton key={provider.id} label={providerLabel(provider, t)} />
       ))}
     </div>
   )

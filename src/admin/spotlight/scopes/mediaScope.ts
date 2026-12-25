@@ -7,13 +7,14 @@
 
 import type { Scope, Command } from '../types'
 import { mediaProvider } from '../providers/mediaProvider'
+import { defineArg, defineCommand } from '../localize'
 
 function getMediaScopeCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'media.uploadFile',
-      title: 'Upload file…',
-      subtitle: 'Upload a new image, video, or document',
+      titleKey: 'spotlight.scopes.media.commands.uploadFile.title',
+      subtitleKey: 'spotlight.scopes.media.commands.uploadFile.subtitle',
       group: 'media',
       iconName: 'upload-solid',
       keywords: ['upload', 'file', 'image', 'video', 'media', 'add'],
@@ -22,23 +23,23 @@ function getMediaScopeCommands(): Command[] {
         ctx.closeSpotlight()
         ctx.navigate('/admin/media?action=upload')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'media.newFolder',
-      title: 'New folder…',
-      subtitle: 'Create a new folder in the media library',
+      titleKey: 'spotlight.scopes.media.commands.newFolder.title',
+      subtitleKey: 'spotlight.scopes.media.commands.newFolder.subtitle',
       group: 'media',
       iconName: 'folder-solid',
       keywords: ['new', 'create', 'folder', 'directory', 'organize'],
       workspaces: ['media'],
       args: [
-        {
+        defineArg({
           id: 'name',
-          label: 'Folder name',
+          labelKey: 'spotlight.scopes.media.commands.newFolder.argLabel',
+          placeholderKey: 'spotlight.scopes.media.commands.newFolder.argPlaceholder',
           type: 'text',
-          placeholder: 'My folder',
           required: true,
-        },
+        }),
       ],
       run: (ctx) => {
         ctx.closeSpotlight()
@@ -49,14 +50,14 @@ function getMediaScopeCommands(): Command[] {
           ctx.navigate('/admin/media?action=newFolder')
         }
       },
-    },
+    }),
   ]
 }
 
 export const mediaScope: Scope = {
   id: 'media',
-  title: 'Open file',
-  placeholder: 'Search media files…',
+  titleKey: 'spotlight.scopes.media.title',
+  placeholderKey: 'spotlight.scopes.media.placeholder',
   commands: getMediaScopeCommands,
   providers: [mediaProvider],
 }

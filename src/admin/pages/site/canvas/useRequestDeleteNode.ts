@@ -1,5 +1,6 @@
 import { getNodeDisplayName } from '@core/page-tree'
 import { registry } from '@core/module-engine'
+import { t as translateNow } from '@admin/i18n'
 import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
 
@@ -19,11 +20,11 @@ export function useRequestDeleteNode(): (nodeId: string) => void {
     const definition = node ? registry.get(node.moduleId) : undefined
     const label = node
       ? getNodeDisplayName(node, definition, state.site?.visualComponents)
-      : 'this layer'
+      : translateNow('site.canvas.deleteNode.thisLayer')
     confirmDelete({
-      title: 'Delete layer?',
-      description: `${label} and any of its children will be removed. This can be undone with Ctrl/Cmd+Z.`,
-      confirmLabel: 'Delete',
+      title: translateNow('site.canvas.deleteNode.title'),
+      description: translateNow('site.canvas.deleteNode.description', { label }),
+      confirmLabel: translateNow('common.delete'),
       commit: () => {
         const current = useEditorStore.getState()
         current.deleteNode(nodeId)

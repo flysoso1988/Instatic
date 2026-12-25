@@ -5,6 +5,7 @@ import {
   defaultCmsRowConflictResolution,
 } from '../shared/cmsBundleFlow'
 import { ConflictRow } from '../shared/ConflictRow'
+import { useT } from '@admin/i18n'
 import styles from './ConflictsStep.module.css'
 
 interface CmsBundleConflictsStepProps {
@@ -18,6 +19,7 @@ export function CmsBundleConflictsStep({
   resolutions,
   onResolutionChange,
 }: CmsBundleConflictsStepProps) {
+  const t = useT()
   if (conflicts.length === 0) return null
 
   return (
@@ -25,12 +27,11 @@ export function CmsBundleConflictsStep({
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
           <h3 className={styles.heading}>
-            Row slug conflicts ({conflicts.length})
+            {t('site.import.cmsReview.conflicts.heading', { count: conflicts.length })}
           </h3>
         </div>
         <p className={styles.hint}>
-          These imported rows use a slug that already exists in the target table.
-          Rename the imported row or skip it before continuing.
+          {t('site.import.cmsReview.conflicts.hint')}
         </p>
         <div className={styles.rows}>
           {conflicts.map((conflict) => {

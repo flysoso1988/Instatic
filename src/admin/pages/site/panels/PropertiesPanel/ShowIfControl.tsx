@@ -20,21 +20,22 @@ import {
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
 import { Input } from '@ui/components/Input'
 import { Select } from '@ui/components/Select'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './ShowIfControl.module.css'
 
 type SourceChoice = 'always' | ShowIfSource
 
-const SOURCE_OPTIONS: Array<{ value: SourceChoice; label: string }> = [
-  { value: 'always', label: 'Always' },
-  { value: 'query', label: 'A query parameter of the address' },
-  { value: 'entry', label: 'A field of the loop item or entry' },
+const SOURCE_OPTIONS: Array<{ value: SourceChoice; labelKey: TranslationKey }> = [
+  { value: 'always', labelKey: 'site.properties.showIf.source.always' },
+  { value: 'query', labelKey: 'site.properties.showIf.source.query' },
+  { value: 'entry', labelKey: 'site.properties.showIf.source.entry' },
 ]
 
-const TEST_OPTIONS: Array<{ value: ShowIfTest; label: string }> = [
-  { value: 'equals', label: 'is' },
-  { value: 'notEquals', label: 'is not' },
-  { value: 'filled', label: 'has a value' },
-  { value: 'empty', label: 'is empty' },
+const TEST_OPTIONS: Array<{ value: ShowIfTest; labelKey: TranslationKey }> = [
+  { value: 'equals', labelKey: 'site.properties.showIf.test.equals' },
+  { value: 'notEquals', labelKey: 'site.properties.showIf.test.notEquals' },
+  { value: 'filled', labelKey: 'site.properties.showIf.test.filled' },
+  { value: 'empty', labelKey: 'site.properties.showIf.test.empty' },
 ]
 
 const NAME_PLACEHOLDER: Record<ShowIfSource, string> = {
@@ -42,10 +43,10 @@ const NAME_PLACEHOLDER: Record<ShowIfSource, string> = {
   entry: 'status',
 }
 
-const HINT: Record<SourceChoice, string> = {
-  always: 'The element is in the page whatever the address or data say.',
-  query: 'Read from the address the visitor opened, like ?commerce=plan_changed. The element renders when the page is requested, and anyone can add a query string, so this hides nothing private. Bracketed names like filter[status] cannot be tested.',
-  entry: 'Read from the item a loop is repeating, or the entry an entry template shows. Each item is tested on its own.',
+const HINT_KEYS: Record<SourceChoice, TranslationKey> = {
+  always: 'site.properties.showIf.hint.always',
+  query: 'site.properties.showIf.hint.query',
+  entry: 'site.properties.showIf.hint.entry',
 }
 
 /** What the author is editing: the stored condition, readable or not. */
@@ -155,6 +156,7 @@ export function ShowIfControl({
   props: Record<string, unknown>
   readOnly: boolean
 }) {
+  const t = useT()
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
   // An element that holds the page or entry outlet can carry a condition:
   // a query condition makes it a fragment rendered with the page inside it.
@@ -199,32 +201,32 @@ export function ShowIfControl({
 
   const nameIsValid = draft !== null && SHOW_IF_NAME_REGEX.test(draft.name)
   const valueTooLong = draft !== null && needsValue(draft.test) && draft.value.length > SHOW_IF_VALUE_MAX_LENGTH
-  const unreadable = 'This condition could not be read, so nobody gets the element. Pick an option to fix it.'
+  const unreadable = t('site.properties.showIf.unreadable')
   const problem = draft === null
     ? (rule === 'never' ? unreadable : null)
     : draft.name === ''
-      ? 'Name what to test. Until then nobody gets this element.'
+      ? t('site.properties.showIf.nameRequired')
       : !nameIsValid
-        ? 'Use letters, digits, dots, dashes or underscores in the name. Until then nobody gets this element.'
+        ? t('site.properties.showIf.nameInvalid')
         : valueTooLong
-          ? `Keep the value to ${SHOW_IF_VALUE_MAX_LENGTH} characters. Until then nobody gets this element.`
+          ? t('site.properties.showIf.valueTooLong', { max: SHOW_IF_VALUE_MAX_LENGTH })
           : rule === 'never'
             ? unreadable
             : null
   const outletNote = holdsOutlet && draft?.source === 'query'
-    ? ' This element holds the page content, so that content loads after the page, once the address is read.'
+    ? ` ${t('site.properties.showIf.outletNote')}`
     : ''
-  const hint = problem ?? `${HINT[choice]}${outletNote}`
+  const hint = problem ?? `${t(HINT_KEYS[choice])}${outletNote}`
   const locked = readOnly
 
   return (
-    <section className={styles.root} aria-label="Show-if condition" data-testid="show-if-control">
-      <label htmlFor={sourceId} className={styles.label}>Show if</label>
+    <section className={styles.root} aria-label={t('site.properties.showIf.aria')} data-testid="show-if-control">
+      <label htmlFor={sourceId} className={styles.label}>{t('site.properties.showIf.showIf')}</label>
       <Select
         id={sourceId}
         fieldSize="sm"
         value={draft === null && rule === 'never' ? '' : choice}
-        options={SOURCE_OPTIONS}
+        options={SOURCE_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
         disabled={locked}
         onChange={(event) => {
           const next = event.currentTarget.value
@@ -234,7 +236,9 @@ export function ShowIfControl({
       {draft && (
         <>
           <label htmlFor={nameId} className={styles.label}>
-            {draft.source === 'query' ? 'Parameter' : 'Field'}
+            {draft.source === 'query'
+              ? t('site.properties.showIf.parameter')
+              : t('site.properties.showIf.field')}
           </label>
           <DraftInput
             key={`${pageId}:${nodeId}:name`}
@@ -245,12 +249,12 @@ export function ShowIfControl({
             normalize={(raw) => raw.trim()}
             onCommit={(name) => save({ ...draft, name })}
           />
-          <label htmlFor={testId} className={styles.label}>Test</label>
+          <label htmlFor={testId} className={styles.label}>{t('site.properties.showIf.testLabel')}</label>
           <Select
             id={testId}
             fieldSize="sm"
             value={draft.test}
-            options={TEST_OPTIONS}
+            options={TEST_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
             disabled={locked}
             onChange={(event) => {
               const next = event.currentTarget.value
@@ -259,7 +263,7 @@ export function ShowIfControl({
           />
           {needsValue(draft.test) && (
             <>
-              <label htmlFor={valueId} className={styles.label}>Value</label>
+              <label htmlFor={valueId} className={styles.label}>{t('site.properties.showIf.value')}</label>
               <DraftInput
                 key={`${pageId}:${nodeId}:value`}
                 id={valueId}

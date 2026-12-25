@@ -20,6 +20,7 @@
  */
 
 import { memo, use, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useT } from '@admin/i18n'
 import type { InlineEditBinding } from '@core/module-engine'
 import { readInlineEditableText, seedInlineEditableContent } from '@modules/base/shared/inlineText'
 import { activeEditorDocId } from '@site/collab/awarenessState'
@@ -59,6 +60,7 @@ interface NodeRendererProps {
 // React Compiler exception #2: memo() re-render bailout on a hot, recursive
 // per-node canvas renderer (O(N) critical path) — kept intentionally.
 export const NodeRenderer = memo(function NodeRenderer({ nodeId }: NodeRendererProps) {
+  const t = useT()
   // Per-node subscription — editing this node's props only re-renders THIS component.
   // Uses selectActiveCanvasPage (Task #438) so VC canvas mode works alongside page mode.
   const node = useEditorStore((s) => selectActiveCanvasPage(s)?.nodes[nodeId] ?? null)
@@ -233,9 +235,9 @@ export const NodeRenderer = memo(function NodeRenderer({ nodeId }: NodeRendererP
       <div
         className={styles.unknownModule}
         data-instatic-unknown-module=""
-        title={`Unknown module: ${node.moduleId}`}
+        title={t('site.canvas.unknownModule', { id: node.moduleId })}
       >
-        <WarningDiamondSolidIcon size={14} /> Unknown module: {node.moduleId}
+        <WarningDiamondSolidIcon size={14} /> {t('site.canvas.unknownModule', { id: node.moduleId })}
       </div>
     )
   }

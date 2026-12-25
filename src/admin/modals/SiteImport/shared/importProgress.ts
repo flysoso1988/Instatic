@@ -12,6 +12,7 @@
 
 import type { ImportPlan, ImportResult, ImportWarning } from '@core/siteImport'
 import type { ImportResult as CmsImportResult } from '@core/data/bundleSchema'
+import { t as translateNow } from '@admin/i18n'
 
 type RunPhase = 'idle' | 'uploading' | 'applying' | 'done' | 'failed'
 
@@ -159,7 +160,7 @@ export interface CmsRunTotals {
 export function makeCmsRunProgress(totals: CmsRunTotals): RunProgress {
   const progress = makeInitialRunProgress()
   progress.phase = 'applying'
-  progress.currentItem = 'Importing site bundle…'
+  progress.currentItem = translateNow('site.import.progress.importingBundle')
   progress.categories.site = { done: 0, total: totals.site }
   progress.categories.rows = { done: 0, total: totals.rows }
   progress.categories.media = { done: 0, total: totals.media }
@@ -187,9 +188,11 @@ export function makeCmsRunDoneProgress(totals: CmsRunTotals, result: CmsImportRe
 export function describeStaticImportResult(result: ImportResult, mediaSummary: string): string {
   const sheets = result.stylesheets.length
   return [
-    `${result.pages.length} pages`,
-    `${result.styleRules.length} style rules`,
-    ...(sheets > 0 ? [`${sheets} ${sheets === 1 ? 'stylesheet' : 'stylesheets'}`] : []),
+    translateNow('site.import.progress.pagesSummary', { count: result.pages.length }),
+    translateNow('site.import.progress.styleRulesSummary', { count: result.styleRules.length }),
+    ...(sheets > 0
+      ? [translateNow('site.import.progress.stylesheetsSummary', { count: sheets })]
+      : []),
     mediaSummary,
   ].join(' · ')
 }

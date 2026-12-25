@@ -29,8 +29,7 @@ export const siteAgentSliceConfig: AgentSliceConfig = {
     () => getAgentStoreApi<EditorStore>().getState(),
   ),
   dispatchTool: executeAgentTool,
-  // Keep the site-editor wording — the AgentPanel recognises this string
+  // Keep the site-editor wording — the AgentPanel recognises this message
   // prefix and renders the setup CTA.
-  noProviderMessage:
-    'No AI provider configured for the site editor. Open /admin/ai/providers to add a credential, then /admin/ai/defaults to pick one for the "site" scope.',
+  noProviderMessageKey: 'site.agent.noProviderSiteEditor',
 }

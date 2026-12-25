@@ -77,6 +77,7 @@ import { LinkIcon } from 'pixel-art-icons/icons/link'
 import { ListBoxSolidIcon } from 'pixel-art-icons/icons/list-box-solid'
 import { FileTextSolidIcon } from 'pixel-art-icons/icons/file-text-solid'
 import { VideoSolidIcon } from 'pixel-art-icons/icons/video-solid'
+import { useT } from '@admin/i18n'
 import styles from './DomPanel.module.css'
 
 // ─── Search results (flat filtered list) ─────────────────────────────────────
@@ -98,10 +99,11 @@ interface SearchResultsProps {
 }
 
 function SearchResults({ rows, showTag, showClasses, onSelect }: SearchResultsProps) {
+  const t = useT()
   if (rows.length === 0) {
     return (
       <div className={styles.noMatchMsg}>
-        No elements match
+        {t('site.dom.noMatch')}
       </div>
     )
   }
@@ -151,6 +153,7 @@ function SearchResults({ rows, showTag, showClasses, onSelect }: SearchResultsPr
 // ─── Inner panel (needs context from DomTreeProvider) ─────────────────────────
 
 function DomPanelInner({ editable = true }: { editable?: boolean }) {
+  const t = useT()
   const phone = useMobileViewport()
   const { canEditStructure } = useEditorPermissions()
   const singleSelection = useEditorStore((s) => s.selectedNodeIds.length === 1)
@@ -389,7 +392,7 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
             iconColor="var(--text-disabled)"
           />
           {dnd.activeCount > 1 ? (
-            <TreeLabel>{dnd.activeCount} layers</TreeLabel>
+            <TreeLabel>{t('site.dom.layersCount', { count: dnd.activeCount })}</TreeLabel>
           ) : (
             <TreeLabel>{dnd.activeLabel}</TreeLabel>
           )}
@@ -404,7 +407,7 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
       data-panel=""
       data-testid={page ? 'dom-panel-ready' : 'dom-panel'}
       role="complementary"
-      aria-label="DOM tree panel"
+      aria-label={t('site.dom.panelAria')}
       tabIndex={-1}
       onKeyDown={handlePanelKeyDown}
       onFocus={() => setFocusedPanel('domTree')}
@@ -420,8 +423,8 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
             data-testid="dom-tree-search"
             value={searchQuery}
             onValueChange={setSearchQuery}
-            placeholder="Search layers…"
-            aria-label="Search layers"
+            placeholder={t('site.dom.searchPlaceholder')}
+            aria-label={t('site.dom.searchAria')}
             className={styles.searchFill}
           />
           {phone && editable && canEditStructure && singleSelection && page && selectedNodeId && (
@@ -433,10 +436,10 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
               variant="secondary"
               size="sm"
               iconOnly
-              aria-label="Insert module"
+              aria-label={t('site.dom.insertModule')}
               aria-haspopup="dialog"
               aria-expanded={insertOpen}
-              tooltip="Insert module"
+              tooltip={t('site.dom.insertModule')}
               data-testid="dom-tree-insert-module"
               onClick={() => setInsertOpen(true)}
             >
@@ -455,11 +458,11 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
           onContextMenu={handleBackgroundContextMenu}
         >
           {!page ? (
-            <SkeletonTree ariaLabel="Loading layers" />
+            <SkeletonTree ariaLabel={t('site.dom.loadingLayers')} />
           ) : searchQuery.trim() ? (
             /* ── Search results mode: flat filtered list ── */
             <TreeContainer
-              ariaLabel="Page element tree"
+              ariaLabel={t('site.dom.treeAria')}
               testId="dom-panel-tree"
               data-instatic-layer-tree="true"
             >
@@ -489,7 +492,7 @@ function DomPanelInner({ editable = true }: { editable?: boolean }) {
             >
               <DomPanelDndContext.Provider value={dnd.contextValue}>
                 <TreeContainer
-                  ariaLabel="Page element tree"
+                  ariaLabel={t('site.dom.treeAria')}
                   testId="dom-panel-tree"
                   containerRef={treeRef}
                   data-instatic-layer-tree="true"

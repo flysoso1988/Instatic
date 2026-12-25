@@ -1,4 +1,5 @@
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import type { ImportResult as CmsImportResult } from '@core/data/bundleSchema'
 import type { ImportPlan } from '@core/siteImport'
 import { selectedImportCount, type ImportSelection } from './shared/importPlanning'
@@ -56,6 +57,7 @@ export function SiteImportFooter({
   onToggleLog,
   onOpenSite,
 }: SiteImportFooterProps) {
+  const t = useT()
   if (step === 'drop') return null
 
   if (step === 'analyze') {
@@ -65,7 +67,10 @@ export function SiteImportFooter({
       return (
         <>
           <span className={styles.footNote}>
-            {rowCount} {rowCount === 1 ? 'row' : 'rows'} · {mediaCount} media selected
+            {[
+              t('site.import.footer.rowsCount', { count: rowCount }),
+              t('site.import.footer.mediaSelected', { count: mediaCount }),
+            ].join(' · ')}
           </span>
           <Button
             variant="secondary"
@@ -73,7 +78,7 @@ export function SiteImportFooter({
             disabled={cmsBundleState.importing}
             onClick={onBack}
           >
-            Back
+            {t('site.import.footer.back')}
           </Button>
           <Button
             variant={cmsBundleState.strategy === 'replace' ? 'destructive' : 'primary'}
@@ -97,15 +102,18 @@ export function SiteImportFooter({
       <>
         <span className={styles.footNote}>
           {nothingSelected
-            ? 'Nothing is selected to import'
-            : <>
-                {pageCount} {pageCount === 1 ? 'page' : 'pages'} · {ruleCount} rules
-                {sheetCount > 0 && ` · ${sheetCount} ${sheetCount === 1 ? 'stylesheet' : 'stylesheets'}`}
-                {' '}· {mediaCount} media selected
-              </>}
+            ? t('site.import.footer.nothingSelected')
+            : [
+                t('site.import.footer.pagesCount', { count: pageCount }),
+                t('site.import.footer.rulesCount', { count: ruleCount }),
+                ...(sheetCount > 0
+                  ? [t('site.import.footer.stylesheetsCount', { count: sheetCount })]
+                  : []),
+                t('site.import.footer.mediaSelected', { count: mediaCount }),
+              ].join(' · ')}
         </span>
         <Button variant="secondary" type="button" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           variant="primary"
@@ -113,7 +121,7 @@ export function SiteImportFooter({
           disabled={nothingSelected}
           onClick={onAnalyzeNext}
         >
-          Continue →
+          {t('site.import.footer.continue')}
         </Button>
       </>
     )
@@ -123,11 +131,13 @@ export function SiteImportFooter({
     return (
       <>
         <Button variant="secondary" type="button" onClick={onBack}>
-          ← Back
+          {t('site.import.footer.backArrow')}
         </Button>
         {classNameProblemCount > 0 && (
           <span className={styles.footNote}>
-            Fix {classNameProblemCount === 1 ? 'the class name' : `${classNameProblemCount} class names`} marked above to import
+            {classNameProblemCount === 1
+              ? t('site.import.footer.fixSingleClass')
+              : t('site.import.footer.fixMultipleClasses', { count: classNameProblemCount })}
           </span>
         )}
         <Button
@@ -136,7 +146,7 @@ export function SiteImportFooter({
           onClick={onConflictsImport}
           disabled={classNameProblemCount > 0}
         >
-          Import
+          {t('site.import.footer.importButton')}
         </Button>
       </>
     )
@@ -150,15 +160,15 @@ export function SiteImportFooter({
       return (
         <>
           <span className={styles.footNote}>
-            <strong>{siteName}</strong> is ready
+            <strong>{siteName}</strong> {t('site.import.footer.isReady')}
           </span>
           {!cmsDone && (
             <Button variant="ghost" type="button" onClick={onToggleLog}>
-              {logOpen ? 'Hide import log' : 'View import log'}
+              {logOpen ? t('site.import.footer.hideLog') : t('site.import.footer.viewLog')}
             </Button>
           )}
           <Button variant="primary" type="button" onClick={onOpenSite}>
-            {cmsDone ? 'Close' : 'Open site →'}
+            {cmsDone ? t('common.close') : t('site.import.footer.openSite')}
           </Button>
         </>
       )
@@ -167,9 +177,9 @@ export function SiteImportFooter({
     if (phase === 'failed') {
       return (
         <>
-          <span className={styles.footNote}>Import didn’t finish</span>
+          <span className={styles.footNote}>{t('site.import.footer.failed')}</span>
           <Button variant="secondary" type="button" onClick={onClose}>
-            Close
+            {t('common.close')}
           </Button>
         </>
       )
@@ -178,14 +188,14 @@ export function SiteImportFooter({
     const canCancel = phase === 'uploading' || phase === 'idle'
     return (
       <>
-        <span className={styles.footNote}>Keep this window open while importing…</span>
+        <span className={styles.footNote}>{t('site.import.footer.keepWindowOpen')}</span>
         <Button
           variant="secondary"
           type="button"
           disabled={!canCancel}
           onClick={onRunCancel}
         >
-          Cancel
+          {t('common.cancel')}
         </Button>
       </>
     )

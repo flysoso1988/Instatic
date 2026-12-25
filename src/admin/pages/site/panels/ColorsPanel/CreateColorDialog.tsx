@@ -5,6 +5,7 @@ import { Input } from '@ui/components/Input'
 import { CategoryComboBox } from './CategoryComboBox'
 import { ColorValueField } from './ColorValueField'
 import { DEFAULT_NEW_TOKEN_COLOR } from './helpers'
+import { useT } from '@admin/i18n'
 import dialogStyles from '../../../../shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 
 interface CreateColorDialogProps {
@@ -22,6 +23,7 @@ export function CreateColorDialog({
   onCancel,
   onSubmit,
 }: CreateColorDialogProps) {
+  const t = useT()
   const [name, setName] = useState('')
   const [category, setCategory] = useState(defaultCategory)
   const [lightValue, setLightValue] = useState(DEFAULT_NEW_TOKEN_COLOR)
@@ -43,7 +45,7 @@ export function CreateColorDialog({
     <Dialog
       open
       onClose={onCancel}
-      title="Create color"
+      title={t('site.colors.create')}
       size="sm"
       initialFocusRef={nameInputRef}
       footer={
@@ -54,7 +56,7 @@ export function CreateColorDialog({
             type="button"
             onClick={onCancel}
           >
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -63,28 +65,30 @@ export function CreateColorDialog({
             form={FORM_ID}
             disabled={!canSubmit}
           >
-            Create
+            {t('shared.actions.create')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} className={dialogStyles.form} onSubmit={handleSubmit}>
         <div className={dialogStyles.field}>
-          <label htmlFor={nameInputId} className={dialogStyles.label}>Token name</label>
+          <label htmlFor={nameInputId} className={dialogStyles.label}>
+            {t('site.colors.tokenName')}
+          </label>
           <Input
             id={nameInputId}
             ref={nameInputRef}
             fieldSize="sm"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            aria-label="Token name"
+            aria-label={t('site.colors.tokenName')}
             autoComplete="off"
             spellCheck={false}
             prefix="--"
           />
         </div>
         <CategoryComboBox
-          label="Category"
+          label={t('site.colors.category')}
           suggestions={categories}
           value={category}
           onValueChange={setCategory}
@@ -93,9 +97,9 @@ export function CreateColorDialog({
           labelClassName={dialogStyles.label}
         />
         <ColorValueField
-          label="Default color"
-          inputLabel="Default color"
-          swatchLabel="Default color swatch"
+          label={t('site.colors.defaultColor')}
+          inputLabel={t('site.colors.defaultColor')}
+          swatchLabel={t('site.colors.defaultSwatch')}
           value={lightValue}
           onValueChange={setLightValue}
           onCommit={setLightValue}

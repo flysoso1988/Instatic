@@ -34,6 +34,7 @@ import type { NodeTree, PageNode, SiteDocument } from '@core/page-tree'
 import { subtreeHasOutlet, treeHasOutlet } from '@core/templates'
 import { wouldCreateCycle, syncSlotInstances, applySlotSyncResult } from '@core/visualComponents'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import { depthInTree, resolveActiveTreeTarget } from './helpers'
 import { pruneCanvasSelectionDraft } from '../selectionSlice'
 import { insertImportedFragment } from '@core/siteImport'
@@ -125,7 +126,7 @@ function recordPatchChanges(
 function toastOutletBlocked(body: string): void {
   pushToast({
     kind: 'warning',
-    title: 'Only one content outlet',
+    title: translateNow('site.notices.outlet.title'),
     body,
     location: 'site-editor',
   })
@@ -181,9 +182,7 @@ export function createNodeActions(helpers: SiteSliceHelpers): NodeActions {
         return true
       })
       if (blockedByOutlet) {
-        toastOutletBlocked(
-          'This document already has a content outlet — matched content can flow into just one.',
-        )
+        toastOutletBlocked(translateNow('site.notices.outlet.inserted'))
       }
       return accepted && inserted ? newNode.id : ''
     },
@@ -391,9 +390,7 @@ export function createNodeActions(helpers: SiteSliceHelpers): NodeActions {
         return newId ? true : false
       })
       if (blockedByOutlet) {
-        toastOutletBlocked(
-          'Duplicating this would create a second content outlet — a document can hold just one.',
-        )
+        toastOutletBlocked(translateNow('site.notices.outlet.duplicated'))
       }
       return newId
     },
@@ -418,9 +415,7 @@ export function createNodeActions(helpers: SiteSliceHelpers): NodeActions {
         return newIds.length > 0
       })
       if (blockedByOutlet) {
-        toastOutletBlocked(
-          'Duplicating the content outlet was skipped — a document can hold just one.',
-        )
+        toastOutletBlocked(translateNow('site.notices.outlet.duplicateSkipped'))
       }
       return newIds
     },

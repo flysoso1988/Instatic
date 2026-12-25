@@ -1,5 +1,6 @@
 /** The design canvas picker for viewport and custom style contexts. */
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import type { Breakpoint, ConditionDef } from '@core/page-tree'
 import { conditionLabel } from '@core/page-tree'
@@ -35,6 +36,7 @@ interface ContextSelectorProps {
 }
 
 export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: ContextSelectorProps) {
+  const t = useT()
   const breakpoints = useEditorStore((s) => s.site?.breakpoints ?? EMPTY_BREAKPOINTS)
   const conditions = useEditorStore((s) => s.site?.conditions ?? EMPTY_CONDITIONS)
   const activeBreakpointId = useEditorStore((s) => s.activeBreakpointId)
@@ -79,7 +81,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
     ...breakpoints.map(bp => ({
       id: bp.id, label: bp.label, detail: `${bp.width}px`, icon: <BreakpointIcon name={bp.icon} />,
       active: !activeCondition && bp.id === activeBp.id,
-      pick: () => onPickBreakpoint(bp.id), edit: { bp }, kind: 'breakpoint',
+      pick: () => onPickBreakpoint(bp.id), edit: { bp }, kind: 'breakpoint' as const,
       remove: breakpoints.length > 1 ? () => removeBreakpoint(bp.id) : null,
     })),
     ...conditions.map(def => {
@@ -88,11 +90,16 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
         id: def.id, label: def.label, detail: def.label.trim() === query.trim() ? null : query,
         icon: <SlidersHorizontalIcon size={12} aria-hidden="true" />,
         active: def.id === activeConditionId,
-        pick: () => setActiveConditionId(def.id), edit: { def }, kind: 'condition',
+        pick: () => setActiveConditionId(def.id), edit: { def }, kind: 'condition' as const,
         remove: () => removeCondition(def.id),
       }
     }),
   ]
+  const kindLabel = (kind: 'breakpoint' | 'condition') => t(
+    kind === 'breakpoint'
+      ? 'site.canvas.context.kinds.breakpoint'
+      : 'site.canvas.context.kinds.condition',
+  )
 
   return (
     <div
@@ -100,7 +107,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
       data-testid="canvas-context-selector"
       onClick={stopCanvasInteraction}
       onMouseDown={stopCanvasInteraction}
-      aria-label="Editing context"
+      aria-label={t('site.canvas.context.editingContext')}
     >
       <div className={styles.notch} data-canvas-context-notch="">
         <Button
@@ -111,8 +118,10 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
           className={styles.triggerPill}
           aria-haspopup="menu"
           aria-expanded={menu !== null}
-          aria-label={`Editing context: ${label}`}
-          tooltip={compact ? `Editing context: ${label}` : 'Editing context'}
+          aria-label={t('site.canvas.context.editingContextWithLabel', { label })}
+          tooltip={compact
+            ? t('site.canvas.context.editingContextWithLabel', { label })
+            : t('site.canvas.context.editingContext')}
           onClick={() => setMenu(menu ? null : 'pick')}
           onKeyDown={(event) => {
             event.stopPropagation()
@@ -137,7 +146,9 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
       {menu && (
         <ContextMenu
           ref={menuRef}
-          ariaLabel={menu === 'pick' ? 'Editing context' : 'Manage contexts'}
+          ariaLabel={menu === 'pick'
+            ? t('site.canvas.context.editingContext')
+            : t('site.canvas.context.manageContextsAria')}
           maxHeight={400}
           onKeyDown={(event) => {
             event.stopPropagation()
@@ -184,7 +195,10 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
                 <>
                   <ContextMenuItem
                     className={styles.menuRowMain}
-                    aria-label={`Edit ${context.label} ${context.kind}`}
+                    aria-label={t('site.canvas.context.editContextAria', {
+                      label: context.label,
+                      kind: kindLabel(context.kind),
+                    })}
                     onClick={() => { closeMenu(); setDialog(context.edit) }}
                   >
                     <EditSolidIcon size={12} aria-hidden="true" />
@@ -194,7 +208,10 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
                     <ContextMenuItem
                       danger
                       className={styles.remove}
-                      aria-label={`Delete ${context.label} ${context.kind}`}
+                      aria-label={t('site.canvas.context.deleteContextAria', {
+                        label: context.label,
+                        kind: kindLabel(context.kind),
+                      })}
                       onClick={context.remove}
                     >
                       <CloseIcon size={12} aria-hidden="true" />
@@ -208,7 +225,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
           {menu === 'manage' && (
             <ContextMenuItem className={styles.menuRowMain} onClick={() => { closeMenu(); setDialog('add') }}>
               <PlusIcon size={12} aria-hidden="true" />
-              Add context…
+              {t('site.canvas.context.addContext')}
             </ContextMenuItem>
           )}
           <ContextMenuItem
@@ -216,7 +233,9 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
             onClick={() => setMenu(menu === 'pick' ? 'manage' : 'pick')}
           >
             <SlidersHorizontalIcon size={12} aria-hidden="true" />
-            {menu === 'pick' ? 'Manage contexts…' : 'Back to picker'}
+            {menu === 'pick'
+              ? t('site.canvas.context.manageContexts')
+              : t('site.canvas.context.backToPicker')}
           </ContextMenuItem>
         </ContextMenu>
       )}

@@ -12,8 +12,8 @@ import { pagesProvider } from '../providers/pagesProvider'
 
 export const pagesScope: Scope = {
   id: 'pages',
-  title: 'Switch to page',
-  placeholder: 'Search pages…',
+  titleKey: 'spotlight.scopes.pages.title',
+  placeholderKey: 'spotlight.scopes.pages.placeholder',
   commands: () => [],
   providers: [pagesProvider],
 }

@@ -10,6 +10,7 @@ import { Checkbox } from '@ui/components/Checkbox'
 import { Select } from '@ui/components/Select'
 import { FileTextSolidIcon } from 'pixel-art-icons/icons/file-text-solid'
 import type { ImportPlan, StylesheetImportMode } from '@core/siteImport'
+import { useT } from '@admin/i18n'
 import styles from './AnalyzeStep.module.css'
 
 interface StylesheetModeRowsProps {
@@ -28,6 +29,7 @@ export function StylesheetModeRows({
   onToggleStylesheet,
   onStylesheetModeChange,
 }: StylesheetModeRowsProps) {
+  const t = useT()
   if (plan.linkedStylesheets.length === 0) return null
 
   return (
@@ -44,7 +46,7 @@ export function StylesheetModeRows({
                 checked={on}
                 boxSize="sm"
                 onCheckedChange={() => onToggleStylesheet(sheet.path)}
-                aria-label={`Include stylesheet ${sheet.path}`}
+                aria-label={t('site.import.stylesheetModes.includeAria', { path: sheet.path })}
               />
             ) : (
               <span className={styles.fileBadge} aria-hidden="true">
@@ -55,17 +57,17 @@ export function StylesheetModeRows({
               <span className={styles.title}>{sheet.path}</span>
               <span className={styles.meta}>
                 {kept
-                  ? `Imported as a stylesheet file, scoped to ${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`
-                  : `Converted to editable style rules · used by ${sheet.pageSources.length} ${sheet.pageSources.length === 1 ? 'page' : 'pages'}`}
+                  ? t('site.import.stylesheetModes.importedAsFile', { count: pageCount })
+                  : t('site.import.stylesheetModes.convertedRules', { count: sheet.pageSources.length })}
               </span>
             </div>
             <Select
               value={sheet.mode}
               disabled={busy}
-              aria-label={`Import mode for ${sheet.path}`}
+              aria-label={t('site.import.stylesheetModes.modeAria', { path: sheet.path })}
               options={[
-                { value: 'convert', label: 'Editable style rules' },
-                { value: 'file', label: 'Keep as stylesheet' },
+                { value: 'convert', label: t('site.import.stylesheetModes.modeConvert') },
+                { value: 'file', label: t('site.import.stylesheetModes.modeFile') },
               ]}
               onChange={(e) =>
                 onStylesheetModeChange(sheet.path, e.target.value === 'file' ? 'file' : 'convert')}

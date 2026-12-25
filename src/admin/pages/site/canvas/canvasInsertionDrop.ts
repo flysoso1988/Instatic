@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import type { Page } from '@core/page-tree'
 import { registry } from '@core/module-engine'
 import type { InsertLocation } from '@site/store/insertLocation'
@@ -12,6 +13,12 @@ import {
 } from './canvasDnd'
 
 const CANVAS_VIEWPORT_SELECTOR = '[data-breakpoint-id]'
+
+const POSITION_KEYS = {
+  inside: 'site.canvas.dropPositions.inside',
+  before: 'site.canvas.dropPositions.before',
+  after: 'site.canvas.dropPositions.after',
+} as const
 
 export interface CanvasDropPreview {
   left: number
@@ -89,14 +96,25 @@ export function resolveCanvasPointerInsertionDrop({
   if (!target) {
     return {
       location: { parentId: canvasPage.rootNodeId, index: undefined },
-      preview: fixedPreviewForViewport(viewport, 'inside', `${label} at page root`),
+      preview: fixedPreviewForViewport(
+        viewport,
+        'inside',
+        translateNow('site.canvas.dropAtPageRoot', { label }),
+      ),
       breakpointId,
     }
   }
 
   return {
     location: { parentId: target.parentId, index: target.index },
-    preview: fixedPreviewForTarget(viewport, target, `${label} ${target.position}`),
+    preview: fixedPreviewForTarget(
+      viewport,
+      target,
+      translateNow('site.canvas.dropPosition', {
+        label,
+        position: translateNow(POSITION_KEYS[target.position]),
+      }),
+    ),
     breakpointId,
   }
 }

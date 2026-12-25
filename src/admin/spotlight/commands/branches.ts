@@ -8,13 +8,14 @@
 import { MAIN_BRANCH_ID } from '@core/branches'
 import { isOnMainBranch, switchBranch, useBranchStore } from '@admin/state/branchStore'
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 export function getBranchesCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'branches.switch',
-      title: 'Switch branch…',
-      subtitle: 'Open the branch switcher',
+      titleKey: 'spotlight.commands.branches.switch.title',
+      subtitleKey: 'spotlight.commands.branches.switch.subtitle',
       group: 'branches',
       iconName: 'git-branch-solid',
       keywords: ['branch', 'switch', 'checkout', 'workspace'],
@@ -24,11 +25,11 @@ export function getBranchesCommands(): Command[] {
         ctx.closeSpotlight()
         useBranchStore.getState().openSwitcher('list')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'branches.create',
-      title: 'Create branch…',
-      subtitle: 'Fork the current branch into a private copy',
+      titleKey: 'spotlight.commands.branches.create.title',
+      subtitleKey: 'spotlight.commands.branches.create.subtitle',
       group: 'branches',
       iconName: 'git-branch-solid',
       keywords: ['branch', 'create', 'new', 'fork'],
@@ -38,11 +39,11 @@ export function getBranchesCommands(): Command[] {
         ctx.closeSpotlight()
         useBranchStore.getState().openSwitcher('create')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'branches.switchMain',
-      title: 'Switch to main',
-      subtitle: 'Back to the live site',
+      titleKey: 'spotlight.commands.branches.switchMain.title',
+      subtitleKey: 'spotlight.commands.branches.switchMain.subtitle',
       group: 'branches',
       iconName: 'circle-dot-solid',
       keywords: ['branch', 'main', 'live', 'switch'],
@@ -53,11 +54,11 @@ export function getBranchesCommands(): Command[] {
         ctx.closeSpotlight()
         switchBranch(MAIN_BRANCH_ID)
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'branches.manage',
-      title: 'Manage branches…',
-      subtitle: 'Rename or delete branches',
+      titleKey: 'spotlight.commands.branches.manage.title',
+      subtitleKey: 'spotlight.commands.branches.manage.subtitle',
       group: 'branches',
       iconName: 'edit-solid',
       keywords: ['branch', 'manage', 'rename', 'delete'],
@@ -69,6 +70,6 @@ export function getBranchesCommands(): Command[] {
         ctx.closeSpotlight()
         useBranchStore.getState().openManage()
       },
-    },
+    }),
   ]
 }

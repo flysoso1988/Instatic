@@ -10,6 +10,7 @@ import type {
   SiteExplorerTreeSectionModel,
 } from './siteExplorerModel'
 import type { SiteExplorerContextTarget, SiteExplorerAnySectionModel, SiteExplorerSectionGroup } from './siteExplorerPanelTypes'
+import { useT } from '@admin/i18n'
 
 interface SiteExplorerPanelSectionsProps {
   /** Which group of sections to render — `site` (pages/templates/components)
@@ -96,14 +97,15 @@ export function SiteExplorerPanelSections({
   onContextMenuFolder,
   onKeyDownFolder,
 }: SiteExplorerPanelSectionsProps) {
+  const t = useT()
   return (
     <>
       {sectionGroup === 'site' && <GlobalHeadSettings />}
       {sectionGroup === 'site' && pageTreeModel && (
         <SiteExplorerTreeSection
-          title="Pages"
+          title={t('site.explorer.sections.pages')}
           count={normalPageCount}
-          actionLabel="New page"
+          actionLabel={t('site.explorer.actions.newPage')}
           onAction={onCreatePage}
           model={pageTreeModel}
           dropTarget={explorerDnd.target}
@@ -124,9 +126,9 @@ export function SiteExplorerPanelSections({
 
       {sectionGroup === 'site' && templateTreeModel && (
         <SiteExplorerTreeSection
-          title="Templates"
+          title={t('site.explorer.sections.templates')}
           count={templatePageCount}
-          actionLabel="New template"
+          actionLabel={t('site.explorer.actions.newTemplate')}
           onAction={onCreateTemplate}
           model={templateTreeModel}
           dropTarget={explorerDnd.target}
@@ -147,9 +149,9 @@ export function SiteExplorerPanelSections({
 
       {sectionGroup === 'site' && componentTreeModel && (
         <SiteExplorerTreeSection
-          title="Components"
+          title={t('site.explorer.sections.components')}
           count={componentCount}
-          actionLabel="New component"
+          actionLabel={t('site.explorer.actions.newComponent')}
           onAction={onCreateComponent}
           model={componentTreeModel}
           dropTarget={explorerDnd.target}
@@ -170,9 +172,9 @@ export function SiteExplorerPanelSections({
 
       {sectionGroup === 'code' && styleTreeModel && (
         <SiteExplorerTreeSection
-          title="Styles"
+          title={t('site.explorer.sections.styles')}
           count={styleCount}
-          actionLabel="New stylesheet"
+          actionLabel={t('site.explorer.actions.newStylesheet')}
           onAction={onCreateStyle}
           model={styleTreeModel}
           dropTarget={explorerDnd.target}
@@ -193,9 +195,9 @@ export function SiteExplorerPanelSections({
 
       {sectionGroup === 'code' && scriptTreeModel && (
         <SiteExplorerTreeSection
-          title="Scripts"
+          title={t('site.explorer.sections.scripts')}
           count={scriptCount}
-          actionLabel="New script"
+          actionLabel={t('site.explorer.actions.newScript')}
           onAction={onCreateScript}
           model={scriptTreeModel}
           dropTarget={explorerDnd.target}

@@ -15,9 +15,11 @@ import { BulletlistSolidIcon } from 'pixel-art-icons/icons/bulletlist-solid'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
 import { formatRelativeTime } from '@core/utils/relativeTime'
+import { useT } from '@admin/i18n'
 import styles from './AgentPanel.module.css'
 
 export function ConversationHistory() {
+  const t = useT()
   const conversations = useAgentStore((s) => s.agentConversations)
   const activeId = useAgentStore((s) => s.agentConversationId)
   const loadAgentConversations = useAgentStore((s) => s.loadAgentConversations)
@@ -48,10 +50,10 @@ export function ConversationHistory() {
         iconOnly
         disabled={controlsDisabled}
         onClick={() => setOpen((v) => !v)}
-        tooltip="Chat history"
+        tooltip={t('site.agentPanel.history.tooltip')}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Conversation history"
+        aria-label={t('site.agentPanel.history.label')}
       >
         <BulletlistSolidIcon size={14} />
       </Button>
@@ -64,7 +66,7 @@ export function ConversationHistory() {
           offset={6}
           minWidth={260}
           maxHeight={360}
-          ariaLabel="Conversation history"
+          ariaLabel={t('site.agentPanel.history.label')}
           onClose={() => setOpen(false)}
         >
           <ContextMenuItem
@@ -75,12 +77,12 @@ export function ConversationHistory() {
             }}
           >
             <PlusIcon size={12} aria-hidden="true" />
-            <span>New chat</span>
+            <span>{t('site.agentPanel.newChat')}</span>
           </ContextMenuItem>
           <ContextMenuSeparator />
           {conversations.length === 0 ? (
             <ContextMenuItem disabled>
-              <span>No chats yet.</span>
+              <span>{t('site.agentPanel.history.empty')}</span>
             </ContextMenuItem>
           ) : (
             conversations.map((conv) => {
@@ -110,7 +112,7 @@ export function ConversationHistory() {
                       tabIndex={controlsDisabled ? -1 : 0}
                       aria-disabled={controlsDisabled}
                       className={styles.historyItemDelete}
-                      aria-label={`Delete chat "${conv.title}"`}
+                      aria-label={t('site.agentPanel.history.deleteChat', { title: conv.title })}
                       onClick={(e) => {
                         e.stopPropagation()
                         if (controlsDisabled) return

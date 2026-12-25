@@ -9,13 +9,14 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 export function getHelpCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'help.shortcuts',
-      title: 'Show keyboard shortcuts',
-      subtitle: 'Browse all keyboard shortcuts',
+      titleKey: 'spotlight.commands.help.shortcuts.title',
+      subtitleKey: 'spotlight.commands.help.shortcuts.subtitle',
       group: 'help',
       iconName: 'command',
       keywords: ['shortcuts', 'keyboard', 'hotkeys', 'keybindings', 'help', 'cheatsheet'],
@@ -25,12 +26,12 @@ export function getHelpCommands(): Command[] {
         const { useEditorStore } = await import('@site/store/store')
         useEditorStore.getState().openSettings('shortcuts')
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'help.documentation',
-      title: 'Open documentation',
-      subtitle: 'View the Instatic docs',
+      titleKey: 'spotlight.commands.help.documentation.title',
+      subtitleKey: 'spotlight.commands.help.documentation.subtitle',
       group: 'help',
       iconName: 'book-open-solid',
       keywords: ['docs', 'documentation', 'help', 'guide', 'reference'],
@@ -39,12 +40,12 @@ export function getHelpCommands(): Command[] {
         ctx.closeSpotlight()
         window.open('https://github.com/corebunch/instatic/blob/main/docs/', '_blank', 'noopener,noreferrer')
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'help.reportIssue',
-      title: 'Report an issue',
-      subtitle: 'Open GitHub Issues to report a bug or request a feature',
+      titleKey: 'spotlight.commands.help.reportIssue.title',
+      subtitleKey: 'spotlight.commands.help.reportIssue.subtitle',
       group: 'help',
       iconName: 'circle-alert-solid',
       keywords: ['report', 'issue', 'bug', 'feedback', 'github'],
@@ -53,12 +54,12 @@ export function getHelpCommands(): Command[] {
         ctx.closeSpotlight()
         window.open('https://github.com/corebunch/instatic/issues/new', '_blank', 'noopener,noreferrer')
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'help.about',
-      title: 'About Instatic',
-      subtitle: 'Version information and license',
+      titleKey: 'spotlight.commands.help.about.title',
+      subtitleKey: 'spotlight.commands.help.about.subtitle',
       group: 'help',
       iconName: 'book-open-solid',
       keywords: ['about', 'version', 'license', 'info'],
@@ -68,12 +69,12 @@ export function getHelpCommands(): Command[] {
         // Navigate to About section in settings when available, else open docs
         window.open('https://github.com/corebunch/instatic', '_blank', 'noopener,noreferrer')
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'help.copyEnvInfo',
-      title: 'Copy environment info',
-      subtitle: 'Copy browser, OS, and version info for bug reports',
+      titleKey: 'spotlight.commands.help.copyEnvInfo.title',
+      subtitleKey: 'spotlight.commands.help.copyEnvInfo.subtitle',
       group: 'help',
       iconName: 'copy-solid',
       keywords: ['copy', 'environment', 'info', 'debug', 'browser', 'version', 'bug report'],
@@ -91,6 +92,6 @@ export function getHelpCommands(): Command[] {
           // Clipboard API may be unavailable in non-secure contexts; silently ignore.
         })
       },
-    },
+    }),
   ]
 }

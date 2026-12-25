@@ -43,6 +43,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import type { ActiveStyleTarget } from '@site/store/useActiveStyleTarget'
 import { useEditorPermissions } from '@site/editorPermissionsContext'
@@ -101,6 +102,7 @@ export function CanvasGradientGizmo({
   active,
   target,
 }: UseCanvasGradientGizmoOptions) {
+  const t = useT()
   const permissions = useEditorPermissions()
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
   const activeBreakpointId = useEditorStore((s) => s.activeBreakpointId)
@@ -288,7 +290,7 @@ export function CanvasGradientGizmo({
         style={{ '--gizmo-x': `${capPoint.x}px`, '--gizmo-y': `${capPoint.y}px` } as GizmoVars}
         role="slider"
         tabIndex={0}
-        aria-label="Gradient angle"
+        aria-label={t('site.canvas.gradient.angleAria')}
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(gradient.angle)}
@@ -317,7 +319,7 @@ export function CanvasGradientGizmo({
             }
             role="slider"
             tabIndex={0}
-            aria-label={`Gradient stop ${index + 1}`}
+            aria-label={t('site.canvas.gradient.stopAria', { number: index + 1 })}
             aria-valuemin={0}
             aria-valuemax={1}
             aria-valuenow={Number(stop.pos.toFixed(2))}

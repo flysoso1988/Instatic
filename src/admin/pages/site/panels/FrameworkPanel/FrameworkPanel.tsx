@@ -18,13 +18,14 @@ import { SpacingTab } from '@site/panels/SpacingPanel'
 import type { FrameworkPanelTab } from '@site/store/slices/uiSlice'
 import { FrameworkHome } from './FrameworkHome'
 import { FrameworkManagerHost } from './FrameworkManagerHost'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './FrameworkPanel.module.css'
 
-const TABS: ReadonlyArray<{ value: FrameworkPanelTab; label: string }> = [
-  { value: 'home', label: 'Overview' },
-  { value: 'colors', label: 'Colors' },
-  { value: 'typography', label: 'Type' },
-  { value: 'spacing', label: 'Space' },
+const TABS: ReadonlyArray<{ value: FrameworkPanelTab; label: TranslationKey }> = [
+  { value: 'home', label: 'site.framework.tabs.overview' },
+  { value: 'colors', label: 'site.framework.tabs.colors' },
+  { value: 'typography', label: 'site.framework.tabs.typography' },
+  { value: 'spacing', label: 'site.framework.tabs.spacing' },
 ]
 
 export function FrameworkPanel({
@@ -32,6 +33,7 @@ export function FrameworkPanel({
   dragHandleProps,
   onToggleMode,
 }: DockablePanelProps) {
+  const t = useT()
   const tab = useEditorStore((s) => s.frameworkPanelTab)
   const setTab = useEditorStore((s) => s.setFrameworkPanelTab)
   const setOpen = useEditorStore((s) => s.setFrameworkPanelOpen)
@@ -40,20 +42,20 @@ export function FrameworkPanel({
   return (
     <Panel
       panelId="framework"
-      title="Framework"
+      title={t('site.framework.title')}
       testId="framework-panel"
       onClose={() => setOpen(false)}
       mode={mode}
       dragHandleProps={dragHandleProps}
       onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dockLocation={t('site.sidebars.leftSidebar')}
       headerActions={
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label="Manage Core Framework"
-          tooltip="Manage framework"
+          aria-label={t('site.framework.manageAria')}
+          tooltip={t('site.framework.manageFramework')}
           onClick={() => setManagerOpen(true)}
         >
           <SlidersHorizontalIcon size={13} aria-hidden="true" />
@@ -64,7 +66,7 @@ export function FrameworkPanel({
       <div className={styles.tabsRow}>
         <SegmentedControl<FrameworkPanelTab>
           value={tab}
-          options={TABS}
+          options={TABS.map((option) => ({ value: option.value, label: t(option.label) }))}
           onChange={setTab}
           size="sm"
           fullWidth

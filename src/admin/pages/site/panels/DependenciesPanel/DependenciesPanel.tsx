@@ -5,6 +5,7 @@ import {
   useAutoFocusPanel,
   type DockablePanelProps,
 } from '@admin/shared/Panel'
+import { useT } from '@admin/i18n'
 import { RegistryPanel } from './RegistryPanel'
 
 export function DependenciesPanel({
@@ -12,6 +13,7 @@ export function DependenciesPanel({
   dragHandleProps,
   onToggleMode,
 }: DockablePanelProps) {
+  const t = useT()
   const isOpen = useEditorStore((s) => s.dependenciesPanelOpen)
   const setDependenciesPanelOpen = useEditorStore((s) => s.setDependenciesPanelOpen)
   const panelRef = useRef<HTMLElement>(null)
@@ -24,13 +26,13 @@ export function DependenciesPanel({
     <Panel
       ref={panelRef}
       panelId="dependencies"
-      title="Dependencies"
+      title={t('site.dependencies.title')}
       testId="dependencies-panel"
       onClose={() => setDependenciesPanelOpen(false)}
       mode={mode}
       dragHandleProps={dragHandleProps}
       onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dockLocation={t('site.sidebars.leftSidebar')}
       body="bare"
     >
       <RegistryPanel />

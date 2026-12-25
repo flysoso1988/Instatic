@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { registry } from '@core/module-engine'
 import {
   getNodeClassNames,
@@ -33,12 +34,14 @@ export function CanvasTreeLadderRowButton({
   onHighlight,
   onCommit,
 }: CanvasTreeLadderRowButtonProps) {
+  const t = useT()
   const definition = registry.get(node.moduleId)
   const displayName = getNodeDisplayName(node, definition, visualComponents)
   const htmlTag = getNodeHtmlTag(node, definition)
   const classNames = getNodeClassNames(node, styleRules)
   const visibleClassNames = classNames.slice(0, 2)
   const extraClassCount = Math.max(0, classNames.length - visibleClassNames.length)
+  const relationLabel = t(treeLadderRelationKey(row))
 
   return (
     <Button
@@ -51,7 +54,7 @@ export function CanvasTreeLadderRowButton({
       data-relation={row.relation}
       active={highlighted}
       aria-current={highlighted ? 'true' : undefined}
-      aria-label={`${displayName} ${treeLadderRelationLabel(row)}`}
+      aria-label={t('site.canvas.treeLadder.rowAria', { name: displayName, relation: relationLabel })}
       style={{ '--tree-ladder-depth': row.depth } as CSSProperties}
       onMouseEnter={() => onHighlight(row.nodeId)}
       onPointerDown={(event) => event.stopPropagation()}
@@ -76,13 +79,15 @@ export function CanvasTreeLadderRowButton({
           <span className={styles.treeLadderClassMore}>+{extraClassCount}</span>
         )}
       </span>
-      <span className={styles.treeLadderRelation}>{treeLadderRelationLabel(row)}</span>
+      <span className={styles.treeLadderRelation}>{relationLabel}</span>
     </Button>
   )
 }
 
-function treeLadderRelationLabel(row: CanvasTreeLadderRow): string {
-  if (row.relation === 'current') return 'current'
-  if (row.relation === 'firstChild') return 'first child'
-  return row.depth === 0 ? 'root' : 'parent'
+function treeLadderRelationKey(row: CanvasTreeLadderRow): TranslationKey {
+  if (row.relation === 'current') return 'site.canvas.treeLadder.relations.current'
+  if (row.relation === 'firstChild') return 'site.canvas.treeLadder.relations.firstChild'
+  return row.depth === 0
+    ? 'site.canvas.treeLadder.relations.root'
+    : 'site.canvas.treeLadder.relations.parent'
 }

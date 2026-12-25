@@ -35,6 +35,7 @@ import { useStandaloneMediaEditor } from '@admin/pages/media/hooks/useStandalone
 import { primeCmsMediaAssetCache } from '@admin/pages/media/hooks/useCmsMediaAssetByPath'
 import styles from './controls.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 
 // Lazy-load the modal so the entire MediaPage stack (folders / canvas /
 // viewer / upload queue) doesn't ship in the eager admin-layouts chunk.
@@ -54,10 +55,10 @@ interface MediaLibraryControlProps extends ControlProps<string> {
   mediaKind: MediaKind
 }
 
-const MEDIA_SOURCE_OPTIONS = [
-  { value: 'library', label: 'Library', ariaLabel: 'Media library' },
-  { value: 'url', label: 'URL', ariaLabel: 'Custom URL' },
-] satisfies ReadonlyArray<{ value: MediaMode; label: string; ariaLabel: string }>
+const MEDIA_SOURCE_OPTIONS: ReadonlyArray<{ value: MediaMode; labelKey: TranslationKey; ariaLabelKey: TranslationKey }> = [
+  { value: 'library', labelKey: 'site.propertyControls.mediaLibrary.sourceLibrary', ariaLabelKey: 'site.propertyControls.mediaLibrary.sourceLibraryAria' },
+  { value: 'url', labelKey: 'site.propertyControls.mediaLibrary.sourceUrl', ariaLabelKey: 'site.propertyControls.mediaLibrary.sourceUrlAria' },
+]
 
 function isLocalMediaPath(value: string): boolean {
   if (!value.startsWith('/') || value.startsWith('//')) return false
@@ -99,6 +100,7 @@ export function MediaLibraryControl({
   labelAction,
   mediaKind,
 }: MediaLibraryControlProps) {
+  const t = useT()
   const currentValue = String(value ?? '')
   const [mode, setMode] = useState<MediaMode>(() => startsInUrlMode(currentValue) ? 'url' : 'library')
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -131,14 +133,18 @@ export function MediaLibraryControl({
       })
       .catch((err) => {
         if (!cancelled) {
-          const message = getErrorMessage(err, 'Unable to load media library')
-          setLibraryError(message === 'Unauthorized' ? 'Sign in again to use CMS media.' : message)
+          const message = getErrorMessage(err, translateNow('site.propertyControls.mediaLibrary.loadFailed'))
+          setLibraryError(message === 'Unauthorized'
+            ? translateNow('site.propertyControls.mediaLibrary.unauthorized')
+            : message)
         }
       })
     return () => { cancelled = true }
   }, [])
 
-  const modeLabel = mediaKind === 'image' ? 'image' : 'video'
+  const modeLabel = mediaKind === 'image'
+    ? t('site.propertyControls.mediaLibrary.kindImage')
+    : t('site.propertyControls.mediaLibrary.kindVideo')
   const validCurrentValue = isValidMediaUrl(currentValue, mediaKind)
   const currentAsset = cmsAssets.find((asset) => asset.publicPath === currentValue) ?? null
   const viewerAsset = cmsAssets.find((asset) => asset.id === viewerAssetId) ?? null
@@ -201,19 +207,23 @@ export function MediaLibraryControl({
       disabled={disabled}
       labelSuffix={mode === 'url' && urlError ? (
         <span className={controlRowStyles.labelError} role="alert">
-          Invalid {modeLabel} URL
+          {t('site.propertyControls.mediaLibrary.invalidUrl', { mode: modeLabel })}
         </span>
       ) : undefined}
     >
       <div className={styles.mediaPicker}>
         <SegmentedControl<MediaMode>
           value={mode}
-          options={MEDIA_SOURCE_OPTIONS}
+          options={MEDIA_SOURCE_OPTIONS.map((option) => ({
+            value: option.value,
+            label: t(option.labelKey),
+            ariaLabel: t(option.ariaLabelKey),
+          }))}
           onChange={setMode}
           size="sm"
           fullWidth
           disabled={disabled}
-          aria-label={`${label ?? propKey} source`}
+          aria-label={t('site.propertyControls.mediaLibrary.sourceAria', { label: label ?? propKey })}
         />
 
         {mode === 'library' ? (
@@ -222,7 +232,7 @@ export function MediaLibraryControl({
               asset={currentAsset}
               hasValue={Boolean(currentValue)}
               fallbackLabel={fallbackFilename}
-              fallbackHint="Saved path"
+              fallbackHint={t('site.propertyControls.mediaLibrary.savedPath')}
               mediaKind={mediaKind}
               subjectLabel={modeLabel}
               disabled={disabled}
@@ -240,7 +250,7 @@ export function MediaLibraryControl({
               <div className={styles.imagePreview}>
                 <img
                   src={currentValue}
-                  alt="preview"
+                  alt={t('site.propertyControls.mediaLibrary.previewAlt')}
                   className={styles.imagePreviewImg}
                   onError={(event) => {
                     ;(event.target as HTMLImageElement).style.display = 'none'

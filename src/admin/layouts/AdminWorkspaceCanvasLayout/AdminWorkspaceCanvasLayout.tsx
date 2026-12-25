@@ -23,6 +23,7 @@ import { useWorkspaceLayoutPersistence } from '@admin/state/useWorkspaceLayoutPe
 import { Button } from '@ui/components/Button'
 import { cn } from '@ui/cn'
 import { Settings2SolidIcon } from 'pixel-art-icons/icons/settings-2-solid'
+import { useT } from '@admin/i18n'
 import { canRunPluginBackgroundWork } from '@admin/access'
 import type { AdminWorkspace } from '@admin/workspace'
 import styles from '../AdminCanvasLayout/AdminCanvasLayout.module.css'
@@ -116,7 +117,9 @@ interface WorkspaceRightPanelNotchProps {
 }
 
 function WorkspaceRightPanelNotch({ workspace, onOpen }: WorkspaceRightPanelNotchProps) {
-  const label = workspace === 'content' ? 'settings' : 'inspector'
+  const t = useT()
+  const panelLabel = workspace === 'content' ? t('site.layout.settingsPanel') : t('site.layout.inspectorPanel')
+  const openLabel = workspace === 'content' ? t('site.layout.openSettingsPanel') : t('site.layout.openInspectorPanel')
   const testId = workspace === 'content' ? 'content-settings-notch' : `${workspace}-inspector-notch`
   const stopCanvasInteraction = (event: SyntheticEvent) => {
     event.stopPropagation()
@@ -128,7 +131,7 @@ function WorkspaceRightPanelNotch({ workspace, onOpen }: WorkspaceRightPanelNotc
       data-testid={testId}
       onClick={stopCanvasInteraction}
       onMouseDown={stopCanvasInteraction}
-      aria-label={`${label} panel`}
+      aria-label={panelLabel}
     >
       <div className={workspaceStyles.rightPanelNotch}>
         <Button
@@ -136,8 +139,8 @@ function WorkspaceRightPanelNotch({ workspace, onOpen }: WorkspaceRightPanelNotc
           size="micro"
           iconOnly
           className={workspaceStyles.rightPanelNotchButton}
-          aria-label={`Open ${label} panel`}
-          tooltip={`Open ${label} panel`}
+          aria-label={openLabel}
+          tooltip={openLabel}
           onClick={onOpen}
         >
           <Settings2SolidIcon size={13} aria-hidden="true" />
@@ -153,6 +156,7 @@ interface WorkspaceRightSidebarProps {
 }
 
 function WorkspaceRightSidebar({ hidden, contentPanel }: WorkspaceRightSidebarProps) {
+  const t = useT()
   const sidebarRef = useRef<HTMLElement | null>(null)
   const rightPanel = useWorkspaceLayout((s) => s.rightPanel)
   const setRightPanel = useWorkspaceLayout((s) => s.setRightPanel)
@@ -179,7 +183,7 @@ function WorkspaceRightSidebar({ hidden, contentPanel }: WorkspaceRightSidebarPr
           targetRef={sidebarRef}
           cssVariable="--right-sidebar-panel-width"
           layoutCssVariable="--right-sidebar-panel-layout-width"
-          ariaLabel="Resize right sidebar"
+          ariaLabel={t('site.layout.resizeRightSidebar')}
           onResize={(width) => setRightPanel({ width })}
         />
       )}

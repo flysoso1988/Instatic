@@ -586,8 +586,8 @@ describe('Toolbar — structural requirements', () => {
       new URL('../../admin/pages/site/toolbar/PublishButton.tsx', import.meta.url),
       'utf-8',
     )
-    expect(src).toContain('Draft synced')
-    expect(src).toContain('Offline — reconnecting')
+    expect(src).toContain("t('site.toolbar.publishButton.draftSynced')")
+    expect(src).toContain("t('site.toolbar.publishButton.offlineReconnecting')")
     expect(src).toContain('publishDisabled={disabled || state === \'published\'}')
     expect(src).not.toContain('Save draft')
   })

@@ -16,6 +16,7 @@
  *     filter loop) that can't use the factory but still shares abort handling.
  */
 
+import type { TranslationKey } from '@admin/i18n'
 import type { SpotlightProvider, Command } from '../types'
 import { apiRequest, isAbortError } from '@core/http'
 import type { Static, TSchema } from '@core/utils/typeboxHelpers'
@@ -43,7 +44,9 @@ export async function fetchOnAbortEmpty<S extends TSchema>(
 interface ServerProviderConfig<S extends TSchema, TItem> {
   id: string
   /** Becomes the group header in results. */
-  label: string
+  label?: string
+  /** Translation key for the group header; resolves for the active locale. */
+  labelKey?: TranslationKey
   /** Debounce in ms — applied per provider. */
   debounceMs?: number
   /** Endpoint path; the factory appends `?query=<q>&limit=<MAX_RESULTS>`. */
@@ -64,11 +67,12 @@ interface ServerProviderConfig<S extends TSchema, TItem> {
 export function makeServerProvider<S extends TSchema, TItem>(
   config: ServerProviderConfig<S, TItem>,
 ): SpotlightProvider {
-  const { id, label, debounceMs, endpoint, schema, select, toCommand } = config
+  const { id, label, labelKey, debounceMs, endpoint, schema, select, toCommand } = config
 
   return {
     id,
     label,
+    labelKey,
     debounceMs,
 
     async search(query, _ctx, signal): Promise<Command[]> {

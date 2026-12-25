@@ -50,6 +50,7 @@ import {
   useResizablePanel,
 } from '@admin/shared/FloatingWindow'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import styles from './PropertiesPanel.module.css'
 
 const DEFAULT_WIDTH = 360
@@ -72,6 +73,7 @@ function handlePropertiesPanelKeyDown(e: React.KeyboardEvent) {
 // ---------------------------------------------------------------------------
 
 export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) {
+  const t = useT()
   // ─── Auto-open when a node is selected (Guideline #358 / Architect #504) ──
   usePropertiesPanelAutoOpen()
 
@@ -159,7 +161,7 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
       data-panel=""
       data-testid="properties-panel"
       role="complementary"
-      aria-label="Properties"
+      aria-label={t('site.properties.title')}
       tabIndex={-1}
       data-variant={variant}
       onKeyDown={handlePropertiesPanelKeyDown}
@@ -180,7 +182,7 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
       {/* ─── Shared Panel Header — drag handle + close button ─────────────── */}
       <PanelHeader
         panelId="properties"
-        title="Properties"
+        title={t('site.properties.title')}
         titleContent={(
           <HeaderTitleContent
             selectedSelectorClass={data.selectedSelectorClass}
@@ -198,14 +200,14 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
           />
         )}
         onClose={closePanel}
-        closeLabel={phone ? 'Back to canvas' : undefined}
+        closeLabel={phone ? t('site.properties.backToCanvas') : undefined}
         dragHandleProps={variant === 'floating' ? headerDragProps : undefined}
       >
         {!phone && (
           <PanelModeButton
             mode={variant}
-            panelLabel="Properties"
-            dockLocation="right sidebar"
+            panelLabel={t('site.properties.title')}
+            dockLocation={t('site.properties.rightSidebar')}
             dockSide="right"
             onToggle={() => data.setPropertiesPanelMode(variant === 'docked' ? 'floating' : 'docked')}
           />
@@ -214,7 +216,7 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
 
       {/* ─── Properties content (independent panel — Guideline #410) ─────── */}
       <div
-        aria-label="Properties editor"
+        aria-label={t('site.properties.editorAria')}
         className={styles.propertiesPanel}
       >
         <PropertiesPanelBody
@@ -239,7 +241,7 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
 
       {variant === 'floating' && (
         <PanelResizeHandle
-          panelLabel="Properties"
+          panelLabel={t('site.properties.title')}
           resizeHandleProps={resizeHandleProps}
         />
       )}

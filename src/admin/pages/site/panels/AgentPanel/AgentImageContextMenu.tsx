@@ -4,6 +4,7 @@ import { useAuthenticatedAdminUser } from '@admin/sessionContext'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { ContextMenu, ContextMenuItem } from '@ui/components/ContextMenu'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
 import { CopySolidIcon } from 'pixel-art-icons/icons/copy-solid'
 import { ImagesSolidIcon } from 'pixel-art-icons/icons/images-solid'
@@ -21,6 +22,7 @@ interface AgentImageContextMenuProps {
 }
 
 export function AgentImageContextMenu({ request, onClose }: AgentImageContextMenuProps) {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
   const canSave = canWriteMedia(useAuthenticatedAdminUser())
   const mediaSavePending = isAgentImageMediaSavePending(request.image)
@@ -39,23 +41,24 @@ export function AgentImageContextMenu({ request, onClose }: AgentImageContextMen
     try {
       await operation()
       if (action === 'copy') {
-        pushToast({ kind: 'success', title: 'Image copied' })
+        pushToast({ kind: 'success', title: translateNow('site.agentPanel.imageActions.imageCopied') })
       }
     } catch (err) {
       console.error(`[AgentImageContextMenu] ${action} failed:`, err)
-      const fallback = action === 'copy'
-        ? 'The image could not be copied.'
+      const fallbackKey = action === 'copy'
+        ? 'site.agentPanel.imageActions.fallbackCopy'
         : action === 'download'
-          ? 'The image could not be downloaded.'
-          : 'The image could not be saved to Media.'
+          ? 'site.agentPanel.imageActions.fallbackDownload'
+          : 'site.agentPanel.imageActions.fallbackMedia'
+      const titleKey = action === 'copy'
+        ? 'site.agentPanel.imageActions.titleCopyFailed'
+        : action === 'download'
+          ? 'site.agentPanel.imageActions.titleDownloadFailed'
+          : 'site.agentPanel.imageActions.titleMediaFailed'
       pushToast({
         kind: 'error',
-        title: action === 'copy'
-          ? "Couldn't copy image"
-          : action === 'download'
-            ? "Couldn't save image"
-            : "Couldn't save to Media",
-        body: getErrorMessage(err, fallback),
+        title: translateNow(titleKey),
+        body: getErrorMessage(err, translateNow(fallbackKey)),
       })
     }
   }
@@ -64,7 +67,7 @@ export function AgentImageContextMenu({ request, onClose }: AgentImageContextMen
     <ContextMenu
       x={request.x}
       y={request.y}
-      ariaLabel="Image actions"
+      ariaLabel={t('site.agentPanel.imageActions.menuLabel')}
       width={188}
       animateExit
       onClose={onClose}
@@ -72,13 +75,13 @@ export function AgentImageContextMenu({ request, onClose }: AgentImageContextMen
       <ContextMenuItem
         ref={firstItemRef}
         disabled={!canCopy}
-        tooltip={!canCopy ? 'Image copying is not supported by this browser' : undefined}
+        tooltip={!canCopy ? t('site.agentPanel.imageActions.copyUnsupported') : undefined}
         onClick={() => {
           void runAction('copy', () => copyAgentImageToClipboard(request.image))
         }}
       >
         <span aria-hidden="true"><CopySolidIcon size={13} /></span>
-        Copy image
+        {t('site.agentPanel.imageActions.copyImage')}
       </ContextMenuItem>
       <ContextMenuItem
         onClick={() => {
@@ -86,24 +89,28 @@ export function AgentImageContextMenu({ request, onClose }: AgentImageContextMen
         }}
       >
         <span aria-hidden="true"><ArrowDownIcon size={13} /></span>
-        Save to desktop
+        {t('site.agentPanel.imageActions.saveToDesktop')}
       </ContextMenuItem>
       <ContextMenuItem
         disabled={!canSave || mediaSavePending}
         tooltip={!canSave
-          ? 'Requires permission to upload media'
+          ? t('site.agentPanel.imageActions.requiresMediaPermission')
           : mediaSavePending
-            ? 'This image is already being saved to Media'
+            ? t('site.agentPanel.imageActions.alreadySavingToMedia')
             : undefined}
         onClick={() => {
           void runAction('media', async () => {
             const asset = await saveAgentImageToMedia(request.image)
-            pushToast({ kind: 'success', title: 'Saved to Media', body: asset.filename })
+            pushToast({
+              kind: 'success',
+              title: translateNow('site.agentPanel.imageActions.savedToMedia'),
+              body: asset.filename,
+            })
           })
         }}
       >
         <span aria-hidden="true"><ImagesSolidIcon size={13} /></span>
-        Save to Media
+        {t('site.agentPanel.imageActions.saveToMedia')}
       </ContextMenuItem>
     </ContextMenu>
   )

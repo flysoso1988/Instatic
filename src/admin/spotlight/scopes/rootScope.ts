@@ -20,7 +20,7 @@ import { branchesProvider } from '../providers/branchesProvider'
 
 export const rootScope: Scope = {
   id: 'root',
-  placeholder: 'Type a command or search…',
+  placeholderKey: 'spotlight.input.rootPlaceholder',
   commands: () => getAllCommands(),
   providers: [
     pagesProvider,

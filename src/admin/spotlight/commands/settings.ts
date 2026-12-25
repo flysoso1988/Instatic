@@ -18,14 +18,15 @@ import {
   setEditorSelectPreference,
 } from '@admin/pages/site/preferences/editorPreferences'
 import type { Command } from '../types'
+import { defineArg, defineCommand } from '../localize'
 
 // ─── Static section commands ──────────────────────────────────────────────────
 
 const SECTION_COMMANDS: Command[] = [
-  {
+  defineCommand({
     id: 'settings.open',
-    title: 'Open Settings',
-    subtitle: 'General, Shortcuts, Publishing, Preferences',
+    titleKey: 'spotlight.commands.settings.open.title',
+    subtitleKey: 'spotlight.commands.settings.open.subtitle',
     group: 'settings',
     iconName: 'settings-cog-solid',
     keywords: ['settings', 'preferences', 'config', 'configuration', 'options'],
@@ -36,11 +37,11 @@ const SECTION_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings()
     },
-  },
-  {
+  }),
+  defineCommand({
     id: 'settings.openPreferences',
-    title: 'Open Settings → Preferences',
-    subtitle: 'Editor preferences and auto-save settings',
+    titleKey: 'spotlight.commands.settings.openPreferences.title',
+    subtitleKey: 'spotlight.commands.settings.openPreferences.subtitle',
     group: 'settings',
     iconName: 'sliders-horizontal',
     keywords: ['settings', 'preferences', 'autosave', 'editor', 'behavior'],
@@ -51,11 +52,11 @@ const SECTION_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('preferences')
     },
-  },
-  {
+  }),
+  defineCommand({
     id: 'settings.openPublishing',
-    title: 'Open Settings → Publishing',
-    subtitle: 'Configure publishing and deployment settings',
+    titleKey: 'spotlight.commands.settings.openPublishing.title',
+    subtitleKey: 'spotlight.commands.settings.openPublishing.subtitle',
     group: 'settings',
     iconName: 'send-solid',
     keywords: ['settings', 'publishing', 'deploy', 'production', 'domain'],
@@ -66,7 +67,7 @@ const SECTION_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('publishing')
     },
-  },
+  }),
 ]
 
 // ─── Derived preference commands ──────────────────────────────────────────────
@@ -77,13 +78,14 @@ function buildPrefCommands(): Command[] {
 
   for (const pref of PREFERENCE_CATALOG) {
     if (pref.type === 'boolean') {
-      commands.push({
+      commands.push(defineCommand({
         id: `settings.pref.${pref.id}`,
-        title: `Toggle: ${pref.label}`,
-        subtitle: pref.description,
+        titleKey: 'spotlight.commands.settings.togglePreference',
+        titleParamKeys: { label: pref.labelKey },
+        subtitleKey: pref.descriptionKey,
         group: 'settings',
         iconName: 'sliders-horizontal',
-        keywords: [pref.label.toLowerCase(), pref.category, 'preference', 'toggle'],
+        keywords: [pref.id.toLowerCase(), pref.category, 'preference', 'toggle'],
         workspaces: ['site'],
         capability: 'site.read',
         run: (ctx) => {
@@ -91,32 +93,33 @@ function buildPrefCommands(): Command[] {
           const current = readEditorPreferenceBool(pref.id)
           setEditorPreference(pref.id, !current)
         },
-      })
+      }))
     } else if (pref.type === 'select') {
       // Build a select arg from static options
-      commands.push({
+      commands.push(defineCommand({
         id: `settings.pref.${pref.id}`,
-        title: `Set: ${pref.label}…`,
-        subtitle: pref.description,
+        titleKey: 'spotlight.commands.settings.setPreference',
+        titleParamKeys: { label: pref.labelKey },
+        subtitleKey: pref.descriptionKey,
         group: 'settings',
         iconName: 'sliders-horizontal',
-        keywords: [pref.label.toLowerCase(), pref.category, 'preference', 'select'],
+        keywords: [pref.id.toLowerCase(), pref.category, 'preference', 'select'],
         workspaces: ['site'],
         capability: 'site.read',
         args: [
-          {
+          defineArg({
             id: 'value',
-            label: pref.label,
+            labelKey: pref.labelKey,
             type: 'select',
-            options: pref.options.map((o) => ({ value: o.value, label: o.label })),
-          },
+            options: pref.options.map((o) => ({ value: o.value, labelKey: o.labelKey })),
+          }),
         ],
         run: (ctx) => {
           ctx.closeSpotlight()
           const value = ctx.args['value']
           if (value) setEditorSelectPreference(pref.id, value)
         },
-      })
+      }))
     }
     // Dynamic-select prefs are excluded — options depend on runtime site data.
   }

@@ -498,9 +498,9 @@ describe('PP-8 — Class pill context menu owns reorder actions', () => {
 // ---------------------------------------------------------------------------
 
 describe('PP-9 — Pill × button tooltip "Remove from this element"', () => {
-  it('ClassPillContextMenu.tsx source contains "Remove from this element"', () => {
-    const src = readFileSync(join(PP_DIR, 'ClassPillContextMenu.tsx'), 'utf-8')
-    expect(src).toContain('Remove from this element')
+  it('ClassPickerParts.tsx resolves the remove-from-element tooltip key', () => {
+    const src = readFileSync(join(PP_DIR, 'ClassPickerParts.tsx'), 'utf-8')
+    expect(src).toContain('site.properties.classPicker.removeFromElement')
   })
 })
 

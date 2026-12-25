@@ -10,6 +10,7 @@
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { Input } from '@ui/components/Input'
 import type { ConflictResolution } from '@core/siteImport'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './ConflictRow.module.css'
 
 type ResolutionAction = ConflictResolution['action']
@@ -17,13 +18,13 @@ type ResolutionAction = ConflictResolution['action']
 type RenamableKind = 'page' | 'rule' | 'token'
 type ConflictRowKind = RenamableKind | 'file' | 'media'
 
-type ActionOption = { value: ResolutionAction; label: string; tooltip?: string }
+type ActionOption = { value: ResolutionAction; labelKey: TranslationKey; tooltipKey?: TranslationKey }
 
 const ACTION_OPTIONS = [
-  { value: 'auto-rename', label: 'Rename', tooltip: 'Rename with a numeric suffix' },
-  { value: 'skip',        label: 'Skip' },
-  { value: 'overwrite',   label: 'Overwrite' },
-  { value: 'custom-rename', label: 'Custom' },
+  { value: 'auto-rename', labelKey: 'site.import.conflicts.actions.rename', tooltipKey: 'site.import.conflicts.actions.renameTooltip' },
+  { value: 'skip',        labelKey: 'site.import.conflicts.actions.skip' },
+  { value: 'overwrite',   labelKey: 'site.import.conflicts.actions.overwrite' },
+  { value: 'custom-rename', labelKey: 'site.import.conflicts.actions.custom' },
 ] satisfies ReadonlyArray<ActionOption>
 
 // Options minus "Overwrite" — used when there is no existing target to
@@ -31,14 +32,14 @@ const ACTION_OPTIONS = [
 const ACTION_OPTIONS_NO_OVERWRITE = ACTION_OPTIONS.filter((o) => o.value !== 'overwrite')
 
 const FILE_OPTIONS: ActionOption[] = [
-  { value: 'skip', label: 'Use existing', tooltip: 'Keep the file already in this site' },
-  { value: 'overwrite', label: 'Replace', tooltip: 'Replace its content with the imported file' },
-  { value: 'auto-rename', label: 'Keep both', tooltip: 'Import a second copy with a numeric suffix' },
+  { value: 'skip', labelKey: 'site.import.conflicts.actions.useExisting', tooltipKey: 'site.import.conflicts.actions.useExistingFileTooltip' },
+  { value: 'overwrite', labelKey: 'site.import.conflicts.actions.replace', tooltipKey: 'site.import.conflicts.actions.replaceTooltip' },
+  { value: 'auto-rename', labelKey: 'site.import.conflicts.actions.keepBoth', tooltipKey: 'site.import.conflicts.actions.keepBothTooltip' },
 ]
 
 const MEDIA_OPTIONS: ActionOption[] = [
-  { value: 'skip', label: 'Use existing', tooltip: 'Point the import at the file already in the library' },
-  { value: 'auto-rename', label: 'Upload a copy' },
+  { value: 'skip', labelKey: 'site.import.conflicts.actions.useExisting', tooltipKey: 'site.import.conflicts.actions.useExistingMediaTooltip' },
+  { value: 'auto-rename', labelKey: 'site.import.conflicts.actions.uploadCopy' },
 ]
 
 function optionsFor(kind: ConflictRowKind, canOverwrite: boolean): ActionOption[] {
@@ -65,16 +66,16 @@ function customResolution(kind: RenamableKind, value: string): ConflictResolutio
   return { action: 'custom-rename', resolvedVariable: value }
 }
 
-const CUSTOM_PLACEHOLDER: Record<RenamableKind, string> = {
-  page: 'custom-slug',
-  rule: 'custom-class',
-  token: 'custom-token',
+const CUSTOM_PLACEHOLDER: Record<RenamableKind, TranslationKey> = {
+  page: 'site.import.conflicts.customPlaceholder.page',
+  rule: 'site.import.conflicts.customPlaceholder.rule',
+  token: 'site.import.conflicts.customPlaceholder.token',
 }
 
-const CUSTOM_LABEL: Record<RenamableKind, string> = {
-  page: 'Custom slug',
-  rule: 'Custom class name',
-  token: 'Custom token variable',
+const CUSTOM_LABEL: Record<RenamableKind, TranslationKey> = {
+  page: 'site.import.conflicts.customLabel.page',
+  rule: 'site.import.conflicts.customLabel.rule',
+  token: 'site.import.conflicts.customLabel.token',
 }
 
 interface ConflictRowProps {
@@ -95,9 +96,15 @@ interface ConflictRowProps {
 }
 
 export function ConflictRow({ kind, source, desired, current, canOverwrite = true, error, onChange }: ConflictRowProps) {
+  const t = useT()
   const renamable = isRenamable(kind) ? kind : null
   const isCustom = renamable !== null && current.action === 'custom-rename'
   const resolutionLabel = kind === 'page' ? (source || desired) : desired
+  const options = optionsFor(kind, canOverwrite).map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    tooltip: option.tooltipKey ? t(option.tooltipKey) : undefined,
+  }))
 
   function handleActionChange(action: ResolutionAction) {
     // custom-rename pre-fills with the desired value; the rest carry no payload.
@@ -113,18 +120,18 @@ export function ConflictRow({ kind, source, desired, current, canOverwrite = tru
       <div className={styles.controls}>
         <SegmentedControl<ResolutionAction>
           value={current.action}
-          options={optionsFor(kind, canOverwrite)}
+          options={options}
           onChange={handleActionChange}
           size="xs"
-          aria-label={`Conflict resolution for ${resolutionLabel}`}
+          aria-label={t('site.import.conflicts.resolutionLabel', { label: resolutionLabel })}
         />
         {isCustom && renamable && (
           <Input
             fieldSize="sm"
             value={resolvedValue(renamable, current) ?? desired}
             onChange={(e) => onChange(customResolution(renamable, e.target.value))}
-            placeholder={CUSTOM_PLACEHOLDER[renamable]}
-            aria-label={CUSTOM_LABEL[renamable]}
+            placeholder={t(CUSTOM_PLACEHOLDER[renamable])}
+            aria-label={t(CUSTOM_LABEL[renamable])}
             aria-invalid={error ? true : undefined}
           />
         )}

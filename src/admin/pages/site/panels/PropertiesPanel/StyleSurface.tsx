@@ -43,6 +43,7 @@ import {
 import { useEditorPreference } from '@site/preferences/editorPreferences'
 import { useEditorPermissions } from '@site/editorPermissionsContext'
 import { EmptyState } from '@ui/components/EmptyState'
+import { useT } from '@admin/i18n'
 import styles from './StyleSurface.module.css'
 import sectionStyles from '@ui/components/Section/Section.module.css'
 
@@ -87,6 +88,7 @@ export function StyleSurface({
   moduleContent,
   onFocusClassPicker,
 }: StyleSurfaceProps) {
+  const t = useT()
   // The section list scrolls independently of the category navigation.
   const scrollRef = useRef<HTMLDivElement>(null)
   const [styleQuery, setStyleQuery] = useState('')
@@ -166,8 +168,8 @@ export function StyleSurface({
       <div className={styles.lockedContent}>
         <EmptyState
           variant="centered"
-          title="Styles are read-only for your role"
-          description="Your role can edit page copy but not classes or style overrides. Ask an editor to make visual changes."
+          title={t('site.properties.styleSurface.readOnlyTitle')}
+          description={t('site.properties.styleSurface.readOnlyDescription')}
         />
       </div>
     )
@@ -256,8 +258,8 @@ export function StyleSurface({
                 clearStyleQuery()
               }
             }}
-            placeholder={`Search styles in ${styleRuleSelector(searchableClass)}...`}
-            aria-label="Search class style properties to add"
+            placeholder={t('site.properties.styleSurface.searchPlaceholder', { selector: styleRuleSelector(searchableClass) })}
+            aria-label={t('site.properties.styleSurface.searchAria')}
           />
         </div>
       )}
@@ -279,6 +281,7 @@ interface LockedStylePreviewProps {
 const TEASER_SECTION = CLASS_STYLE_SECTIONS.find((s) => s.id === 'layout')!
 
 function LockedStylePreview({ onFocusClassPicker, onStyleInline }: LockedStylePreviewProps) {
+  const t = useT()
   const noopChange = () => {}
   const noopRemove = () => {}
 
@@ -305,7 +308,7 @@ function LockedStylePreview({ onFocusClassPicker, onStyleInline }: LockedStylePr
       {/* CTA — always visible below the teaser */}
       <div className={styles.lockedPreviewCta}>
         <p className={styles.lockedPreviewCtaText}>
-          Add a class to start styling this element
+          {t('site.properties.styleSurface.addClassToStart')}
         </p>
         <div className={styles.lockedPreviewCtaActions}>
           <Button
@@ -313,16 +316,16 @@ function LockedStylePreview({ onFocusClassPicker, onStyleInline }: LockedStylePr
             size="sm"
             onClick={onFocusClassPicker}
           >
-            Add class
+            {t('site.properties.styleSurface.addClass')}
           </Button>
           {onStyleInline && (
             <Button
               variant="ghost"
               size="sm"
               onClick={onStyleInline}
-              tooltip="Style just this element with an inline style attribute (no reusable class)"
+              tooltip={t('site.properties.styleSurface.styleInlineTooltip')}
             >
-              Style inline
+              {t('site.properties.styleSurface.styleInline')}
             </Button>
           )}
         </div>
@@ -336,6 +339,7 @@ function LockedStylePreview({ onFocusClassPicker, onStyleInline }: LockedStylePr
 // ---------------------------------------------------------------------------
 
 function GeneratedUtilityLockedState({ cls }: { cls: StyleRule }) {
+  const t = useT()
   const colorGenerated = cls.generated?.family === 'color' ? cls.generated : undefined
   const utility = colorGenerated?.utility
   const tokenName = cls.generated?.tokenName
@@ -343,12 +347,11 @@ function GeneratedUtilityLockedState({ cls }: { cls: StyleRule }) {
   return (
     <div className={styles.generatedUtilityState}>
       <div className={styles.generatedUtilityHeader}>
-        <span className={styles.generatedUtilityKicker}>Generated utility</span>
+        <span className={styles.generatedUtilityKicker}>{t('site.properties.styleSurface.generatedUtility')}</span>
         <span className={styles.generatedUtilityName}>.{cls.name}</span>
       </div>
       <p className={styles.generatedUtilityCopy}>
-        This is a utility class. Utility classes have a single purpose and aren&apos;t meant to be
-        edited.
+        {t('site.properties.styleSurface.generatedUtilityCopy')}
       </p>
       {(utility || tokenName) && (
         <div className={styles.generatedUtilityMeta}>

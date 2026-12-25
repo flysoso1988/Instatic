@@ -7,6 +7,7 @@
  */
 
 import { useId, useRef, type FormEvent, type RefObject } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
@@ -26,6 +27,7 @@ export function CanvasRenameDialog({
   onCommit,
   onClose,
 }: CanvasRenameDialogProps) {
+  const t = useT()
   const inputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>
   const nameId = useId()
 
@@ -38,13 +40,13 @@ export function CanvasRenameDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Rename element"
+      title={t('site.canvas.rename.title')}
       size="sm"
       initialFocusRef={inputRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -53,14 +55,14 @@ export function CanvasRenameDialog({
             onClick={onCommit}
             disabled={!state.value.trim()}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <form className={styles.renameForm} onSubmit={handleSubmit}>
         <div className={styles.renameField}>
-          <label htmlFor={nameId} className={styles.renameLabel}>Name</label>
+          <label htmlFor={nameId} className={styles.renameLabel}>{t('shared.fields.name')}</label>
           <Input
             id={nameId}
             ref={inputRef}

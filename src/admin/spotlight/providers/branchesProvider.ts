@@ -5,12 +5,13 @@
  */
 import { switchBranch, useBranchStore } from '@admin/state/branchStore'
 import type { Command, SpotlightProvider } from '../types'
+import { defineCommand } from '../localize'
 
 const MAX_RESULTS = 25
 
 export const branchesProvider: SpotlightProvider = {
   id: 'branches',
-  label: 'Branches',
+  labelKey: 'spotlight.providers.branches',
   debounceMs: 0,
 
   search(query, _ctx, signal): Command[] {
@@ -22,10 +23,14 @@ export const branchesProvider: SpotlightProvider = {
       .filter((branch) => branch.id !== activeBranchId)
       .filter((branch) => branch.name.toLowerCase().includes(q) || branch.id.includes(q))
       .slice(0, MAX_RESULTS)
-      .map((branch): Command => ({
+      .map((branch): Command => defineCommand({
         id: `branch:${branch.id}`,
-        title: `Switch to ${branch.name}`,
-        subtitle: branch.baseBranchId ? `Branch from ${branch.baseBranchId}` : 'The live site',
+        titleKey: 'spotlight.providers.branchSwitchTo',
+        titleParams: { name: branch.name },
+        subtitleKey: branch.baseBranchId
+          ? 'spotlight.providers.branchFrom'
+          : 'spotlight.providers.branchLiveSite',
+        subtitleParams: branch.baseBranchId ? { id: branch.baseBranchId } : undefined,
         group: 'branches',
         iconName: branch.baseBranchId ? 'git-branch-solid' : 'circle-dot-solid',
         keywords: ['branch', 'switch', branch.id],

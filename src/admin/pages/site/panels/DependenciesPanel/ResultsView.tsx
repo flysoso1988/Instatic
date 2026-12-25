@@ -15,6 +15,7 @@ import { PackageSolidIcon } from 'pixel-art-icons/icons/package-solid'
 import { PlugSolidIcon } from 'pixel-art-icons/icons/plug-solid'
 import { isSafePackageName } from '@core/site-dependencies/packageNames'
 import type { RegistrySearchHit, RegistrySearchSort } from '@core/registry'
+import { useT } from '@admin/i18n'
 import { formatCount, timeAgo } from './format'
 import { MetaItem, Monogram, StaticTile, Tile, TileGrid } from './PackageTiles'
 import { ResultsSkeleton } from './PackageSkeletons'
@@ -38,6 +39,7 @@ interface ResultsViewProps {
 }
 
 export function ResultsView({ query, hits, total, loading, error, hasMore, onLoadMore, sort, onSort, exactName, isInstalled, onOpen }: ResultsViewProps) {
+  const t = useT()
   const showEmpty = !loading && !error && hits.length === 0 && !exactName
   // A name the site runtime could never declare is dropped from the results
   // by the proxy, so "nothing found" would be misleading on its own.
@@ -47,13 +49,11 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
       <div className={styles.bar}>
         <span className={styles.count} aria-live="polite">
           {total > 0 ? (
-            <>
-              <strong>{formatCount(total)}</strong> packages
-            </>
+            t('site.dependencies.results.count', { count: formatCount(total) })
           ) : loading ? (
-            'Searching…'
+            t('site.dependencies.results.searching')
           ) : (
-            'No packages found'
+            t('site.dependencies.results.none')
           )}
         </span>
         <SegmentedControl
@@ -61,9 +61,17 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
           value={sort}
           onChange={onSort}
           options={[
-            { value: 'relevance', label: 'Match' },
-            { value: 'popularity', label: 'Popular', icon: <TrendingUpIcon size={9} aria-hidden="true" /> },
-            { value: 'maintenance', label: 'Updated', icon: <CalendarSolidIcon size={9} aria-hidden="true" /> },
+            { value: 'relevance', label: t('site.dependencies.results.sort.match') },
+            {
+              value: 'popularity',
+              label: t('site.dependencies.results.sort.popular'),
+              icon: <TrendingUpIcon size={9} aria-hidden="true" />,
+            },
+            {
+              value: 'maintenance',
+              label: t('site.dependencies.results.sort.updated'),
+              icon: <CalendarSolidIcon size={9} aria-hidden="true" />,
+            },
           ]}
         />
       </div>
@@ -78,8 +86,11 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
             <Tile tint={exactName} className={tileStyles.row} onClick={() => onOpen(exactName, null)} data-testid={`registry-open-${exactName}`}>
               <Monogram name={exactName} />
               <span className={tileStyles.rowMain}>
-                <span className={tileStyles.rowTitle}>Open <span className={styles.exactName}>{exactName}</span></span>
-                <span className={styles.exactHint}>Not in the results? Open the package by its exact name.</span>
+                <span className={tileStyles.rowTitle}>
+                  {t('site.dependencies.results.open')}{' '}
+                  <span className={styles.exactName}>{exactName}</span>
+                </span>
+                <span className={styles.exactHint}>{t('site.dependencies.results.exactHint')}</span>
               </span>
               <PackageSolidIcon size={11} className={tileStyles.chevron} aria-hidden="true" />
             </Tile>
@@ -95,8 +106,8 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
                 align="start"
                 icon={<SearchSolidIcon size={14} aria-hidden="true" />}
                 description={unsupportedName
-                  ? <>“{query}” is not a package name this site can install. Names are lowercase, with hyphens, dots and <em>@scope/</em> prefixes.</>
-                  : <>Nothing matches “{query}”. Try a shorter name or a <em>keywords:</em> search.</>}
+                  ? t('site.dependencies.results.unsupportedName', { query })
+                  : t('site.dependencies.results.noMatch', { query })}
               />
             </StaticTile>
           )}
@@ -109,7 +120,7 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
         {hasMore && (
           <div className={styles.more}>
             <Button variant="secondary" size="xs" fullWidth onClick={onLoadMore} disabled={loading} busy={loading}>
-              {loading ? 'Loading…' : 'Show more results'}
+              {loading ? t('common.loading') : t('site.dependencies.results.showMore')}
             </Button>
           </div>
         )}
@@ -119,6 +130,7 @@ export function ResultsView({ query, hits, total, loading, error, hasMore, onLoa
 }
 
 function ResultTile({ hit, installed, onOpen }: { hit: RegistrySearchHit; installed: boolean; onOpen: (name: string, hit: RegistrySearchHit) => void }) {
+  const t = useT()
   return (
     <Tile tint={hit.name} className={tileStyles.card} onClick={() => onOpen(hit.name, hit)} data-testid={`registry-result-${hit.name}`}>
       <span className={tileStyles.cardHead}>
@@ -130,22 +142,24 @@ function ResultTile({ hit, installed, onOpen }: { hit: RegistrySearchHit; instal
         {installed ? (
           <span className={styles.installedMark}>
             <CheckIcon size={9} aria-hidden="true" />
-            Installed
+            {t('site.dependencies.results.installed')}
           </span>
         ) : (
           <ChevronRightIcon size={10} className={tileStyles.chevron} aria-hidden="true" />
         )}
       </span>
-      <span className={tileStyles.cardDescription}>{hit.description || 'No description.'}</span>
+      <span className={tileStyles.cardDescription}>
+        {hit.description || t('site.dependencies.results.noDescription')}
+      </span>
       <span className={styles.meta}>
         <MetaItem icon={TrendingUpIcon}>
           {formatCount(hit.weeklyDownloads)}
-          <span className={tileStyles.metaUnit}>/wk</span>
+          <span className={tileStyles.metaUnit}>{t('site.dependencies.results.perWeek')}</span>
         </MetaItem>
         {hit.dependents > 0 && (
           <MetaItem icon={PlugSolidIcon}>
             {formatCount(hit.dependents)}
-            <span className={tileStyles.metaUnit}>deps</span>
+            <span className={tileStyles.metaUnit}>{t('site.dependencies.results.depsUnit')}</span>
           </MetaItem>
         )}
         <MetaItem icon={CalendarSolidIcon}>{timeAgo(hit.date)}</MetaItem>

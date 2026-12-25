@@ -30,6 +30,7 @@
  */
 import { LOOP_PREVIEW_BUSY_CODE, loopSourceRegistry, type LoopItem } from '@core/loops'
 import { ApiError, isAbortError } from '@core/http'
+import { t as translateNow } from '@admin/i18n'
 import { previewCmsLoopSource } from '@core/persistence/cmsLoopSources'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { requestLoopSourcesRefresh } from './loopSourceEvents'
@@ -166,7 +167,7 @@ function load(key: string, entry: Entry): void {
       if (!hadItems) {
         setState(entry, {
           status: 'failed',
-          error: getErrorMessage(err, 'The plugin could not be reached.'),
+          error: getErrorMessage(err, translateNow('site.canvas.loop.unreachable')),
           final,
         })
       }

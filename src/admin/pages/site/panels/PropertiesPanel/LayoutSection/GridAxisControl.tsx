@@ -10,6 +10,7 @@
  */
 
 import { SegmentedControl } from '@ui/components/SegmentedControl'
+import { useT } from '@admin/i18n'
 import { LabeledControl } from './LabeledControl'
 import { CROSS_HORIZONTAL_OPTIONS, CROSS_VERTICAL_OPTIONS } from './alignmentOptions'
 
@@ -24,6 +25,7 @@ interface GridAxisControlProps {
 }
 
 export function GridAxisControl({ label, axis, value, isSet, onChange, onClear }: GridAxisControlProps) {
+  const t = useT()
   // alignItems (block axis) → items are stacked vertically inside their cell;
   // visualised via horizontal-row icons (start = top, end = bottom).
   // justifyItems (inline axis) → items spread horizontally; visualised via
@@ -34,11 +36,13 @@ export function GridAxisControl({ label, axis, value, isSet, onChange, onClear }
       <SegmentedControl
         size="sm"
         fullWidth
-        aria-label={axis === 'block' ? 'Align items' : 'Justify items'}
+        aria-label={axis === 'block'
+          ? t('site.properties.layout.alignItems')
+          : t('site.properties.layout.justifyItems')}
         value={value}
         onChange={onChange}
         onClear={onClear}
-        options={options}
+        options={options.map((option) => ({ ...option, ariaLabel: t(option.ariaLabelKey) }))}
       />
     </LabeledControl>
   )

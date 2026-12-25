@@ -9,6 +9,7 @@ import { Switch } from '@ui/components/Switch'
 import { FileTextSolidIcon } from 'pixel-art-icons/icons/file-text-solid'
 import type { ImportPlan } from '@core/siteImport'
 import { isSiteWideStylesheet } from '../shared/importPlanning'
+import { useT } from '@admin/i18n'
 import styles from './AnalyzeStep.module.css'
 
 interface SiteStylesheetRowsProps {
@@ -19,14 +20,17 @@ interface SiteStylesheetRowsProps {
 }
 
 export function SiteStylesheetRows({ plan, stylesheetsIncluded, onToggleStylesheet }: SiteStylesheetRowsProps) {
+  const t = useT()
   const sheets = plan.stylesheets.filter(isSiteWideStylesheet)
   if (sheets.length === 0) return null
   const hasPages = plan.pages.length > 0
 
   return (
-    <section className={styles.modeRows} aria-label="Site stylesheets">
+    <section className={styles.modeRows} aria-label={t('site.import.siteStylesheets.sectionLabel')}>
       <p className={styles.rowsLabel}>
-        {hasPages ? 'Site stylesheets · not linked by any imported page' : 'Site stylesheets'}
+        {hasPages
+          ? t('site.import.siteStylesheets.sectionLabelUnlinked')
+          : t('site.import.siteStylesheets.sectionLabel')}
       </p>
       {sheets.map((sheet) => {
         const on = stylesheetsIncluded.has(sheet.path)
@@ -39,15 +43,15 @@ export function SiteStylesheetRows({ plan, stylesheetsIncluded, onToggleStyleshe
               <span className={styles.title}>{sheet.path}</span>
               <span className={styles.meta}>
                 {on
-                  ? 'Added to the Code panel as a site stylesheet, applied to every page'
-                  : 'Left out of this import'}
+                  ? t('site.import.siteStylesheets.included')
+                  : t('site.import.siteStylesheets.excluded')}
               </span>
             </div>
             <Switch
               checked={on}
               switchSize="sm"
               onCheckedChange={() => onToggleStylesheet(sheet.path)}
-              aria-label={`Import stylesheet ${sheet.path}`}
+              aria-label={t('site.import.siteStylesheets.importAria', { path: sheet.path })}
             />
           </div>
         )

@@ -72,6 +72,7 @@ import { radiusCorners } from '@site/property-controls/cornerRadii'
 
 import { use, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@admin/i18n'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
 import { styleRuleSelector } from '@core/page-tree'
 import { useEditorPermissions } from '@site/editorPermissionsContext'
@@ -151,6 +152,7 @@ export function BreakpointSelectionOverlay({
   viewportRef,
   iframeElement,
 }: BreakpointSelectionOverlayProps) {
+  const t = useT()
   // Multi-select: render one ring per selected node. `useShallow` keeps the
   // subscription stable when the array reference changes but its contents
   // are equal (matters because selectedNodeIds is a new array every set call).
@@ -389,7 +391,7 @@ export function BreakpointSelectionOverlay({
     <div
       ref={toolbarRef}
       role="group"
-      aria-label="Selection actions"
+      aria-label={t('site.canvas.selection.actionsAria')}
       className={styles.selectionToolbar}
       data-canvas-selection-toolbar="true"
       data-canvas-toolbar-mode={toolbarMode}
@@ -405,8 +407,8 @@ export function BreakpointSelectionOverlay({
         variant="secondary"
         size="xs"
         iconOnly
-        aria-label="Drag selected layers"
-        tooltip="Drag selected layers"
+        aria-label={t('site.canvas.selection.drag')}
+        tooltip={t('site.canvas.selection.drag')}
         className={cn(styles.selectionToolbarButton, styles.dragToolbarButton)}
         onPointerDown={reorderDrag.handlePointerDown}
       >
@@ -418,8 +420,8 @@ export function BreakpointSelectionOverlay({
         variant="secondary"
         size="xs"
         iconOnly
-        aria-label="Duplicate selected layers"
-        tooltip="Duplicate selected layers"
+        aria-label={t('site.canvas.selection.duplicate')}
+        tooltip={t('site.canvas.selection.duplicate')}
         className={styles.selectionToolbarButton}
         onClick={duplicateSelectedLayers}
       >
@@ -430,8 +432,10 @@ export function BreakpointSelectionOverlay({
         size="xs"
         iconOnly
         tone="danger"
-        aria-label="Delete selected layers"
-        tooltip={nothingDeletable ? 'Locked layers cannot be deleted. Unlock first.' : 'Delete selected layers'}
+        aria-label={t('site.canvas.selection.delete')}
+        tooltip={nothingDeletable
+          ? t('site.canvas.selection.lockedCannotDelete')
+          : t('site.canvas.selection.delete')}
         disabled={nothingDeletable}
         className={styles.selectionToolbarButton}
         onClick={deleteSelectedLayers}

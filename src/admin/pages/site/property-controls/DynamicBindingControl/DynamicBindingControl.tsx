@@ -35,6 +35,7 @@ import { _cachedMeta, loadDataMeta } from '@admin/shared/DataBindingPicker/cache
 import { bindingToToken } from '@core/templates/tokenInterpolation'
 import { resolveBindingLabel } from '@admin/shared/DataBindingPicker/helpers'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import styles from './DynamicBindingControl.module.css'
 import controlStyles from '@ui/components/ControlRow/ControlRow.module.css'
 
@@ -108,6 +109,7 @@ export function DynamicBindingControl({
   loopTableId,
   renderControl,
 }: DynamicBindingControlProps) {
+  const t = useT()
   const [pickerOpen, setPickerOpen] = useState(false)
   // Refs the popover uses for positioning + trigger-click handling.
   //  - `wrapperRef`: anchor — popover opens below this element (the input
@@ -168,8 +170,8 @@ export function DynamicBindingControl({
             variant="ghost"
             size="xs"
             iconOnly
-            aria-label={`Remove binding for ${label}`}
-            tooltip={`Remove binding for ${label}`}
+            aria-label={t('site.propertyControls.binding.removeBindingFor', { label })}
+            tooltip={t('site.propertyControls.binding.removeBindingFor', { label })}
             onClick={onClear}
             type="button"
           >
@@ -191,9 +193,13 @@ export function DynamicBindingControl({
             size="xs"
             iconOnly
             className={styles.affordanceBtn}
-            aria-label={insertMode ? `Insert binding for ${label}` : `Bind ${label}`}
+            aria-label={insertMode
+              ? t('shared.binding.insertBindingFor', { label })
+              : t('shared.binding.bind', { label })}
             aria-expanded={pickerOpen}
-            tooltip={insertMode ? 'Insert data token' : 'Bind to data field'}
+            tooltip={insertMode
+              ? t('site.propertyControls.binding.insertDataToken')
+              : t('site.propertyControls.binding.bindToDataField')}
             onClick={() => setPickerOpen((o) => !o)}
             type="button"
           >
@@ -210,7 +216,9 @@ export function DynamicBindingControl({
           sourceLabel={sourceLabel}
           scopedTableId={loopTableId}
           scopedTableSlug={activePageTableSlug}
-          scopeLabel={loopTableId ? 'Loop row' : 'Current row'}
+          scopeLabel={loopTableId
+            ? t('site.propertyControls.binding.loopRow')
+            : t('shared.binding.currentRow')}
           loadPublishedPreview={Boolean(loopTableId)}
           systemPreviewValues={{
             page: pageFrame,

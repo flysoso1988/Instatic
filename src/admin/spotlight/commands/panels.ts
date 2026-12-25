@@ -9,16 +9,17 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 const PANEL_CAPABILITY = 'site.read'
 
 export function getPanelsCommands(): Command[] {
   return [
     // ── Explorer panel ───────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleExplorer',
-      title: 'Toggle Explorer panel',
-      subtitle: 'Show or hide the Explorer (Layers / Pages / Media) panel',
+      titleKey: 'spotlight.commands.panels.toggleExplorer.title',
+      subtitleKey: 'spotlight.commands.panels.toggleExplorer.subtitle',
       group: 'editor',
       iconName: 'files-stack-2-solid',
       keywords: ['panel', 'explorer', 'layers', 'pages', 'site', 'media', 'sidebar', 'toggle'],
@@ -33,13 +34,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleLeftSidebarPanel explorer failed:', err)
         }
       },
-    },
+    }),
 
     // ── Explorer → Layers tab ────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.showLayers',
-      title: 'Show Layers',
-      subtitle: 'Open the Explorer panel on the Layers (DOM tree) tab',
+      titleKey: 'spotlight.commands.panels.showLayers.title',
+      subtitleKey: 'spotlight.commands.panels.showLayers.subtitle',
       group: 'editor',
       iconName: 'list-box-solid',
       keywords: ['panel', 'layers', 'dom', 'tree', 'explorer', 'show'],
@@ -56,13 +57,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] show layers failed:', err)
         }
       },
-    },
+    }),
 
     // ── Explorer → Site tab ──────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.showSite',
-      title: 'Show Site',
-      subtitle: 'Open the Explorer panel on the Site (pages / templates / components) tab',
+      titleKey: 'spotlight.commands.panels.showSite.title',
+      subtitleKey: 'spotlight.commands.panels.showSite.subtitle',
       group: 'editor',
       iconName: 'layout-solid',
       keywords: ['panel', 'site', 'pages', 'templates', 'components', 'explorer', 'sidebar', 'show'],
@@ -79,13 +80,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] show site failed:', err)
         }
       },
-    },
+    }),
 
     // ── Explorer → Code tab ──────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.showCode',
-      title: 'Show Code',
-      subtitle: 'Open the Explorer panel on the Code (stylesheets / scripts) tab',
+      titleKey: 'spotlight.commands.panels.showCode.title',
+      subtitleKey: 'spotlight.commands.panels.showCode.subtitle',
       group: 'editor',
       iconName: 'code',
       keywords: ['panel', 'code', 'styles', 'stylesheet', 'css', 'scripts', 'js', 'files', 'explorer', 'show'],
@@ -102,13 +103,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] show code failed:', err)
         }
       },
-    },
+    }),
 
     // ── Selectors panel ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleSelectors',
-      title: 'Toggle Selectors panel',
-      subtitle: 'Show or hide the CSS selectors panel',
+      titleKey: 'spotlight.commands.panels.toggleSelectors.title',
+      subtitleKey: 'spotlight.commands.panels.toggleSelectors.subtitle',
       group: 'editor',
       iconName: 'code',
       keywords: ['panel', 'selectors', 'css', 'classes', 'toggle'],
@@ -123,13 +124,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleLeftSidebarPanel selectors failed:', err)
         }
       },
-    },
+    }),
 
     // ── Framework panel ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleFramework',
-      title: 'Toggle Framework panel',
-      subtitle: 'Show or hide the design-token framework panel (colors, type, space)',
+      titleKey: 'spotlight.commands.panels.toggleFramework.title',
+      subtitleKey: 'spotlight.commands.panels.toggleFramework.subtitle',
       group: 'editor',
       iconName: 'colors-swatch-solid',
       keywords: ['panel', 'framework', 'colors', 'typography', 'spacing', 'tokens', 'toggle'],
@@ -144,13 +145,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleLeftSidebarPanel framework failed:', err)
         }
       },
-    },
+    }),
 
     // ── Explorer → Media tab ─────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.showMedia',
-      title: 'Show Media',
-      subtitle: 'Open the Explorer panel on the Media (asset library) tab',
+      titleKey: 'spotlight.commands.panels.showMedia.title',
+      subtitleKey: 'spotlight.commands.panels.showMedia.subtitle',
       group: 'editor',
       iconName: 'image-solid',
       keywords: ['panel', 'media', 'assets', 'images', 'files', 'explorer', 'show'],
@@ -167,13 +168,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] show media failed:', err)
         }
       },
-    },
+    }),
 
     // ── Dependencies panel ───────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleDependencies',
-      title: 'Toggle Dependencies panel',
-      subtitle: 'Show or hide the site dependencies panel',
+      titleKey: 'spotlight.commands.panels.toggleDependencies.title',
+      subtitleKey: 'spotlight.commands.panels.toggleDependencies.subtitle',
       group: 'editor',
       iconName: 'package-solid',
       keywords: ['panel', 'dependencies', 'packages', 'plugins', 'toggle'],
@@ -188,13 +189,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleLeftSidebarPanel dependencies failed:', err)
         }
       },
-    },
+    }),
 
     // ── AI Assistant panel ───────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleAgent',
-      title: 'Toggle AI Assistant panel',
-      subtitle: 'Show or hide the AI assistant panel',
+      titleKey: 'spotlight.commands.panels.toggleAgent.title',
+      subtitleKey: 'spotlight.commands.panels.toggleAgent.subtitle',
       group: 'editor',
       iconName: 'sparkles-solid',
       keywords: ['panel', 'ai', 'assistant', 'agent', 'claude', 'toggle'],
@@ -209,13 +210,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleLeftSidebarPanel agent failed:', err)
         }
       },
-    },
+    }),
 
     // ── Properties panel ─────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleProperties',
-      title: 'Toggle Properties panel',
-      subtitle: 'Show or hide the properties panel',
+      titleKey: 'spotlight.commands.panels.toggleProperties.title',
+      subtitleKey: 'spotlight.commands.panels.toggleProperties.subtitle',
       group: 'editor',
       iconName: 'sliders-horizontal',
       keywords: ['panel', 'properties', 'inspector', 'toggle'],
@@ -230,13 +231,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] togglePropertiesPanel failed:', err)
         }
       },
-    },
+    }),
 
     // ── Code editor panel ────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.toggleCodeEditor',
-      title: 'Toggle Code editor panel',
-      subtitle: 'Show or hide the floating code editor',
+      titleKey: 'spotlight.commands.panels.toggleCodeEditor.title',
+      subtitleKey: 'spotlight.commands.panels.toggleCodeEditor.subtitle',
       group: 'editor',
       iconName: 'code',
       keywords: ['panel', 'code', 'editor', 'file', 'toggle'],
@@ -252,13 +253,13 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] toggleCodeEditorPanel failed:', err)
         }
       },
-    },
+    }),
 
     // ── Cycle panel focus ────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'panels.cycleFocus',
-      title: 'Cycle panel focus',
-      subtitle: 'Move keyboard focus between canvas, layers, and properties',
+      titleKey: 'spotlight.commands.panels.cycleFocus.title',
+      subtitleKey: 'spotlight.commands.panels.cycleFocus.subtitle',
       group: 'editor',
       iconName: 'arrows-horizontal',
       keywords: ['panel', 'focus', 'cycle', 'keyboard', 'navigate'],
@@ -274,6 +275,6 @@ export function getPanelsCommands(): Command[] {
           console.error('[spotlight] cycleFocusedPanel failed:', err)
         }
       },
-    },
+    }),
   ]
 }

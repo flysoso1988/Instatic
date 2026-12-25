@@ -27,6 +27,7 @@
  */
 
 import { Suspense, lazy, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { ChevronUpIcon } from 'pixel-art-icons/icons/chevron-up'
 import { MinusIcon } from 'pixel-art-icons/icons/minus'
 import { useEditorStore } from '@site/store/store'
@@ -92,6 +93,7 @@ interface CodeEditorPanelProps {
 const EMPTY_DIAGNOSTICS: SiteRuntimeDiagnostic[] = []
 
 export function CodeEditorPanel({ runtimeValidation }: CodeEditorPanelProps) {
+  const t = useT()
   // ── Store subscriptions ──────────────────────────────────────────────────
   const activeEditorFileId = useEditorStore((s) => s.activeEditorFileId)
   const activeCodeBuffer = useEditorStore((s) => s.activeCodeBuffer)
@@ -215,14 +217,14 @@ export function CodeEditorPanel({ runtimeValidation }: CodeEditorPanelProps) {
   const panelTitle = activeCodeBuffer
     ? activeCodeBuffer.title
     : activeFile
-      ? (activeFile.path.split('/').pop() ?? 'Code Editor')
-      : 'Code Editor'
+      ? (activeFile.path.split('/').pop() ?? t('site.codeEditor.panelLabel'))
+      : t('site.codeEditor.panelLabel')
   const hasActivePreview = Boolean(activeFile) || Boolean(activeCodeBuffer)
 
   return (
     <aside
       ref={setPanelRef}
-      aria-label="Code Editor"
+      aria-label={t('site.codeEditor.panelLabel')}
       data-panel="code-editor"
       tabIndex={-1}
       onClick={(e) => e.stopPropagation()}
@@ -245,8 +247,8 @@ export function CodeEditorPanel({ runtimeValidation }: CodeEditorPanelProps) {
             /* Nothing open — show empty state */
             <EmptyState
               variant="centered"
-              title="Select a file to edit"
-              description="Click any file in the Files panel to open it here."
+              title={t('site.codeEditor.emptyTitle')}
+              description={t('site.codeEditor.emptyDescription')}
             />
 
           ) : activeFile && (isImageAsset || isNonImageAsset) ? (
@@ -293,7 +295,7 @@ export function CodeEditorPanel({ runtimeValidation }: CodeEditorPanelProps) {
 }
 
 function diagnosticLocation(diagnostic: SiteRuntimeDiagnostic): string {
-  const path = diagnostic.path ?? 'Runtime script'
+  const path = diagnostic.path ?? translateNow('site.codeEditor.runtimeScript')
   if (diagnostic.line === undefined) return path
   const column = diagnostic.column === undefined ? '' : `:${diagnostic.column + 1}`
   return `${path}:${diagnostic.line}${column}`
@@ -306,22 +308,26 @@ function RuntimeProblems({
   diagnostics: SiteRuntimeDiagnostic[]
   validation?: RuntimeScriptValidationState
 }) {
+  const t = useT()
   const [collapsed, setCollapsed] = useState(false)
   const contentId = useId()
   const errorCount = diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
   const statusLabel = validation?.status === 'validating'
-    ? 'Checking…'
+    ? t('site.codeEditor.problems.checking')
     : errorCount > 0
-      ? `${errorCount} error${errorCount === 1 ? '' : 's'}`
-      : 'No errors'
+      ? t('site.codeEditor.problems.errorCount', { count: errorCount })
+      : t('site.codeEditor.problems.noErrors')
+  const toggleLabel = collapsed
+    ? t('site.codeEditor.problems.expand')
+    : t('site.codeEditor.problems.minimize')
 
   return (
     <section
       className={cn(styles.problems, collapsed && styles.problemsCollapsed)}
-      aria-label="Script problems"
+      aria-label={t('site.codeEditor.problems.label')}
     >
       <header className={styles.problemsHeader}>
-        <span className={styles.problemsTitle}>Problems</span>
+        <span className={styles.problemsTitle}>{t('site.codeEditor.problems.title')}</span>
         <div className={styles.problemsActions}>
           <span
             className={cn(styles.problemsStatus, errorCount > 0 && styles.problemsStatusError)}
@@ -335,10 +341,10 @@ function RuntimeProblems({
             size="micro"
             iconOnly
             className={styles.problemsToggle}
-            aria-label={collapsed ? 'Expand Problems' : 'Minimize Problems'}
+            aria-label={toggleLabel}
             aria-controls={contentId}
             aria-expanded={!collapsed}
-            tooltip={collapsed ? 'Expand Problems' : 'Minimize Problems'}
+            tooltip={toggleLabel}
             tooltipSide="top"
             onClick={() => setCollapsed((current) => !current)}
           >
@@ -365,11 +371,13 @@ function RuntimeProblems({
             </ul>
           ) : validation?.status === 'unavailable' ? (
             <p className={styles.problemsEmpty}>
-              {validation.errorMessage ?? 'Code check unavailable. Publish will still validate the scripts.'}
+              {validation.errorMessage ?? t('site.codeEditor.problems.unavailable')}
             </p>
           ) : (
             <p className={styles.problemsEmpty}>
-              {validation?.status === 'validating' ? 'Running the publisher compiler…' : 'No script problems found.'}
+              {validation?.status === 'validating'
+                ? t('site.codeEditor.problems.runningCompiler')
+                : t('site.codeEditor.problems.none')}
             </p>
           )}
         </div>
@@ -399,6 +407,7 @@ const SKELETON_LINE_WIDTHS = [
 ] as const
 
 export function CodeEditorSkeleton() {
+  const t = useT()
   return (
     <div className={styles.loadingSkeleton} aria-hidden="true">
       <div className={styles.loadingGutter}>
@@ -416,7 +425,7 @@ export function CodeEditorSkeleton() {
         ))}
       </div>
       <span className={styles.loadingSrOnly} role="status">
-        Loading code editor…
+        {t('site.codeEditor.loading')}
       </span>
     </div>
   )

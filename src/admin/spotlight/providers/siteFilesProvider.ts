@@ -23,7 +23,7 @@ const FILE_TYPE_ICONS: Record<string, string> = {
 
 export const siteFilesProvider: SpotlightProvider = {
   id: 'siteFiles',
-  label: 'Site files',
+  labelKey: 'spotlight.providers.siteFiles',
   debounceMs: 0,
 
   search(query, _ctx, signal): Command[] {

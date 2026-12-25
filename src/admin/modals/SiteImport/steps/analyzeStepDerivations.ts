@@ -1,4 +1,5 @@
 import type { ImportPlan } from '@core/siteImport'
+import type { TranslationKey } from '@admin/i18n'
 
 interface RuleGroup {
   source: string
@@ -7,13 +8,13 @@ interface RuleGroup {
 }
 
 interface MediaGroup {
-  label: string
+  labelKey: TranslationKey
   sourcePaths: string[]
 }
 
 interface SkippedItem {
   label: string
-  reason: string
+  reasonKey: TranslationKey
   kind: string
 }
 
@@ -33,21 +34,31 @@ export function buildRuleGroups(plan: ImportPlan): RuleGroup[] {
   return order.map((source) => ({ source, label: basename(source), indices: bySource.get(source) ?? [] }))
 }
 
-const MEDIA_ORDER = ['Images', 'SVG', 'GIF', 'Video', 'Other']
+type MediaKind = 'images' | 'svg' | 'gif' | 'video' | 'other'
+
+const MEDIA_ORDER: MediaKind[] = ['images', 'svg', 'gif', 'video', 'other']
+
+const MEDIA_LABEL_KEYS: Record<MediaKind, TranslationKey> = {
+  images: 'site.import.analyze.mediaKinds.images',
+  svg: 'site.import.analyze.mediaKinds.svg',
+  gif: 'site.import.analyze.mediaKinds.gif',
+  video: 'site.import.analyze.mediaKinds.video',
+  other: 'site.import.analyze.mediaKinds.other',
+}
 
 /** Bucket assets into display groups by MIME type. */
 export function buildMediaGroups(plan: ImportPlan): MediaGroup[] {
-  const byLabel = new Map<string, string[]>()
+  const byKind = new Map<MediaKind, string[]>()
   for (const a of plan.assets) {
-    const label = mediaLabel(a.mimeType)
-    const bucket = byLabel.get(label)
+    const kind = mediaKind(a.mimeType)
+    const bucket = byKind.get(kind)
     if (bucket) bucket.push(a.sourcePath)
-    else byLabel.set(label, [a.sourcePath])
+    else byKind.set(kind, [a.sourcePath])
   }
   const groups: MediaGroup[] = []
-  for (const label of MEDIA_ORDER) {
-    const sourcePaths = byLabel.get(label)
-    if (sourcePaths) groups.push({ label, sourcePaths })
+  for (const kind of MEDIA_ORDER) {
+    const sourcePaths = byKind.get(kind)
+    if (sourcePaths) groups.push({ labelKey: MEDIA_LABEL_KEYS[kind], sourcePaths })
   }
   return groups
 }
@@ -56,7 +67,7 @@ export function buildMediaGroups(plan: ImportPlan): MediaGroup[] {
 export function buildSkippedList(plan: ImportPlan): SkippedItem[] {
   return plan.droppedAtRules.map((src) => ({
     label: src.length > 72 ? `${src.slice(0, 72)}…` : src,
-    reason: 'At-rule the engine can’t model',
+    reasonKey: 'site.import.analyze.skippedReasonAtRule',
     kind: 'at-rule',
   }))
 }
@@ -86,7 +97,7 @@ export function styleRuleKey(plan: ImportPlan, index: number): string {
 }
 
 export function skippedItemKey(item: SkippedItem): string {
-  return `${item.kind}::${item.label}::${item.reason}`
+  return `${item.kind}::${item.label}::${item.reasonKey}`
 }
 
 /** Basename of a FileMap key, annotating synthetic inline-`<style>` sources. */
@@ -96,11 +107,11 @@ export function basename(path: string): string {
   return path.includes('::inline') ? `${base} (inline)` : base
 }
 
-function mediaLabel(mime: string): string {
+function mediaKind(mime: string): MediaKind {
   const m = mime.toLowerCase()
-  if (m.includes('svg')) return 'SVG'
-  if (m === 'image/gif') return 'GIF'
-  if (m.startsWith('image/')) return 'Images'
-  if (m.startsWith('video/')) return 'Video'
-  return 'Other'
+  if (m.includes('svg')) return 'svg'
+  if (m === 'image/gif') return 'gif'
+  if (m.startsWith('image/')) return 'images'
+  if (m.startsWith('video/')) return 'video'
+  return 'other'
 }

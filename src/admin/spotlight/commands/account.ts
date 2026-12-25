@@ -6,13 +6,14 @@
 
 import { logoutCms } from '@core/persistence'
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 export function getAccountCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'account.profile',
-      title: 'Edit profile',
-      subtitle: 'Update your name, email, and avatar',
+      titleKey: 'spotlight.commands.account.profile.title',
+      subtitleKey: 'spotlight.commands.account.profile.subtitle',
       group: 'account',
       iconName: 'cursor-minimal-solid',
       keywords: ['account', 'profile', 'edit', 'name', 'email', 'avatar'],
@@ -21,12 +22,12 @@ export function getAccountCommands(): Command[] {
         ctx.closeSpotlight()
         ctx.navigate('/admin/account')
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'account.signOut',
-      title: 'Sign out',
-      subtitle: 'End your current session',
+      titleKey: 'spotlight.commands.account.signOut.title',
+      subtitleKey: 'spotlight.commands.account.signOut.subtitle',
       group: 'account',
       iconName: 'power-off',
       keywords: ['sign out', 'logout', 'log out', 'session', 'exit'],
@@ -41,6 +42,6 @@ export function getAccountCommands(): Command[] {
           console.error('[spotlight] sign out failed:', err)
         }
       },
-    },
+    }),
   ]
 }

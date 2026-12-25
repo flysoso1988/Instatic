@@ -9,6 +9,7 @@ import { SearchBar } from '@ui/components/SearchBar'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { TagPill } from '@ui/components/TagPill'
 import { layerTextPreview } from './layerTextPreview'
+import { useT } from '@admin/i18n'
 import styles from './PhoneLayerMove.module.css'
 
 type Position = 'before' | 'after'
@@ -23,6 +24,7 @@ function siblingTarget(page: Page, source: string, destination: string, position
 }
 
 export function PhoneLayerMove({ page, nodeId }: { page: Page; nodeId: string }) {
+  const t = useT()
   const components = useEditorStore((s) => s.site?.visualComponents)
   const [position, setPosition] = useState<Position | null>(null)
   const [query, setQuery] = useState('')
@@ -65,24 +67,37 @@ export function PhoneLayerMove({ page, nodeId }: { page: Page; nodeId: string })
       <Button variant="secondary" size="lg" onClick={() => {
         setQuery('')
         setPosition(parent.children[0] === nodeId ? 'after' : 'before')
-      }}>Move</Button>
+      }}>{t('site.dom.move')}</Button>
       {position && (
-        <Dialog open title="Move layer" onClose={() => setPosition(null)} bodyClassName={styles.body}>
+        <Dialog open title={t('site.dom.moveLayer')} onClose={() => setPosition(null)} bodyClassName={styles.body}>
           <p className={styles.source}>{source.label || layerTextPreview(source) || name}</p>
           <SegmentedControl<Position>
-            fullWidth size="lg" value={position} onChange={setPosition} aria-label="Placement"
-            options={[{ value: 'before', label: 'Place before' }, { value: 'after', label: 'Place after' }]}
+            fullWidth size="lg" value={position} onChange={setPosition} aria-label={t('site.dom.placement')}
+            options={[
+              { value: 'before', label: t('site.dom.placeBefore') },
+              { value: 'after', label: t('site.dom.placeAfter') },
+            ]}
           />
-          <SearchBar value={query} onValueChange={setQuery} aria-label="Find a destination" placeholder="Find a destination…" className={styles.search} />
-          <div className={styles.destinations} aria-label="Destination layers" role="group">
+          <SearchBar
+            value={query}
+            onValueChange={setQuery}
+            aria-label={t('site.dom.findDestination')}
+            placeholder={t('site.dom.findDestinationPlaceholder')}
+            className={styles.search}
+          />
+          <div className={styles.destinations} aria-label={t('site.dom.destinationLayers')} role="group">
             {destinations.map(({ id, title, tag, enabled }) => (
               <Button key={id} size="lg" variant="secondary" align="start" disabled={!enabled}
-                aria-label={`Move ${position} ${title}`} onClick={() => move(id)}>
+                aria-label={t('site.dom.moveTo', {
+                  position: t(position === 'before' ? 'site.dom.positionBefore' : 'site.dom.positionAfter'),
+                  title,
+                })}
+                onClick={() => move(id)}>
                 {tag && <TagPill label={tag} size="xs" monospace aria-hidden="true" />}
                 <span className={styles.label}>{title}</span>
               </Button>
             ))}
-            {destinations.length === 0 && <p>No matching layers</p>}
+            {destinations.length === 0 && <p>{t('site.dom.noMatchingLayers')}</p>}
           </div>
         </Dialog>
       )}

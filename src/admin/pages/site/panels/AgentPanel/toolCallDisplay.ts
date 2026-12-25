@@ -1,3 +1,5 @@
+import { t as translateNow } from '@admin/i18n'
+
 export type ToolCallIcon =
   | 'add'
   | 'class'
@@ -45,112 +47,117 @@ export function getToolCallDisplay(actionType: string, params: unknown): ToolCal
 
   switch (toolName) {
     case 'list_documents':
-      return display('Listing documents', contentScopeDetail(p), 'document', 'read')
+      return display(translateNow('site.agentPanel.tools.listDocuments'), contentScopeDetail(p), 'document', 'read')
     case 'list_modules':
-      return display('Listing modules', optionalString(p.query), 'collection', 'read')
+      return display(translateNow('site.agentPanel.tools.listModules'), optionalString(p.query), 'collection', 'read')
     case 'list_tokens':
-      return display('Listing tokens', tokenFilterDetail(p), 'tokens', 'read')
+      return display(translateNow('site.agentPanel.tools.listTokens'), tokenFilterDetail(p), 'tokens', 'read')
     case 'list_post_types':
-      return display('Listing post types', '', 'data', 'read')
+      return display(translateNow('site.agentPanel.tools.listPostTypes'), '', 'data', 'read')
     case 'list_loop_sources':
-      return display('Listing loop sources', '', 'data', 'read')
+      return display(translateNow('site.agentPanel.tools.listLoopSources'), '', 'data', 'read')
     case 'list_breakpoints':
-      return display('Listing breakpoints', '', 'preview', 'read')
+      return display(translateNow('site.agentPanel.tools.listBreakpoints'), '', 'preview', 'read')
 
     case 'insert_html':
-      return display('Inserting HTML', targetDetail('inside', p.parentId), 'code', 'write')
+      return display(translateNow('site.agentPanel.tools.insertHtml'), targetDetail('inside', p.parentId), 'code', 'write')
     case 'get_node_html':
-      return display('Reading node HTML', nodeDetail(p.nodeId), 'node', 'read')
+      return display(translateNow('site.agentPanel.tools.getNodeHtml'), nodeDetail(p.nodeId), 'node', 'read')
     case 'read_document':
-      return display('Reading document', documentDetail(p.document), 'document', 'read')
+      return display(translateNow('site.agentPanel.tools.readDocument'), documentDetail(p.document), 'document', 'read')
     case 'open_document':
-      return display('Opening document', documentDetail(p.document), 'open', 'read')
+      return display(translateNow('site.agentPanel.tools.openDocument'), documentDetail(p.document), 'open', 'read')
     case 'replace_node_html':
-      return display('Replacing node HTML', nodeDetail(p.nodeId), 'code', 'write')
+      return display(translateNow('site.agentPanel.tools.replaceNodeHtml'), nodeDetail(p.nodeId), 'code', 'write')
     case 'delete_node':
-      return display('Deleting node', nodeDetail(p.nodeId), 'delete', 'danger')
+      return display(translateNow('site.agentPanel.tools.deleteNode'), nodeDetail(p.nodeId), 'delete', 'danger')
     case 'update_node_props':
-      return display('Updating node props', nodeBreakpointDetail(p.nodeId, p.breakpointId), 'edit', 'write')
+      return display(translateNow('site.agentPanel.tools.updateNodeProps'), nodeBreakpointDetail(p.nodeId, p.breakpointId), 'edit', 'write')
     case 'move_node':
-      return display('Moving node', targetDetail('to', p.newParentId), 'move', 'write')
+      return display(translateNow('site.agentPanel.tools.moveNode'), targetDetail('to', p.newParentId), 'move', 'write')
     case 'rename_node':
-      return display('Renaming node', optionalString(p.label), 'edit', 'write')
+      return display(translateNow('site.agentPanel.tools.renameNode'), optionalString(p.label), 'edit', 'write')
     case 'duplicate_node':
-      return display('Duplicating node', duplicateNodeDetail(p.nodeId, p.count), 'copy', 'write')
+      return display(translateNow('site.agentPanel.tools.duplicateNode'), duplicateNodeDetail(p.nodeId, p.count), 'copy', 'write')
 
     case 'apply_css':
       return cssOperationDisplay(p)
     case 'assign_class':
-      return display('Assigning class', classDetail(p.classId, p.nodeId), 'class', 'style')
+      return display(translateNow('site.agentPanel.tools.assignClass'), classDetail(p.classId, p.nodeId), 'class', 'style')
     case 'remove_class':
-      return display('Removing class', classDetail(p.classId, p.nodeId), 'class', 'danger')
+      return display(translateNow('site.agentPanel.tools.removeClass'), classDetail(p.classId, p.nodeId), 'class', 'danger')
 
     case 'list_code_assets':
-      return display('Listing code assets', titleCase(optionalString(p.type)), 'code', 'read')
+      return display(translateNow('site.agentPanel.tools.listCodeAssets'), titleCase(optionalString(p.type)), 'code', 'read')
     case 'read_code_asset':
-      return display('Reading code asset', codeAssetDetail(p), 'code', 'read')
+      return display(translateNow('site.agentPanel.tools.readCodeAsset'), codeAssetDetail(p), 'code', 'read')
     case 'write_code_asset':
-      return display('Writing code asset', codeAssetDetail(p), 'code', 'write')
+      return display(translateNow('site.agentPanel.tools.writeCodeAsset'), codeAssetDetail(p), 'code', 'write')
     case 'patch_code_asset':
-      return display('Patching code asset', codeAssetDetail(p), 'code', 'write')
+      return display(translateNow('site.agentPanel.tools.patchCodeAsset'), codeAssetDetail(p), 'code', 'write')
     case 'inspect_code_runtime':
-      return display('Inspecting code runtime', documentDetail(p.document), 'runtime', 'read')
+      return display(translateNow('site.agentPanel.tools.inspectCodeRuntime'), documentDetail(p.document), 'runtime', 'read')
 
     case 'add_page':
-      return display('Adding page', optionalString(p.title), 'add', 'write')
+      return display(translateNow('site.agentPanel.tools.addPage'), optionalString(p.title), 'add', 'write')
     case 'delete_page':
-      return display('Deleting page', pageDetail(p.pageId), 'delete', 'danger')
+      return display(translateNow('site.agentPanel.tools.deletePage'), pageDetail(p.pageId), 'delete', 'danger')
     case 'rename_page':
-      return display('Renaming page', pageTitleDetail(p), 'page', 'write')
+      return display(translateNow('site.agentPanel.tools.renamePage'), pageTitleDetail(p), 'page', 'write')
     case 'duplicate_page':
-      return display('Duplicating page', pageTitleDetail(p), 'copy', 'write')
+      return display(translateNow('site.agentPanel.tools.duplicatePage'), pageTitleDetail(p), 'copy', 'write')
     case 'set_page_template':
-      return display('Setting page template', templateTargetDetail(p), 'template', 'write')
+      return display(translateNow('site.agentPanel.tools.setPageTemplate'), templateTargetDetail(p), 'template', 'write')
     case 'clear_page_template':
-      return display('Clearing page template', pageDetail(p.pageId), 'template', 'danger')
+      return display(translateNow('site.agentPanel.tools.clearPageTemplate'), pageDetail(p.pageId), 'template', 'danger')
 
     case 'set_color_tokens':
-      return display('Updating color tokens', tokenCountDetail(p.tokens), 'tokens', 'style')
+      return display(translateNow('site.agentPanel.tools.setColorTokens'), tokenCountDetail(p.tokens), 'tokens', 'style')
     case 'set_font_tokens':
-      return display('Updating font tokens', tokenCountDetail(p.tokens), 'tokens', 'style')
+      return display(translateNow('site.agentPanel.tools.setFontTokens'), tokenCountDetail(p.tokens), 'tokens', 'style')
     case 'set_type_scale':
-      return display('Updating type scale', scaleDetail(p.groupId, p.namingConvention), 'tokens', 'style')
+      return display(translateNow('site.agentPanel.tools.setTypeScale'), scaleDetail(p.groupId, p.namingConvention), 'tokens', 'style')
     case 'set_spacing_scale':
-      return display('Updating spacing scale', scaleDetail(p.groupId, p.namingConvention), 'tokens', 'style')
+      return display(translateNow('site.agentPanel.tools.setSpacingScale'), scaleDetail(p.groupId, p.namingConvention), 'tokens', 'style')
     case 'render_snapshot':
-      return display('Capturing preview', previewDetail(p), 'preview', 'read')
+      return display(translateNow('site.agentPanel.tools.renderSnapshot'), previewDetail(p), 'preview', 'read')
 
     case 'list_collections':
-      return display('Listing collections', '', 'collection', 'read')
+      return display(translateNow('site.agentPanel.tools.listCollections'), '', 'collection', 'read')
     case 'get_collection_schema':
-      return display('Reading collection schema', collectionDetail(p), 'collection', 'read')
+      return display(translateNow('site.agentPanel.tools.getCollectionSchema'), collectionDetail(p), 'collection', 'read')
     case 'get_document':
-      return display('Reading document', contentDocumentDetail(p), 'document', 'read')
+      return display(translateNow('site.agentPanel.tools.getDocument'), contentDocumentDetail(p), 'document', 'read')
     case 'search_documents':
-      return display('Searching documents', optionalString(p.query), 'document', 'read')
+      return display(translateNow('site.agentPanel.tools.searchDocuments'), optionalString(p.query), 'document', 'read')
     case 'list_users':
-      return display('Listing users', '', 'users', 'read')
+      return display(translateNow('site.agentPanel.tools.listUsers'), '', 'users', 'read')
     case 'list_media':
-      return display('Listing media', optionalString(p.query), 'media', 'read')
+      return display(translateNow('site.agentPanel.tools.listMedia'), optionalString(p.query), 'media', 'read')
     case 'create_document':
-      return display('Creating document', contentDocumentDetail(p), 'add', 'write')
+      return display(translateNow('site.agentPanel.tools.createDocument'), contentDocumentDetail(p), 'add', 'write')
     case 'delete_document':
-      return display('Deleting document', contentDocumentDetail(p), 'delete', 'danger')
+      return display(translateNow('site.agentPanel.tools.deleteDocument'), contentDocumentDetail(p), 'delete', 'danger')
     case 'set_document_status':
-      return display('Setting document status', titleCase(optionalString(p.status)), 'edit', 'write')
+      return display(translateNow('site.agentPanel.tools.setDocumentStatus'), titleCase(optionalString(p.status)), 'edit', 'write')
     case 'set_document_field':
-      return display('Updating document field', optionalString(p.field), 'edit', 'write')
+      return display(translateNow('site.agentPanel.tools.setDocumentField'), optionalString(p.field), 'edit', 'write')
     case 'set_document_fields':
-      return display('Updating document fields', fieldCountDetail(p.fields), 'edit', 'write')
+      return display(translateNow('site.agentPanel.tools.setDocumentFields'), fieldCountDetail(p.fields), 'edit', 'write')
     case 'set_document_author':
-      return display('Setting document author', optionalString(p.authorId ?? p.userId), 'users', 'write')
+      return display(translateNow('site.agentPanel.tools.setDocumentAuthor'), optionalString(p.authorId ?? p.userId), 'users', 'write')
     case 'set_active_document':
-      return display('Opening document', contentDocumentDetail(p), 'open', 'read')
+      return display(translateNow('site.agentPanel.tools.setActiveDocument'), contentDocumentDetail(p), 'open', 'read')
     case 'set_active_collection':
-      return display('Opening collection', collectionDetail(p), 'open', 'read')
+      return display(translateNow('site.agentPanel.tools.setActiveCollection'), collectionDetail(p), 'open', 'read')
 
     default:
-      return display(`Running ${humanizeToolName(toolName)}`, '', 'tool', 'neutral')
+      return display(
+        translateNow('site.agentPanel.tools.running', { tool: humanizeToolName(toolName) }),
+        '',
+        'tool',
+        'neutral',
+      )
   }
 }
 
@@ -210,29 +217,39 @@ function shortId(value: unknown): string {
 
 function nodeDetail(nodeId: unknown): string {
   const id = shortId(nodeId)
-  return id ? `node ${id}` : ''
+  return id ? translateNow('site.agentPanel.tools.details.node', { id }) : ''
 }
 
 function pageDetail(pageId: unknown): string {
   const id = shortId(pageId)
-  return id ? `page ${id}` : ''
+  return id ? translateNow('site.agentPanel.tools.details.page', { id }) : ''
 }
 
-function targetDetail(prefix: string, idValue: unknown): string {
+function targetDetail(kind: 'inside' | 'to', idValue: unknown): string {
   const id = shortId(idValue)
-  return id ? `${prefix} ${id}` : ''
+  if (!id) return ''
+  return translateNow(
+    kind === 'inside'
+      ? 'site.agentPanel.tools.details.insideTarget'
+      : 'site.agentPanel.tools.details.toTarget',
+    { id },
+  )
 }
 
 function nodeBreakpointDetail(nodeId: unknown, breakpointId: unknown): string {
   const node = nodeDetail(nodeId)
   const breakpoint = optionalString(breakpointId)
   if (!node) return breakpoint
-  return breakpoint ? `${node} at ${breakpoint}` : node
+  return breakpoint
+    ? translateNow('site.agentPanel.tools.details.atBreakpoint', { target: node, breakpoint })
+    : node
 }
 
 function duplicateNodeDetail(nodeId: unknown, count: unknown): string {
   const node = nodeDetail(nodeId)
-  const copies = typeof count === 'number' && count > 1 ? `${count} copies` : ''
+  const copies = typeof count === 'number' && count > 1
+    ? translateNow('site.agentPanel.tools.details.copies', { count })
+    : ''
   if (!node) return copies
   return copies ? `${node}, ${copies}` : node
 }
@@ -241,7 +258,9 @@ function classDetail(classId: unknown, nodeId: unknown): string {
   const className = optionalString(classId)
   const node = nodeDetail(nodeId)
   if (!className) return node
-  return node ? `${className} on ${node}` : className
+  return node
+    ? translateNow('site.agentPanel.tools.details.classOnNode', { className, node })
+    : className
 }
 
 function documentDetail(value: unknown): string {
@@ -255,11 +274,11 @@ function documentDetail(value: unknown): string {
 function documentKind(type: string): string {
   switch (type) {
     case 'page':
-      return 'Page'
+      return translateNow('site.agentPanel.tools.details.kindPage')
     case 'template':
-      return 'Template'
+      return translateNow('site.agentPanel.tools.details.kindTemplate')
     case 'visualComponent':
-      return 'Visual component'
+      return translateNow('site.agentPanel.tools.details.kindVisualComponent')
     default:
       return titleCase(type)
   }
@@ -279,28 +298,34 @@ function templateTargetDetail(params: Record<string, unknown>): string {
   const targetLabel = kind ? titleCase(kind) : ''
   const page = pageDetail(params.pageId)
   if (!page) return targetLabel
-  return targetLabel ? `${page} - ${targetLabel}` : page
+  return targetLabel
+    ? translateNow('site.agentPanel.tools.details.pageWithLabel', { page, label: targetLabel })
+    : page
 }
 
 function tokenFilterDetail(params: Record<string, unknown>): string {
   return optionalString(params.family) || optionalString(params.category)
 }
 
+type CountDetailKey =
+  | 'site.agentPanel.tools.details.tokens'
+  | 'site.agentPanel.tools.details.fields'
+
 function tokenCountDetail(value: unknown): string {
-  return countDetail(value, 'token', 'tokens')
+  return countDetail(value, 'site.agentPanel.tools.details.tokens')
 }
 
 function fieldCountDetail(value: unknown): string {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const count = Object.keys(value).length
-    return count === 1 ? '1 field' : `${count} fields`
+    return translateNow('site.agentPanel.tools.details.fields', { count })
   }
-  return countDetail(value, 'field', 'fields')
+  return countDetail(value, 'site.agentPanel.tools.details.fields')
 }
 
-function countDetail(value: unknown, singular: string, plural: string): string {
+function countDetail(value: unknown, key: CountDetailKey): string {
   if (!Array.isArray(value)) return ''
-  return value.length === 1 ? `1 ${singular}` : `${value.length} ${plural}`
+  return translateNow(key, { count: value.length })
 }
 
 function scaleDetail(groupId: unknown, namingConvention: unknown): string {
@@ -311,7 +336,9 @@ function previewDetail(params: Record<string, unknown>): string {
   const node = nodeDetail(params.nodeId)
   const breakpoint = optionalString(params.breakpointId)
   if (!node) return breakpoint
-  return breakpoint ? `${node} at ${breakpoint}` : node
+  return breakpoint
+    ? translateNow('site.agentPanel.tools.details.atBreakpoint', { target: node, breakpoint })
+    : node
 }
 
 function contentScopeDetail(params: Record<string, unknown>): string {
@@ -336,7 +363,7 @@ function summarizeCss(css: string): string {
     .match(/[^{}]+(?=\{)/g)
     ?.map((selector) => selector.trim().replace(/\s+/g, ' '))
     .filter(Boolean) ?? []
-  if (selectors.length === 0) return 'CSS changes'
+  if (selectors.length === 0) return translateNow('site.agentPanel.tools.css.changes')
   const head = selectors.slice(0, 2).join(', ')
   return selectors.length > 2 ? `${head} +${selectors.length - 2}` : head
 }
@@ -344,18 +371,38 @@ function summarizeCss(css: string): string {
 function cssOperationDisplay(params: Record<string, unknown>): ToolCallDisplay {
   const operation = optionalString(params.operation)
   if (operation === 'replace') {
-    return display('Replacing CSS', summarizeCss(optionalString(params.css)), 'style', 'style')
+    return display(
+      translateNow('site.agentPanel.tools.css.replacing'),
+      summarizeCss(optionalString(params.css)),
+      'style',
+      'style',
+    )
   }
   if (operation === 'delete') {
-    return display('Deleting CSS rules', summarizeStringList(params.selectors), 'delete', 'danger')
+    return display(
+      translateNow('site.agentPanel.tools.css.deletingRules'),
+      summarizeStringList(params.selectors),
+      'delete',
+      'danger',
+    )
   }
   if (operation === 'remove-properties') {
     const selectors = summarizeStringList(params.selectors)
     const properties = summarizeStringList(params.properties)
     const detail = [selectors, properties].filter(Boolean).join(' · ')
-    return display('Removing CSS properties', detail, 'style', 'danger')
+    return display(
+      translateNow('site.agentPanel.tools.css.removingProperties'),
+      detail,
+      'style',
+      'danger',
+    )
   }
-  return display('Updating CSS', summarizeCss(optionalString(params.css)), 'style', 'style')
+  return display(
+    translateNow('site.agentPanel.tools.css.updating'),
+    summarizeCss(optionalString(params.css)),
+    'style',
+    'style',
+  )
 }
 
 function summarizeStringList(value: unknown): string {

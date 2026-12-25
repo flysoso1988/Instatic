@@ -12,6 +12,7 @@ import { ColorVariantPreview } from './ColorVariantPreview'
 import { SwitchRow } from './SwitchRow'
 import { VariantCountStepper } from './VariantCountStepper'
 import { UTILITY_OPTIONS, clampVariantCountInput } from './helpers'
+import { useT } from '@admin/i18n'
 import styles from './ColorTokenEditor.module.css'
 
 interface ColorTokenEditorProps {
@@ -25,6 +26,7 @@ export function ColorTokenEditor({
   categories,
   onPatch,
 }: ColorTokenEditorProps) {
+  const t = useT()
   const [slug, setSlug] = useState(token.slug)
   const slugInputId = useId()
   const [lightValue, setLightValue] = useState(token.lightValue)
@@ -126,12 +128,12 @@ export function ColorTokenEditor({
   return (
     <div className={styles.editor}>
       <div className={styles.field}>
-        <label htmlFor={slugInputId}>Token name</label>
+        <label htmlFor={slugInputId}>{t('site.colors.tokenName')}</label>
         <Input
           id={slugInputId}
           fieldSize="sm"
           value={slug}
-          aria-label="Token name"
+          aria-label={t('site.colors.tokenName')}
           prefix="--"
           onChange={(event) => setSlug(event.target.value)}
           onBlur={() => {
@@ -143,7 +145,7 @@ export function ColorTokenEditor({
       </div>
 
       <CategoryComboBox
-        label="Category"
+        label={t('site.colors.category')}
         suggestions={categories}
         excludeCategory={token.category}
         value={category}
@@ -153,9 +155,9 @@ export function ColorTokenEditor({
       />
 
       <ColorValueField
-        label="Default color"
-        inputLabel="Default color"
-        swatchLabel={`Default color swatch ${token.slug}`}
+        label={t('site.colors.defaultColor')}
+        inputLabel={t('site.colors.defaultColor')}
+        swatchLabel={t('site.colors.swatches.default', { slug: token.slug })}
         value={lightValue}
         excludeTokenId={token.id}
         onValueChange={setLightValue}
@@ -163,21 +165,21 @@ export function ColorTokenEditor({
       />
 
       <ColorValueField
-        label="Alt color"
-        inputLabel="Alt color"
-        swatchLabel={`Alternate color swatch ${token.slug}`}
+        label={t('site.colors.altColor')}
+        inputLabel={t('site.colors.altColor')}
+        swatchLabel={t('site.colors.swatches.alternate', { slug: token.slug })}
         value={alternateValue}
         excludeTokenId={token.id}
         onValueChange={setAlternateValue}
         onCommit={commitAlternateValue}
-        placeholder="Optional"
+        placeholder={t('site.colors.optional')}
       />
 
-      <div className={styles.utilityGrid} aria-label="Generate utility classes">
+      <div className={styles.utilityGrid} aria-label={t('site.colors.generateUtilities')}>
         {UTILITY_OPTIONS.map((option) => (
           <SwitchRow
             key={option.key}
-            label={option.label}
+            label={t(option.label)}
             checked={token.generateUtilities[option.key]}
             onCheckedChange={(checked) =>
               onPatch({
@@ -189,14 +191,14 @@ export function ColorTokenEditor({
       </div>
 
       <SwitchRow
-        label="Transparent variants"
+        label={t('site.colors.transparentVariants')}
         checked={token.generateTransparent}
         onCheckedChange={(checked) => onPatch({ generateTransparent: checked })}
       />
 
       <div className={styles.variantControl}>
         <SwitchRow
-          label="Generate shades"
+          label={t('site.colors.generateShades')}
           checked={token.generateShades.enabled}
           onCheckedChange={(checked) =>
             onPatch({ generateShades: { enabled: checked } })
@@ -205,14 +207,14 @@ export function ColorTokenEditor({
         {token.generateShades.enabled && (
           <>
             <VariantCountStepper
-              label="Shade"
+              label="shade"
               count={clampVariantCountInput(shadeCount)}
               onCountChange={(count) =>
                 commitVariantCount('shade', String(count))
               }
             />
             <ColorVariantPreview
-              kind="Shade"
+              kind="shade"
               tokenSlug={token.slug}
               variables={shadeVariables}
             />
@@ -222,7 +224,7 @@ export function ColorTokenEditor({
 
       <div className={styles.variantControl}>
         <SwitchRow
-          label="Generate tints"
+          label={t('site.colors.generateTints')}
           checked={token.generateTints.enabled}
           onCheckedChange={(checked) =>
             onPatch({ generateTints: { enabled: checked } })
@@ -231,14 +233,14 @@ export function ColorTokenEditor({
         {token.generateTints.enabled && (
           <>
             <VariantCountStepper
-              label="Tint"
+              label="tint"
               count={clampVariantCountInput(tintCount)}
               onCountChange={(count) =>
                 commitVariantCount('tint', String(count))
               }
             />
             <ColorVariantPreview
-              kind="Tint"
+              kind="tint"
               tokenSlug={token.slug}
               variables={tintVariables}
             />

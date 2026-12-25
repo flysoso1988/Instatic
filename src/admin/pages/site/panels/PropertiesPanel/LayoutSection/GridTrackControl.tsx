@@ -21,6 +21,7 @@ import { Input } from '@ui/components/Input'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
+import { useT } from '@admin/i18n'
 import { LabeledControl } from './LabeledControl'
 import styles from '../LayoutSection.module.css'
 
@@ -52,6 +53,7 @@ export function GridTrackControl({
   onChange,
   onClear,
 }: GridTrackControlProps) {
+  const t = useT()
   const presetN = parseGridRepeat(value)
   const isPreset =
     presetN != null && (GRID_PRESETS as ReadonlyArray<number>).includes(presetN)
@@ -98,7 +100,7 @@ export function GridTrackControl({
         <Input
           ref={inputRef}
           fieldSize="sm"
-          aria-label={`${ariaLabel} (custom)`}
+          aria-label={t('site.properties.layout.customTrackAria', { label: ariaLabel })}
           placeholder="repeat(3, 1fr) · 200px 1fr · …"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -128,7 +130,7 @@ export function GridTrackControl({
             fullWidth
             align="start"
             aria-label={`${ariaLabel}: ${value}`}
-            tooltip="Edit track template"
+            tooltip={t('site.properties.layout.editTrackTemplate')}
             className={styles.displayChip}
             onClick={enterEditMode}
           >
@@ -138,8 +140,8 @@ export function GridTrackControl({
             variant="secondary"
             size="sm"
             iconOnly
-            aria-label={`Clear ${ariaLabel}`}
-            tooltip={`Clear ${label.toLowerCase()}`}
+            aria-label={t('site.properties.layout.clearAria', { label: ariaLabel })}
+            tooltip={t('site.properties.layout.clearTooltip', { label: label.toLowerCase() })}
             className={styles.displayChipClear}
             onClick={onClear}
           >
@@ -163,7 +165,7 @@ export function GridTrackControl({
         options={GRID_PRESETS.map((n) => ({
           value: String(n),
           label: String(n),
-          ariaLabel: `${n} tracks`,
+          ariaLabel: t('site.properties.layout.tracksAria', { count: n }),
           tooltip: `repeat(${n}, 1fr)`,
         }))}
         trailing={({ trailingClassName }) => (
@@ -171,8 +173,8 @@ export function GridTrackControl({
             variant="secondary"
             size="sm"
             iconOnly
-            aria-label="Custom track template"
-            tooltip="Custom track template"
+            aria-label={t('site.properties.layout.customTrackTemplate')}
+            tooltip={t('site.properties.layout.customTrackTemplate')}
             className={trailingClassName}
             onClick={enterEditMode}
           >

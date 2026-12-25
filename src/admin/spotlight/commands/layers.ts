@@ -19,6 +19,7 @@
 
 import { getParent } from '@core/page-tree'
 import type { Command } from '../types'
+import { defineArg, defineCommand } from '../localize'
 
 const hasSelection = (ctx: { editor?: { selectedNodeIds: ReadonlyArray<string> } }) =>
   (ctx.editor?.selectedNodeIds.length ?? 0) > 0
@@ -32,10 +33,10 @@ async function getActiveLayerTree() {
 export function getLayersCommands(): Command[] {
   return [
     // ── Duplicate layer ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.duplicate',
-      title: 'Duplicate layer',
-      subtitle: 'Duplicate the selected layer',
+      titleKey: 'spotlight.commands.layers.duplicate.title',
+      subtitleKey: 'spotlight.commands.layers.duplicate.subtitle',
       group: 'editor',
       iconName: 'copy-2-solid',
       keywords: ['layer', 'duplicate', 'copy', 'clone'],
@@ -59,13 +60,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] duplicateNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Delete layer ─────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.delete',
-      title: 'Delete layer',
-      subtitle: 'Remove the selected layer from the page',
+      titleKey: 'spotlight.commands.layers.delete.title',
+      subtitleKey: 'spotlight.commands.layers.delete.subtitle',
       group: 'editor',
       iconName: 'trash-solid',
       keywords: ['layer', 'delete', 'remove', 'destroy'],
@@ -89,13 +90,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] deleteNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Copy layer ───────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.copy',
-      title: 'Copy layer',
-      subtitle: 'Copy the selected layer to the clipboard',
+      titleKey: 'spotlight.commands.layers.copy.title',
+      subtitleKey: 'spotlight.commands.layers.copy.subtitle',
       group: 'editor',
       iconName: 'copy-solid',
       keywords: ['layer', 'copy', 'clipboard'],
@@ -119,13 +120,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] copyNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Cut layer ────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.cut',
-      title: 'Cut layer',
-      subtitle: 'Cut the selected layer to the clipboard',
+      titleKey: 'spotlight.commands.layers.cut.title',
+      subtitleKey: 'spotlight.commands.layers.cut.subtitle',
       group: 'editor',
       iconName: 'copy-x-solid',
       keywords: ['layer', 'cut', 'clipboard', 'remove'],
@@ -149,13 +150,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] cutNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Paste layer ──────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.paste',
-      title: 'Paste layer',
-      subtitle: 'Paste from the clipboard into the selected layer',
+      titleKey: 'spotlight.commands.layers.paste.title',
+      subtitleKey: 'spotlight.commands.layers.paste.subtitle',
       group: 'editor',
       iconName: 'box-solid',
       keywords: ['layer', 'paste', 'clipboard', 'insert'],
@@ -174,13 +175,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] pasteNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Rename layer ─────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.rename',
-      title: 'Rename layer…',
-      subtitle: 'Give the selected layer a custom label',
+      titleKey: 'spotlight.commands.layers.rename.title',
+      subtitleKey: 'spotlight.commands.layers.rename.subtitle',
       group: 'editor',
       iconName: 'edit-solid',
       keywords: ['layer', 'rename', 'label', 'name'],
@@ -188,13 +189,13 @@ export function getLayersCommands(): Command[] {
       capability: 'site.structure.edit',
       when: hasSelection,
       args: [
-        {
+        defineArg({
           id: 'label',
-          label: 'Layer label',
+          labelKey: 'spotlight.commands.layers.rename.argLabel',
+          placeholderKey: 'spotlight.commands.layers.rename.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. Hero Section',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const label = ctx.args['label']?.trim()
@@ -208,13 +209,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] renameNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Lock / Unlock layer ──────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.toggleLock',
-      title: 'Toggle layer lock',
-      subtitle: 'Lock or unlock the selected layer',
+      titleKey: 'spotlight.commands.layers.toggleLock.title',
+      subtitleKey: 'spotlight.commands.layers.toggleLock.subtitle',
       group: 'editor',
       iconName: 'lock-solid',
       keywords: ['layer', 'lock', 'unlock', 'protect'],
@@ -232,13 +233,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] toggleNodeLocked failed:', err)
         }
       },
-    },
+    }),
 
     // ── Hide / Show layer ────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.toggleVisibility',
-      title: 'Toggle layer visibility',
-      subtitle: 'Hide or show the selected layer',
+      titleKey: 'spotlight.commands.layers.toggleVisibility.title',
+      subtitleKey: 'spotlight.commands.layers.toggleVisibility.subtitle',
       group: 'editor',
       iconName: 'eye-solid',
       keywords: ['layer', 'hide', 'show', 'visibility', 'visible', 'invisible'],
@@ -256,13 +257,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] toggleNodeHidden failed:', err)
         }
       },
-    },
+    }),
 
     // ── Wrap in container ────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.wrapInContainer',
-      title: 'Wrap layer in container',
-      subtitle: 'Wrap the selected layer in a new container',
+      titleKey: 'spotlight.commands.layers.wrapInContainer.title',
+      subtitleKey: 'spotlight.commands.layers.wrapInContainer.subtitle',
       group: 'editor',
       iconName: 'container-solid',
       keywords: ['layer', 'wrap', 'container', 'group', 'nest'],
@@ -280,13 +281,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] wrapNode failed:', err)
         }
       },
-    },
+    }),
 
     // ── Move up ──────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.moveUp',
-      title: 'Move layer up',
-      subtitle: 'Move the selected layer one position up',
+      titleKey: 'spotlight.commands.layers.moveUp.title',
+      subtitleKey: 'spotlight.commands.layers.moveUp.subtitle',
       group: 'editor',
       iconName: 'arrow-up',
       keywords: ['layer', 'move', 'up', 'reorder', 'position'],
@@ -310,13 +311,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] moveNode up failed:', err)
         }
       },
-    },
+    }),
 
     // ── Move down ────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.moveDown',
-      title: 'Move layer down',
-      subtitle: 'Move the selected layer one position down',
+      titleKey: 'spotlight.commands.layers.moveDown.title',
+      subtitleKey: 'spotlight.commands.layers.moveDown.subtitle',
       group: 'editor',
       iconName: 'arrow-down',
       keywords: ['layer', 'move', 'down', 'reorder', 'position'],
@@ -340,13 +341,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] moveNode down failed:', err)
         }
       },
-    },
+    }),
 
     // ── Select parent ────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.selectParent',
-      title: 'Select parent layer',
-      subtitle: 'Move selection to the parent of the current layer',
+      titleKey: 'spotlight.commands.layers.selectParent.title',
+      subtitleKey: 'spotlight.commands.layers.selectParent.subtitle',
       group: 'editor',
       iconName: 'arrow-up',
       keywords: ['layer', 'parent', 'select', 'up', 'navigate'],
@@ -368,13 +369,13 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] selectParent failed:', err)
         }
       },
-    },
+    }),
 
     // ── Select first child ───────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'layers.selectFirstChild',
-      title: 'Select first child layer',
-      subtitle: 'Move selection to the first child of the current layer',
+      titleKey: 'spotlight.commands.layers.selectFirstChild.title',
+      subtitleKey: 'spotlight.commands.layers.selectFirstChild.subtitle',
       group: 'editor',
       iconName: 'arrow-down',
       keywords: ['layer', 'child', 'select', 'down', 'navigate', 'first'],
@@ -397,6 +398,6 @@ export function getLayersCommands(): Command[] {
           console.error('[spotlight] selectFirstChild failed:', err)
         }
       },
-    },
+    }),
   ]
 }

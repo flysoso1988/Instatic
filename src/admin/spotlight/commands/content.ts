@@ -8,14 +8,15 @@
 
 import type { Command } from '../types'
 import { queuePendingAction } from '../pendingAction'
+import { defineCommand } from '../localize'
 
 export function getContentCommands(): Command[] {
   return [
     // ── New content document ────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'content.newDocument',
-      title: 'New content document…',
-      subtitle: 'Create a new blog post, article, or content entry',
+      titleKey: 'spotlight.commands.content.newDocument.title',
+      subtitleKey: 'spotlight.commands.content.newDocument.subtitle',
       group: 'content',
       iconName: 'file-plus-solid',
       keywords: ['content', 'post', 'article', 'document', 'entry', 'blog', 'new', 'create', 'add'],
@@ -31,13 +32,13 @@ export function getContentCommands(): Command[] {
           ctx.navigate('/admin/content')
         }
       },
-    },
+    }),
 
     // ── New collection ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'content.newCollection',
-      title: 'New content collection…',
-      subtitle: 'Create a new collection (group of documents)',
+      titleKey: 'spotlight.commands.content.newCollection.title',
+      subtitleKey: 'spotlight.commands.content.newCollection.subtitle',
       group: 'content',
       iconName: 'box-stack-solid',
       keywords: ['content', 'collection', 'group', 'new', 'create', 'add'],
@@ -47,6 +48,6 @@ export function getContentCommands(): Command[] {
         queuePendingAction('content.newCollection')
         ctx.navigate('/admin/content')
       },
-    },
+    }),
   ]
 }

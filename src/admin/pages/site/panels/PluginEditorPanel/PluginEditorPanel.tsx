@@ -22,6 +22,7 @@ import { Panel, type DockablePanelProps } from '@admin/shared/Panel'
 import { useEditorStore } from '@site/store/store'
 import { pluginRuntime } from '@core/plugins/runtime'
 import { PluginContextProvider } from '@admin/plugin-host-hooks'
+import { useT } from '@admin/i18n'
 import styles from './PluginEditorPanel.module.css'
 
 interface PluginEditorPanelProps extends DockablePanelProps {
@@ -45,6 +46,7 @@ function PluginEditorPanelContent({
   dragHandleProps,
   onToggleMode,
 }: PluginEditorPanelProps) {
+  const t = useT()
   // Subscribe to the runtime so the panel re-renders if the plugin is
   // re-activated (e.g. after a hot reload from `instatic-plugin dev`).
   const [tick, setTick] = useState(0)
@@ -66,16 +68,17 @@ function PluginEditorPanelContent({
     return (
       <Panel
         panelId={`plugin-${panelId}`}
-        title="Plugin panel"
+        title={t('site.pluginPanel.title')}
         testId={`panel-plugin-${panelId}`}
         onClose={handleClose}
         mode={mode}
         dragHandleProps={dragHandleProps}
         onToggleMode={onToggleMode}
-        dockLocation="left sidebar"
+        dockLocation={t('site.sidebars.leftSidebar')}
       >
         <div className={styles.unavailable}>
-          Panel <code>{panelId}</code> is not currently registered.
+          {t('site.pluginPanel.notRegisteredBefore')} <code>{panelId}</code>{' '}
+          {t('site.pluginPanel.notRegisteredAfter')}
         </div>
       </Panel>
     )
@@ -93,7 +96,7 @@ function PluginEditorPanelContent({
       mode={mode}
       dragHandleProps={dragHandleProps}
       onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dockLocation={t('site.sidebars.leftSidebar')}
     >
       <PluginPanelSubtree
         panelId={panel.id}

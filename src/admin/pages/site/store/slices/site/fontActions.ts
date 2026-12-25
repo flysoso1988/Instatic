@@ -18,6 +18,7 @@ import {
   normalizeFontTokenVariable,
   sanitizeFontFallbackStack,
 } from '@core/fonts'
+import { t as translateNow } from '@admin/i18n'
 import type { SiteSlice, SiteSliceHelpers } from './types'
 
 type FontActions = Pick<
@@ -176,7 +177,7 @@ export function createFontActions({
         fonts.tokens?.push(token)
         return true
       })
-      if (!token) throw new Error('No site loaded')
+      if (!token) throw new Error(translateNow('site.notices.fonts.noSite'))
       return token
     },
 
@@ -199,9 +200,9 @@ export function createFontActions({
 
         if (patch.variable !== undefined) {
           const nextVariable = normalizeFontTokenVariable(patch.variable)
-          if (!nextVariable) throw new Error('Font token variable is required')
+          if (!nextVariable) throw new Error(translateNow('site.notices.fonts.variableRequired'))
           if (isDuplicateFontTokenVariable(nextVariable, fonts.tokens ?? [], tokenId)) {
-            throw new Error(`Font token variable "${nextVariable}" already exists`)
+            throw new Error(translateNow('site.notices.fonts.variableExists', { variable: nextVariable }))
           }
           if (nextVariable !== token.variable) {
             token.variable = nextVariable

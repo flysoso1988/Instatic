@@ -33,6 +33,7 @@ import { PropertyControlRenderer } from '@site/property-controls/PropertyControl
 import { entryCollectionFieldOptions } from './loopEntryFieldOptions'
 import { CUSTOM_HTML_TAG_VALUE } from '@core/htmlAttributes'
 import { customHtmlTagControl, htmlTagControl } from '@modules/base/utils/htmlTag'
+import { useT } from '@admin/i18n'
 
 interface LoopPropertiesViewProps {
   nodeId: string
@@ -41,6 +42,7 @@ interface LoopPropertiesViewProps {
 }
 
 export function LoopPropertiesView({ nodeId, props, activePage }: LoopPropertiesViewProps) {
+  const t = useT()
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
 
   const sources = useLoopSources()
@@ -105,7 +107,7 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
           tableId: {
             ...tableField,
             options: [
-              { label: '— Choose a table —', value: '' },
+              { label: t('site.properties.loop.chooseTable'), value: '' },
               ...tables.map((t) => ({ label: t.name, value: t.id })),
             ],
           },
@@ -114,7 +116,7 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
           schema.cellField = {
             ...cellFieldControl,
             options: [
-              { label: '— No filter —', value: '' },
+              { label: t('site.properties.loop.noFilter'), value: '' },
               ...comparableFields.map((f) => ({ label: f.label || f.id, value: f.id })),
             ],
           }
@@ -130,9 +132,9 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
           // the same identity the Data workspace shows in its own row list.
           schema.cellValue = {
             type: 'select',
-            label: 'Value',
+            label: t('site.properties.loop.value'),
             options: [
-              { label: '— Choose a row —', value: '' },
+              { label: t('site.properties.loop.chooseRow'), value: '' },
               ...relationRows.map((row) => ({
                 label: typeof row.cells.name === 'string' && row.cells.name ? row.cells.name : row.slug,
                 value: row.id,
@@ -151,7 +153,7 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
           [ENTRY_FIELD_FILTER_KEY]: {
             ...fieldControl,
             options: [
-              { label: '— Choose an array field —', value: '' },
+              { label: t('site.properties.loop.chooseArrayField'), value: '' },
               ...entryCollectionFieldOptions(activePage, nodeId, tables),
             ],
           },
@@ -171,17 +173,20 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
   // array text, which orders nothing an author would recognise.
   const orderOptions: PropertyControl = {
     type: 'select',
-    label: 'Order by',
+    label: t('site.properties.loop.orderBy'),
     options: source
       ? [
         ...source.orderByOptions.map((o) => ({ label: o.label, value: o.id })),
         ...(source.id === 'data.rows'
           ? (tables?.find((t) => t.id === filters.tableId)?.fields ?? [])
             .filter(isCellComparableField)
-            .map((f) => ({ label: `Field: ${f.label || f.id}`, value: `${CELL_ORDER_PREFIX}${f.id}` }))
+            .map((f) => ({
+              label: t('site.properties.loop.fieldPrefix', { field: f.label || f.id }),
+              value: `${CELL_ORDER_PREFIX}${f.id}`,
+            }))
           : []),
       ]
-      : [{ label: 'Default', value: '' }],
+      : [{ label: t('site.properties.loop.default'), value: '' }],
   }
 
   // Built-in date columns (`publishedAt`, `createdAt`, `connectedAt`, ...)
@@ -254,12 +259,17 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
         propKey="sourceId"
         control={{
           type: 'select',
-          label: 'Source',
+          label: t('site.properties.loop.source'),
           options: [
-            { label: '— Pick a source —', value: '' },
+            { label: t('site.properties.loop.pickSource'), value: '' },
             // Kept as its own option so the picker shows what the loop is
             // set to instead of falling back to its first entry.
-            ...(sourceUnavailable ? [{ label: `${sourceId} (unavailable)`, value: sourceId }] : []),
+            ...(sourceUnavailable
+              ? [{
+                label: t('site.properties.loop.sourceUnavailable', { source: sourceId }),
+                value: sourceId,
+              }]
+              : []),
             ...sources.map((s) => ({ label: loopSourceLabel(s), value: s.id })),
           ],
         }}
@@ -268,8 +278,7 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
       />
       {sourceUnavailable ? (
         <Alert tone="warning" role="status">
-          No source named “{sourceId}” is available, so this loop publishes nothing. The plugin
-          that provides it may be disabled or removed. Enable it again, or pick another source.
+          {t('site.properties.loop.unavailableNote', { source: sourceId })}
         </Alert>
       ) : null}
 
@@ -299,20 +308,20 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
             propKey="direction"
             control={{
               type: 'select',
-              label: 'Direction',
+              label: t('site.properties.loop.direction'),
               options: source.kind === 'contextual'
                 ? [
-                    { label: 'Original order', value: 'asc' },
-                    { label: 'Reverse order', value: 'desc' },
+                    { label: t('site.properties.loop.originalOrder'), value: 'asc' },
+                    { label: t('site.properties.loop.reverseOrder'), value: 'desc' },
                   ]
                 : sortsByDate
                   ? [
-                      { label: 'Ascending (oldest first)', value: 'asc' },
-                      { label: 'Descending (newest first)', value: 'desc' },
+                      { label: t('site.properties.loop.ascendingOldest'), value: 'asc' },
+                      { label: t('site.properties.loop.descendingNewest'), value: 'desc' },
                     ]
                   : [
-                      { label: 'Ascending', value: 'asc' },
-                      { label: 'Descending', value: 'desc' },
+                      { label: t('site.properties.loop.ascending'), value: 'asc' },
+                      { label: t('site.properties.loop.descending'), value: 'desc' },
                     ],
             }}
             value={resolveLoopDirection(props.direction, source)}
@@ -320,13 +329,13 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
           />
           <PropertyControlRenderer
             propKey="limit"
-            control={{ type: 'number', label: 'Limit', min: 1, max: 200, step: 1 }}
+            control={{ type: 'number', label: t('site.properties.loop.limit'), min: 1, max: 200, step: 1 }}
             value={typeof props.limit === 'number' ? props.limit : 10}
             onChange={handleScalarChange}
           />
           <PropertyControlRenderer
             propKey="offset"
-            control={{ type: 'number', label: 'Offset', min: 0, max: 10000, step: 1 }}
+            control={{ type: 'number', label: t('site.properties.loop.offset'), min: 0, max: 10000, step: 1 }}
             value={typeof props.offset === 'number' ? props.offset : 0}
             onChange={handleScalarChange}
           />
@@ -336,10 +345,10 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
                 propKey="pagination"
                 control={{
                   type: 'select',
-                  label: 'Pagination',
+                  label: t('site.properties.loop.pagination'),
                   options: [
-                    { label: 'None', value: 'none' },
-                    { label: 'Infinite scroll', value: 'infinite' },
+                    { label: t('site.properties.loop.none'), value: 'none' },
+                    { label: t('site.properties.loop.infiniteScroll'), value: 'infinite' },
                   ],
                 }}
                 value={typeof props.pagination === 'string' ? props.pagination : 'none'}
@@ -348,7 +357,7 @@ export function LoopPropertiesView({ nodeId, props, activePage }: LoopProperties
               {props.pagination === 'infinite' ? (
                 <PropertyControlRenderer
                   propKey="pageSize"
-                  control={{ type: 'number', label: 'Page size', min: 1, max: 100, step: 1 }}
+                  control={{ type: 'number', label: t('site.properties.loop.pageSize'), min: 1, max: 100, step: 1 }}
                   value={typeof props.pageSize === 'number' ? props.pageSize : 10}
                   onChange={handleScalarChange}
                 />

@@ -59,6 +59,7 @@ import {
 } from './useMediaCanvasInsertionDrag'
 import styles from '../SiteExplorerPanel/SiteExplorerPanel.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
 interface MediaExplorerPanelProps {
   variant?: 'docked' | 'tab'
@@ -84,6 +85,7 @@ export function MediaExplorerPanel({
   open,
   onOpenChange,
 }: MediaExplorerPanelProps) {
+  const t = useT()
   const isOpen = open ?? variant === 'tab'
   const site = useEditorStore((s) => s.site)
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
@@ -133,7 +135,8 @@ export function MediaExplorerPanel({
   )
   const counts = visibleCmsBuckets
   const hasFilters = searchQuery.trim().length > 0 || mediaFilter !== 'all'
-  const emptyLabel = mediaError ?? (hasFilters ? 'No matching media' : 'None yet')
+  const emptyLabel = mediaError
+    ?? (hasFilters ? t('site.media.noMatching') : t('site.media.noneYet'))
   const selectedNode = (() => {
     if (!site || !activePageId || !selectedNodeId) return null
     const activePage = site.pages.find((page) => page.id === activePageId)
@@ -175,7 +178,7 @@ export function MediaExplorerPanel({
       })
       .catch((err) => {
         if (!canceled) {
-          setMediaError(getErrorMessage(err, 'Unable to load media'))
+          setMediaError(getErrorMessage(err, translateNow('site.media.loadFailed')))
         }
       })
       .finally(() => {
@@ -234,8 +237,8 @@ export function MediaExplorerPanel({
           variant: 'ghost',
           size: 'xs',
           iconOnly: true,
-          title: 'Upload media',
-          'aria-label': 'Upload media',
+          title: t('site.media.upload'),
+          'aria-label': t('site.media.upload'),
         }}
       >
         <UploadIcon size={13} />
@@ -275,7 +278,7 @@ export function MediaExplorerPanel({
       await deleteCmsMediaAsset(target.id)
     } catch (err) {
       setCmsAssets((assets) => [target, ...assets.filter((item) => item.id !== target.id)])
-      setMediaError(getErrorMessage(err, 'Unable to delete media'))
+      setMediaError(getErrorMessage(err, translateNow('site.media.deleteFailed')))
       console.error('[MediaExplorerPanel] delete CMS media error:', err)
     }
     setContextMenu(null)
@@ -297,14 +300,14 @@ export function MediaExplorerPanel({
   async function copyTargetUrl(target: CmsMediaAsset) {
     setContextMenu(null)
     if (!navigator.clipboard?.writeText) {
-      setMediaError('Clipboard is unavailable')
+      setMediaError(translateNow('site.media.clipboardUnavailable'))
       return
     }
 
     try {
       await navigator.clipboard.writeText(target.publicPath)
     } catch (err) {
-      setMediaError('Unable to copy media URL')
+      setMediaError(translateNow('site.media.copyFailed'))
       console.error('[MediaExplorerPanel] copy media URL error:', err)
     }
   }
@@ -315,20 +318,20 @@ export function MediaExplorerPanel({
 
     if (selectedNode?.moduleId === 'base.image' && bucket === 'images') {
       items.push({
-        label: 'Use in selected image',
+        label: t('site.media.useInSelectedImage'),
         action: () => applyTargetToSelectedModule(target),
         icon: <CheckIcon size={13} />,
       })
     } else if (selectedNode?.moduleId === 'base.video' && bucket === 'videos') {
       items.push({
-        label: 'Use in selected video',
+        label: t('site.media.useInSelectedVideo'),
         action: () => applyTargetToSelectedModule(target),
         icon: <CheckIcon size={13} />,
       })
     }
 
     items.push({
-      label: 'Copy URL',
+      label: t('site.media.copyUrl'),
       action: () => { void copyTargetUrl(target) },
       icon: <Copy2SolidIcon size={13} />,
     })
@@ -345,8 +348,8 @@ export function MediaExplorerPanel({
       <Panel
         ref={panelRef}
         panelId="media-explorer"
-        title="Media"
-        ariaLabel="Media Explorer"
+        title={t('site.media.title')}
+        ariaLabel={t('site.media.explorerAria')}
         testId="media-explorer-panel"
         headerless={variant === 'tab'}
         onClose={closePanel}
@@ -354,7 +357,7 @@ export function MediaExplorerPanel({
         <FilterBar<MediaFilter>
           items={(['all', 'images', 'videos'] as MediaFilter[]).map<FilterBarItem<MediaFilter>>((filter) => ({
             value: filter,
-            label: filter === 'all' ? 'All' : BUCKET_LABELS[filter],
+            label: filter === 'all' ? t('site.media.filters.all') : t(BUCKET_LABELS[filter]),
           }))}
           value={mediaFilter}
           onValueChange={setMediaFilter}
@@ -362,19 +365,19 @@ export function MediaExplorerPanel({
             value: searchQuery,
             onValueChange: setSearchQuery,
             onClear: () => setSearchQuery(''),
-            placeholder: 'Search media',
-            ariaLabel: 'Search media',
+            placeholder: t('site.media.search'),
+            ariaLabel: t('site.media.search'),
           }}
-          groupLabel="Filter media type"
+          groupLabel={t('site.media.filterGroup')}
           trailing={
-            <div role="group" aria-label="Media view" className={styles.mediaViewGroup}>
+            <div role="group" aria-label={t('site.media.viewGroup')} className={styles.mediaViewGroup}>
               <Button
                 variant={viewMode === 'list' ? 'secondary' : 'ghost'}
                 size="xs"
                 iconOnly
                 pressed={viewMode === 'list'}
-                tooltip="List view"
-                aria-label="List view"
+                tooltip={t('site.media.listView')}
+                aria-label={t('site.media.listView')}
                 onClick={() => setViewMode('list')}
               >
                 <BulletlistSolidIcon size={13} />
@@ -384,8 +387,8 @@ export function MediaExplorerPanel({
                 size="xs"
                 iconOnly
                 pressed={viewMode === 'grid'}
-                tooltip="Grid view"
-                aria-label="Grid view"
+                tooltip={t('site.media.gridView')}
+                aria-label={t('site.media.gridView')}
                 onClick={() => setViewMode('grid')}
               >
                 <Grid2x22SolidIcon size={13} />
@@ -396,7 +399,7 @@ export function MediaExplorerPanel({
 
         {shouldShowBucket('images') && (
           <MediaExplorerSection
-            title="Images"
+            title={t('site.media.buckets.images')}
             bucket="images"
             viewMode={viewMode}
             count={counts.images.length}
@@ -418,7 +421,7 @@ export function MediaExplorerPanel({
 
         {shouldShowBucket('videos') && (
           <MediaExplorerSection
-            title="Videos"
+            title={t('site.media.buckets.videos')}
             bucket="videos"
             viewMode={viewMode}
             count={counts.videos.length}
@@ -443,7 +446,7 @@ export function MediaExplorerPanel({
         <ExplorerItemContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          ariaLabel="Media item options"
+          ariaLabel={t('site.media.itemOptions')}
           onClose={() => setContextMenu(null)}
           onRename={() => {
             setRenameTarget(contextMenu.target)
@@ -456,8 +459,8 @@ export function MediaExplorerPanel({
 
       {renameTarget && (
         <ExplorerRenameDialog
-          title="Rename media"
-          fieldLabel="Name"
+          title={t('site.media.renameTitle')}
+          fieldLabel={t('shared.fields.name')}
           initialValue={renameTarget.filename}
           onCancel={() => setRenameTarget(null)}
           onRename={handleRename}

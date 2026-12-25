@@ -2,6 +2,7 @@ import type { EditorStoreSliceCreator } from '@site/store/types'
 import type { AiToolOutput, AiUserContentBlock } from '@core/ai'
 import type { ConversationView } from '@admin/ai/api'
 import type { AgentMessage, AgentToolScope } from './types'
+import type { TranslationKey } from '@admin/i18n'
 
 export interface AgentSliceConfig {
   /**
@@ -26,6 +27,7 @@ export interface AgentSliceConfig {
    * each scope can point the user at the right /admin/ai page.
    */
   readonly noProviderMessage?: string
+  readonly noProviderMessageKey?: TranslationKey
 }
 
 /**

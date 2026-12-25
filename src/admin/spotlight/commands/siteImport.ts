@@ -6,6 +6,7 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 /** Mirrors SITE_WRITE_CAPABILITIES in editor.ts — any holder can import a site. */
 const SITE_WRITE_CAPABILITIES = [
@@ -16,10 +17,10 @@ const SITE_WRITE_CAPABILITIES = [
 
 export function getSiteImportCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'editor.importSite',
-      title: 'Import Site',
-      subtitle: 'Import pages or CMS bundles from files, folders, or .zip archives',
+      titleKey: 'spotlight.commands.siteImport.importSite.title',
+      subtitleKey: 'spotlight.commands.siteImport.importSite.subtitle',
       group: 'editor',
       iconName: 'files-stack-2-solid',
       keywords: ['import', 'site', 'zip', 'folder', 'bundle', 'json', 'cms', 'html', 'css'],
@@ -33,6 +34,6 @@ export function getSiteImportCommands(): Command[] {
         const { useAdminUi } = await import('@admin/state/adminUi')
         useAdminUi.getState().openSiteImport()
       },
-    },
+    }),
   ]
 }

@@ -17,6 +17,7 @@ import { publishCmsDraft } from '@core/persistence'
 import { reportPublishWarnings } from '@site/toolbar/reportPublishWarnings'
 import { isOnMainBranch } from '@admin/state/branchStore'
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 /** Mirrors `SITE_WRITE_CAPABILITIES` — any holder can save a draft. */
 export const SITE_WRITE_CAPABILITIES = [
@@ -27,10 +28,10 @@ export const SITE_WRITE_CAPABILITIES = [
 
 export function getEditorCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'editor.publish',
-      title: 'Publish',
-      subtitle: 'Publish the current draft to production',
+      titleKey: 'spotlight.commands.editor.publish.title',
+      subtitleKey: 'spotlight.commands.editor.publish.subtitle',
       group: 'editor',
       iconName: 'send-solid',
       keywords: ['publish', 'deploy', 'live', 'production'],
@@ -49,11 +50,11 @@ export function getEditorCommands(): Command[] {
           console.error('[spotlight] publish failed:', err)
         }
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'editor.undo',
-      title: 'Undo',
-      subtitle: 'Undo the last change',
+      titleKey: 'spotlight.commands.editor.undo.title',
+      subtitleKey: 'spotlight.commands.editor.undo.subtitle',
       group: 'editor',
       iconName: 'undo',
       keywords: ['undo', 'revert', 'back'],
@@ -67,11 +68,11 @@ export function getEditorCommands(): Command[] {
         const { useEditorStore } = await import('@site/store/store')
         useEditorStore.getState().undo()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'editor.redo',
-      title: 'Redo',
-      subtitle: 'Redo the last undone change',
+      titleKey: 'spotlight.commands.editor.redo.title',
+      subtitleKey: 'spotlight.commands.editor.redo.subtitle',
       group: 'editor',
       iconName: 'redo',
       keywords: ['redo', 'forward'],
@@ -85,6 +86,6 @@ export function getEditorCommands(): Command[] {
         const { useEditorStore } = await import('@site/store/store')
         useEditorStore.getState().redo()
       },
-    },
+    }),
   ]
 }

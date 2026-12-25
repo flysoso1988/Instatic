@@ -13,6 +13,7 @@ import { CanvasTreeLadderMenu } from '@site/canvas/CanvasTreeLadderMenu'
 import { CornerDownLeftIcon } from 'pixel-art-icons/icons/corner-down-left'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
 import { useEditorPermissions } from '@site/editorPermissionsContext'
+import { useT } from '@admin/i18n'
 import styles from './PropertiesPanel.module.css'
 
 interface NodeHeaderProps {
@@ -23,6 +24,7 @@ interface NodeHeaderProps {
 }
 
 export function NodeHeader({ nodeId, label, moduleName, onRename }: NodeHeaderProps) {
+  const t = useT()
   const phone = useMobileViewport()
   const [isEditing, setIsEditing] = useState(false)
   const [layerMenuOpen, setLayerMenuOpen] = useState(false)
@@ -77,7 +79,7 @@ export function NodeHeader({ nodeId, label, moduleName, onRename }: NodeHeaderPr
             cancelRename(e.target as HTMLInputElement)
           }
         }}
-        aria-label="Element name"
+        aria-label={t('site.properties.nodeHeader.elementName')}
         className={styles.headerNameInput}
       />
     )
@@ -92,8 +94,8 @@ export function NodeHeader({ nodeId, label, moduleName, onRename }: NodeHeaderPr
         iconOnly
         aria-haspopup="menu"
         aria-expanded={layerMenuOpen}
-        aria-label={`Select parent or child layer for ${displayName}`}
-        tooltip="Select parent or child layer"
+        aria-label={t('site.properties.nodeHeader.layerMenuAria', { name: displayName })}
+        tooltip={t('site.properties.nodeHeader.layerMenuTooltip')}
         onClick={() => setLayerMenuOpen((open) => !open)}
       >
         <CornerDownLeftIcon size={12} className={styles.headerLayerMenuIcon} aria-hidden="true" />
@@ -105,8 +107,8 @@ export function NodeHeader({ nodeId, label, moduleName, onRename }: NodeHeaderPr
           size={phone ? 'md' : 'xs'}
           iconOnly
           onClick={() => setIsEditing(true)}
-          aria-label={`Rename ${displayName}`}
-          tooltip="Rename element"
+          aria-label={t('site.properties.nodeHeader.renameAria', { name: displayName })}
+          tooltip={t('site.properties.nodeHeader.renameTooltip')}
         >
           <EditSolidIcon size={12} aria-hidden="true" />
         </Button>

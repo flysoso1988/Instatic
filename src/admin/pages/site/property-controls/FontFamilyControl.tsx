@@ -14,6 +14,7 @@ import {
   sortFontTokens,
 } from '@core/fonts'
 import type { FontEntry, FontToken } from '@core/fonts'
+import { useT } from '@admin/i18n'
 import styles from './FontFamilyControl.module.css'
 
 const EMPTY_FONT_ENTRIES: FontEntry[] = []
@@ -50,6 +51,7 @@ export function FontFamilyControl({
   onPreview,
   onClearPreview,
 }: FontFamilyControlProps) {
+  const t = useT()
   const fonts = useEditorStore((state) => state.site?.settings.fonts ?? null)
   const hoverPreviewEnabled = useEditorPreference('hoverPreview')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -123,7 +125,7 @@ export function FontFamilyControl({
               offset={4}
               matchAnchorWidth
               minWidth={240}
-              ariaLabel={`${label ?? propKey} choices`}
+              ariaLabel={t('site.propertyControls.fontFamily.choicesAria', { label: label ?? propKey })}
               triggerRef={inputRef}
               onClose={() => {
                 setOpen(false)
@@ -131,17 +133,17 @@ export function FontFamilyControl({
               }}
               onMouseLeave={() => onClearPreview?.()}
             >
-              <div className={styles.menuHeader} aria-hidden="true">Base</div>
+              <div className={styles.menuHeader} aria-hidden="true">{t('site.propertyControls.fontFamily.base')}</div>
               <FontChoiceRow
-                title="Inherit"
-                meta="Use the parent font"
+                title={t('site.propertyControls.fontFamily.inherit')}
+                meta={t('site.propertyControls.fontFamily.inheritMeta')}
                 value="inherit"
                 onCommit={commit}
                 onPreview={preview}
               />
 
               {tokens.length > 0 && (
-                <div className={styles.menuHeader} aria-hidden="true">Font tokens</div>
+                <div className={styles.menuHeader} aria-hidden="true">{t('site.typography.fonts.tokens')}</div>
               )}
               {tokens.map((token) => {
                 const valueExpr = fontTokenValueExpr(token.variable)
@@ -163,7 +165,7 @@ export function FontFamilyControl({
               })}
 
               {entries.length > 0 && (
-                <div className={styles.menuHeader} aria-hidden="true">Installed fonts</div>
+                <div className={styles.menuHeader} aria-hidden="true">{t('site.typography.fonts.installedFonts')}</div>
               )}
               {entries.map((entry) => {
                 const stack = fontFamilyStackForEntry(entry)
@@ -171,7 +173,7 @@ export function FontFamilyControl({
                   <FontChoiceRow
                     key={entry.id}
                     title={entry.family}
-                    meta="Installed font"
+                    meta={t('site.propertyControls.fontFamily.installedFont')}
                     value={stack}
                     previewFamily={stack}
                     onCommit={commit}

@@ -13,6 +13,7 @@ import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
 import { isGeneratedClassLocked, type StyleRule } from '@core/page-tree'
 import type { ClassContextMenuState } from './classPickerUiState'
+import { useT } from '@admin/i18n'
 
 interface PillContextMenuPortalProps {
   contextMenu: ClassContextMenuState | null
@@ -88,6 +89,7 @@ function ClassPillContextMenu({
   onMoveDown: () => void
   onRemove: () => void
 }) {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -95,28 +97,30 @@ function ClassPillContextMenu({
   }, [])
 
   return (
-    <ContextMenu x={x} y={y} ariaLabel="Class actions" onClose={onClose}>
+    <ContextMenu x={x} y={y} ariaLabel={t('site.properties.pillMenu.aria')} onClose={onClose}>
       <ContextMenuItem ref={firstItemRef} onClick={onEdit}>
         <span aria-hidden="true"><EditSolidIcon size={13} /></span>
-        {locked ? 'View utility' : 'Edit styles'}
+        {locked
+          ? t('site.properties.pillMenu.viewUtility')
+          : t('site.properties.pillMenu.editStyles')}
       </ContextMenuItem>
       <ContextMenuItem disabled={locked} onClick={onRename}>
         <span aria-hidden="true"><EditSolidIcon size={13} /></span>
-        Rename
+        {t('site.properties.pillMenu.rename')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem disabled={!canMoveUp} onClick={onMoveUp}>
         <span aria-hidden="true"><ChevronUpIcon size={13} /></span>
-        Move up
+        {t('site.properties.pillMenu.moveUp')}
       </ContextMenuItem>
       <ContextMenuItem disabled={!canMoveDown} onClick={onMoveDown}>
         <span aria-hidden="true"><ChevronDownIcon size={13} /></span>
-        Move down
+        {t('site.properties.pillMenu.moveDown')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem danger onClick={onRemove}>
         <span aria-hidden="true"><CloseIcon size={13} /></span>
-        Remove from this element
+        {t('site.properties.pillMenu.remove')}
       </ContextMenuItem>
     </ContextMenu>
   )

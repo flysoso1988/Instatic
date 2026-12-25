@@ -8,14 +8,15 @@
 
 import type { Command } from '../types'
 import { queuePendingAction } from '../pendingAction'
+import { defineArg, defineCommand } from '../localize'
 
 export function getVisualComponentsCommands(): Command[] {
   return [
     // ── Open Visual Component ────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'visualComponents.open',
-      title: 'Open Visual Component…',
-      subtitle: 'Open a Visual Component for editing',
+      titleKey: 'spotlight.commands.visualComponents.open.title',
+      subtitleKey: 'spotlight.commands.visualComponents.open.subtitle',
       group: 'visualComponents',
       iconName: 'box-stack-solid',
       keywords: ['visual component', 'vc', 'component', 'open', 'edit'],
@@ -24,29 +25,29 @@ export function getVisualComponentsCommands(): Command[] {
       run: (ctx) => {
         ctx.pushScope('visualComponents')
       },
-    },
+    }),
 
     // ── New Visual Component ──────────────────────────────────────────────
     // Available everywhere — when invoked from a non-site workspace we queue
     // a pending action and navigate; SitePage's pending-action consumer
     // creates the VC once the editor store has hydrated.
-    {
+    defineCommand({
       id: 'visualComponents.create',
-      title: 'New Visual Component…',
-      subtitle: 'Add a new reusable Visual Component to the site',
+      titleKey: 'spotlight.commands.visualComponents.create.title',
+      subtitleKey: 'spotlight.commands.visualComponents.create.subtitle',
       group: 'visualComponents',
       iconName: 'box-solid',
       keywords: ['visual component', 'vc', 'component', 'create', 'new', 'add'],
       workspaces: ['any'],
       capability: 'site.structure.edit',
       args: [
-        {
+        defineArg({
           id: 'name',
-          label: 'Component name',
+          labelKey: 'spotlight.commands.visualComponents.create.argLabel',
+          placeholderKey: 'spotlight.commands.visualComponents.create.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. HeroSection',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const name = ctx.args['name']?.trim()
@@ -69,13 +70,13 @@ export function getVisualComponentsCommands(): Command[] {
         queuePendingAction('site.newVisualComponent', { name })
         ctx.navigate('/admin/site')
       },
-    },
+    }),
 
     // ── Exit Visual Component mode ───────────────────────────────────────────
-    {
+    defineCommand({
       id: 'visualComponents.exitMode',
-      title: 'Exit Visual Component mode',
-      subtitle: 'Return to the page canvas',
+      titleKey: 'spotlight.commands.visualComponents.exitMode.title',
+      subtitleKey: 'spotlight.commands.visualComponents.exitMode.subtitle',
       group: 'visualComponents',
       iconName: 'arrow-up',
       keywords: ['visual component', 'vc', 'exit', 'close', 'back', 'page'],
@@ -92,6 +93,6 @@ export function getVisualComponentsCommands(): Command[] {
           console.error('[spotlight] exitVisualComponentMode failed:', err)
         }
       },
-    },
+    }),
   ]
 }

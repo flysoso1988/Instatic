@@ -11,9 +11,17 @@ import { LinkIcon } from 'pixel-art-icons/icons/link'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { cn } from '@ui/cn'
 import { BORDER_STYLE_KEYWORDS } from '../cssControlTypes'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './BorderControl.module.css'
 
 import { SIDES, borderKey, type Side, type BorderField } from './borderSides'
+
+const SIDE_LABEL_KEYS: Record<Side, TranslationKey> = {
+  Top: 'site.properties.border.sideTop',
+  Right: 'site.properties.border.sideRight',
+  Bottom: 'site.properties.border.sideBottom',
+  Left: 'site.properties.border.sideLeft',
+}
 
 interface BorderControlProps {
   onChangeMany: (patch: Partial<CSSPropertyBag>) => void
@@ -65,6 +73,7 @@ export function BorderControl({
   onPreview,
   onClearPreview,
 }: BorderControlProps) {
+  const t = useT()
   // Hover previews are gated by the shared "Preview suggestions on hover"
   // preference. The border-colour field self-gates (ColorValueInput reads the
   // pref); the raw style <Select> below is gated here.
@@ -112,21 +121,28 @@ export function BorderControl({
   const colorValue = colorState.perSide[editSide]
 
   const widthPlaceholder = widthFallback.perSide[editSide] || '0px'
+  const sideText = borderLinked
+    ? t('site.properties.border.allSides')
+    : t(SIDE_LABEL_KEYS[editSide])
 
   return (
     <div className={styles.root}>
       {/* ── Border ──────────────────────────────────────────────────────── */}
       <div className={styles.group}>
         <div className={styles.groupHeader}>
-          <span className={styles.groupTitle}>Sides</span>
+          <span className={styles.groupTitle}>{t('site.properties.border.sides')}</span>
           <div className={styles.groupActions}>
             <Button
               variant="ghost"
               size="micro"
               iconOnly
               active={borderLinked}
-              aria-label={borderLinked ? 'Unlink sides' : 'Link all sides'}
-              tooltip={borderLinked ? 'Editing all sides' : 'Editing one side'}
+              aria-label={borderLinked
+                ? t('site.properties.border.unlinkSides')
+                : t('site.properties.border.linkAllSides')}
+              tooltip={borderLinked
+                ? t('site.properties.border.editingAllSides')
+                : t('site.properties.border.editingOneSide')}
               onClick={() => setBorderLinked((v) => !v)}
             >
               <LinkIcon size={14} aria-hidden="true" />
@@ -136,8 +152,8 @@ export function BorderControl({
                 variant="ghost"
                 size="micro"
                 iconOnly
-                aria-label="Clear border"
-                tooltip="Clear border"
+                aria-label={t('site.properties.border.clearBorder')}
+                tooltip={t('site.properties.border.clearBorder')}
                 onClick={clearBorder}
               >
                 <CloseIcon size={14} aria-hidden="true" />
@@ -158,22 +174,22 @@ export function BorderControl({
           />
 
           <div className={styles.fields}>
-            <FieldRow label="Width">
+            <FieldRow label={t('site.properties.border.width')}>
               <NumericStyleInput defaultUnit="px" min={0} onScrubPreview={(v) => onPreview?.(sidePatch('Width', v))} onClearPreview={onClearPreview}
                 onAdjust={(value) => writeSide('Width', value)}
                 fieldSize="sm"
                 value={widthValue}
                 placeholder={widthPlaceholder}
-                aria-label={`Border ${borderLinked ? 'all sides' : editSide.toLowerCase()} width`}
+                aria-label={t('site.properties.border.widthAria', { side: sideText })}
                 onChange={(e) => writeSide('Width', e.target.value || undefined)}
               />
             </FieldRow>
 
-            <FieldRow label="Style">
+            <FieldRow label={t('site.properties.border.style')}>
               <Select
                 fieldSize="sm"
                 value={styleValue}
-                aria-label={`Border ${borderLinked ? 'all sides' : editSide.toLowerCase()} style`}
+                aria-label={t('site.properties.border.styleAria', { side: sideText })}
                 onChange={(e) => writeSide('Style', e.target.value || undefined)}
                 options={[
                   { label: '—', value: '' },
@@ -184,12 +200,12 @@ export function BorderControl({
               />
             </FieldRow>
 
-            <FieldRow label="Color">
+            <FieldRow label={t('site.properties.border.color')}>
               <ColorValueInput richPicker
                 id={`border-${editSide}-color`}
                 value={colorValue}
-                ariaLabel={`Border ${borderLinked ? 'all sides' : editSide.toLowerCase()} color`}
-                swatchLabel={`Border ${borderLinked ? 'all sides' : editSide.toLowerCase()} color swatch`}
+                ariaLabel={t('site.properties.border.colorAria', { side: sideText })}
+                swatchLabel={t('site.properties.border.colorSwatchAria', { side: sideText })}
                 onChange={(v) => writeSide('Color', v || undefined)}
                 onPreview={onPreview ? (v) => previewSide?.('Color', v || undefined) : undefined}
                 onClearPreview={onClearPreview}
@@ -201,22 +217,22 @@ export function BorderControl({
 
       {/* ── Outline (single shorthand row pair) ─────────────────────────── */}
       <div className={styles.outlineRows}>
-        <FieldRow label="Outline">
+        <FieldRow label={t('site.properties.border.outline')}>
           <Input
             fieldSize="sm"
             value={pickString(storedStyles.outline)}
             placeholder={pickString(currentStyles.outline) || 'none'}
-            aria-label="Outline"
+            aria-label={t('site.properties.border.outline')}
             onChange={(e) => onChange('outline', e.target.value || undefined)}
           />
         </FieldRow>
-        <FieldRow label="Offset">
+        <FieldRow label={t('site.properties.border.offset')}>
           <NumericStyleInput defaultUnit="px" onScrubPreview={(v) => onPreview?.({ outlineOffset: v })} onClearPreview={onClearPreview}
             onAdjust={(value) => onChange('outlineOffset', value)}
             fieldSize="sm"
             value={pickString(storedStyles.outlineOffset)}
             placeholder={pickString(currentStyles.outlineOffset) || '0px'}
-            aria-label="Outline offset"
+            aria-label={t('site.properties.border.outlineOffset')}
             onChange={(e) => onChange('outlineOffset', e.target.value || undefined)}
           />
         </FieldRow>
@@ -250,8 +266,9 @@ interface SidePickerProps {
 }
 
 function SidePicker({ linked, activeSide, setSides, onSelectSide }: SidePickerProps) {
+  const t = useT()
   return (
-    <div className={styles.sidePicker} role="group" aria-label="Border side">
+    <div className={styles.sidePicker} role="group" aria-label={t('site.properties.border.sidePickerAria')}>
       <div className={styles.sideBox}>
         {SIDES.map((side) => {
           const isActive = linked || side === activeSide
@@ -266,7 +283,7 @@ function SidePicker({ linked, activeSide, setSides, onSelectSide }: SidePickerPr
                 isActive && styles.sideEdgeActive,
                 hasValue && styles.sideEdgeSet,
               )}
-              aria-label={`Edit ${side.toLowerCase()} border`}
+              aria-label={t('site.properties.border.editSideAria', { side: t(SIDE_LABEL_KEYS[side]) })}
               aria-pressed={isActive}
               onClick={() => onSelectSide(side)}
             />

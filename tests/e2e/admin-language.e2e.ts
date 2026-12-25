@@ -4,9 +4,16 @@ import { ANONYMOUS_STATE } from './helpers/constants'
 test('ACCOUNT-006: admin language switches in place and persists', async ({ page }) => {
   const errors: string[] = []
   page.on('console', (msg) => {
-    // Workspace MCP streams log an expected network error when navigating away
-    // before their retry timer fires; ignore only that benign reconnect noise.
-    if (msg.type() === 'error' && !msg.text().includes('mcp-workspace-bridge')) errors.push(msg.text())
+    // Workspace streams and row loads log an expected abort error when
+    // navigating away before their request finishes; ignore only that noise.
+    const text = msg.text()
+    if (
+      msg.type() === 'error' &&
+      !text.includes('mcp-workspace-bridge') &&
+      !(text.includes('[data-workspace] Failed to load rows') && text.includes('Failed to fetch'))
+    ) {
+      errors.push(text)
+    }
   })
 
   await page.goto('/admin/account')
@@ -49,6 +56,28 @@ test('ACCOUNT-006: admin language switches in place and persists', async ({ page
   await expect(page.getByRole('tab', { name: '默认设置' })).toBeVisible()
   await page.goto('/admin/email')
   await expect(page.getByRole('tab', { name: '连接器' })).toBeVisible()
+
+  // Spotlight command palette resolves its chrome and placeholder in Chinese.
+  await page.goto('/admin/account')
+  await expect(page.getByRole('heading', { name: '账号', level: 1 })).toBeVisible()
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: '命令面板' })
+  await expect(palette).toBeVisible()
+  await expect(palette.getByRole('combobox')).toHaveAttribute('placeholder', '输入命令或搜索…')
+  await page.keyboard.press('Escape')
+  await expect(palette).toBeHidden()
+
+  // Site editor chrome, layers tree and module picker resolve in Chinese.
+  await page.goto('/admin/site')
+  await expect(page.getByTestId('canvas-root')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('left-sidebar')).toBeVisible()
+  await expect(page.getByRole('tree', { name: '页面元素树' })).toBeVisible()
+  await page.getByTestId('canvas-notch-add-btn').click()
+  const modulePicker = page.getByRole('dialog', { name: '添加到画布' })
+  await expect(modulePicker).toBeVisible()
+  await expect(modulePicker.getByPlaceholder('搜索所有模块、布局和组件...')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modulePicker).toBeHidden()
 
   // Reload proves the preference persisted and the boot path keeps the locale.
   await page.goto('/admin/account')

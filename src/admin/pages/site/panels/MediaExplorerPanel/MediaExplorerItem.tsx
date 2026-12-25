@@ -6,6 +6,7 @@ import { cn } from '@ui/cn'
 import type { IconComponent } from 'pixel-art-icons/types'
 import { Image2SolidIcon } from 'pixel-art-icons/icons/image-2-solid'
 import { VideoSolidIcon } from 'pixel-art-icons/icons/video-solid'
+import { useT } from '@admin/i18n'
 import type { MediaBucket, MediaViewMode } from './mediaExplorerModel'
 import { mediaMetaLabel } from './mediaExplorerUtils'
 import styles from '../SiteExplorerPanel/SiteExplorerPanel.module.css'
@@ -41,6 +42,7 @@ function MediaExplorerRow({
   onKeyDown,
   onPointerDown,
 }: MediaExplorerItemProps) {
+  const t = useT()
   const RowIcon = icon
   return (
     <Button
@@ -69,7 +71,7 @@ function MediaExplorerRow({
           <video
             className={styles.mediaRowVideo}
             src={previewAsset.publicPath}
-            aria-label={`${label} preview`}
+            aria-label={t('site.media.previewAria', { label })}
             draggable={false}
             muted
             preload="metadata"
@@ -96,6 +98,7 @@ function MediaExplorerTile({
   onKeyDown,
   onPointerDown,
 }: MediaExplorerItemProps) {
+  const t = useT()
   const TileIcon = icon
   return (
     <Button
@@ -124,7 +127,7 @@ function MediaExplorerTile({
           <video
             className={styles.mediaTileVideo}
             src={previewAsset.publicPath}
-            aria-label={`${label} preview`}
+            aria-label={t('site.media.previewAria', { label })}
             draggable={false}
             muted
             preload="metadata"
@@ -158,6 +161,7 @@ export function MediaExplorerItemList({
   onKeyDown: (asset: CmsMediaAsset, event: KeyboardEvent<HTMLButtonElement>) => void
   onPointerDown?: (asset: CmsMediaAsset, event: PointerEvent<HTMLButtonElement>) => void
 }) {
+  const t = useT()
   // The two view modes pass identical props to either MediaExplorerTile (grid)
   // or MediaExplorerRow (list). Build the props once per asset and pick the
   // renderer based on viewMode rather than duplicating the entire JSX block.
@@ -168,7 +172,7 @@ export function MediaExplorerItemList({
       icon={bucket === 'videos' ? VideoSolidIcon : Image2SolidIcon}
       label={asset.filename}
       meta={mediaMetaLabel(asset)}
-      ariaLabel={`Open media ${asset.filename}`}
+      ariaLabel={t('site.media.openAsset', { filename: asset.filename })}
       previewKind={bucket}
       previewAsset={asset}
       onClick={() => onOpen(asset)}

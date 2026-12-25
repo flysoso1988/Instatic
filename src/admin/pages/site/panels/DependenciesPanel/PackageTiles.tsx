@@ -26,6 +26,7 @@ import { GlobeSolidIcon } from 'pixel-art-icons/icons/globe-solid'
 import { CodeIcon } from 'pixel-art-icons/icons/code'
 import { PackageSolidIcon } from 'pixel-art-icons/icons/package-solid'
 import type { RegistrySearchHit, RegistryVersionInfo } from '@core/registry'
+import { useT } from '@admin/i18n'
 import { accentStyle, tintStyle } from './tint'
 import styles from './PackageTiles.module.css'
 
@@ -138,21 +139,42 @@ export function StatusBadge({ label, tone, hint }: { label: string; tone?: TagPi
 }
 
 export function PackageBadges({ info, hit }: { info: RegistryVersionInfo | null; hit: RegistrySearchHit | null }) {
+  const t = useT()
   const entry = info?.esmEntry
   return (
     <span className={styles.badges}>
-      {info?.hasTypes && <StatusBadge label="TS" hint="Ships its own TypeScript types" />}
+      {info?.hasTypes && <StatusBadge label="TS" hint={t('site.dependencies.badges.typesHint')} />}
       {entry && entry.source !== 'main' && (
-        <StatusBadge label="ESM" tone="success" hint={`ESM entry from "${entry.source}": ${entry.path}`} />
+        <StatusBadge
+          label="ESM"
+          tone="success"
+          hint={t('site.dependencies.badges.esmHint', { source: entry.source, path: entry.path })}
+        />
       )}
       {entry?.source === 'main' && (
-        <StatusBadge label="main only" tone="warning" hint={`Only a "main" entry (${entry.path}); it may be CommonJS`} />
+        <StatusBadge
+          label={t('site.dependencies.badges.mainOnly')}
+          tone="warning"
+          hint={t('site.dependencies.badges.mainOnlyHint', { path: entry.path })}
+        />
       )}
       {info && !entry && (
-        <StatusBadge label="no entry" tone="danger" hint="No resolvable entry: the site runtime cannot import this package" />
+        <StatusBadge
+          label={t('site.dependencies.badges.noEntry')}
+          tone="danger"
+          hint={t('site.dependencies.badges.noEntryHint')}
+        />
       )}
-      {info?.deprecated && <StatusBadge label="deprecated" tone="danger" hint={info.deprecated} />}
-      {hit?.insecure && <StatusBadge label="insecure" tone="danger" hint="Flagged insecure by the registry" />}
+      {info?.deprecated && (
+        <StatusBadge label={t('site.dependencies.deprecated')} tone="danger" hint={info.deprecated} />
+      )}
+      {hit?.insecure && (
+        <StatusBadge
+          label={t('site.dependencies.badges.insecure')}
+          tone="danger"
+          hint={t('site.dependencies.badges.insecureHint')}
+        />
+      )}
     </span>
   )
 }
@@ -169,10 +191,16 @@ export function StatTile({ label, value, sub, children }: { label: string; value
 }
 
 export function DownloadsSparkline({ daily }: { daily: number[] | null }) {
+  const t = useT()
   if (!daily || daily.length < 2) return <div className={styles.sparkPlaceholder} />
   return (
     <div className={styles.spark}>
-      <Sparkline data={daily} height={SPARKLINE_HEIGHT} tint="var(--tint)" ariaLabel="Downloads, last 30 days" />
+      <Sparkline
+        data={daily}
+        height={SPARKLINE_HEIGHT}
+        tint="var(--tint)"
+        ariaLabel={t('site.dependencies.sparklineAria')}
+      />
     </div>
   )
 }
@@ -201,12 +229,13 @@ function ExternalLink({ href, icon: Icon, children }: { href: string; icon: Icon
 
 /** `npmName` is null when the package lives on a private registry: no npmjs.com link then. */
 export function PackageLinks({ npmName, homepage, repository }: { npmName: string | null; homepage: string | null; repository: string | null }) {
+  const t = useT()
   if (!npmName && !homepage && !repository) return null
   return (
     <div className={styles.links}>
       {npmName && <ExternalLink href={`https://www.npmjs.com/package/${npmName}`} icon={PackageSolidIcon}>npm</ExternalLink>}
-      {homepage && <ExternalLink href={homepage} icon={GlobeSolidIcon}>Homepage</ExternalLink>}
-      {repository && <ExternalLink href={repository} icon={CodeIcon}>Repository</ExternalLink>}
+      {homepage && <ExternalLink href={homepage} icon={GlobeSolidIcon}>{t('site.dependencies.links.homepage')}</ExternalLink>}
+      {repository && <ExternalLink href={repository} icon={CodeIcon}>{t('site.dependencies.links.repository')}</ExternalLink>}
     </div>
   )
 }

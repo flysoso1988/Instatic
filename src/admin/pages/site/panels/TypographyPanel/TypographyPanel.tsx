@@ -23,6 +23,7 @@ import {
   type ScaleAdapter,
 } from '@site/panels/FrameworkScalePanel'
 import { useFrameworkChangeConfirm } from '@admin/shared/dialogs/FrameworkChangeConfirmDialog'
+import { t as translateNow, useT } from '@admin/i18n'
 import { applyTypographyGroupPatchPreview } from '@site/store/slices/site/framework/typography'
 import { FontsSection } from './FontsSection/FontsSection'
 import styles from './TypographyPanel.module.css'
@@ -63,10 +64,11 @@ function copyToClipboard(value: string) {
 }
 
 function TypographyScalePreview({ points }: { points: TypographyScalePoint[] }) {
+  const t = useT()
   return (
     <ol
       className={styles.scalePreview}
-      aria-label="Typography scale preview"
+      aria-label={t('site.typography.preview.aria')}
     >
       {points.map((point, idx) => {
         const minLabel = formatTypeValue(point.minPx)
@@ -77,7 +79,7 @@ function TypographyScalePreview({ points }: { points: TypographyScalePoint[] }) 
             key={`${point.stepLabel}-${idx}`}
             className={styles.typeSpecimen}
             data-base={point.isBase ? 'true' : undefined}
-            aria-label={`${point.variableName}, ${minLabel}px mobile, ${maxLabel}px desktop`}
+            aria-label={t('site.typography.preview.pointAria', { variable: point.variableName, min: minLabel, max: maxLabel })}
             style={
               {
                 '--type-min-size': `${Math.max(8, point.minPx)}px`,
@@ -91,7 +93,7 @@ function TypographyScalePreview({ points }: { points: TypographyScalePoint[] }) 
                 size="micro"
                 shape="flush"
                 className={styles.typeTokenButton}
-                aria-label={`Copy ${point.variableName}`}
+                aria-label={t('site.typography.preview.copyVariable', { variable: point.variableName })}
                 onClick={() => copyToClipboard(variableValue)}
               >
                 {point.variableName}
@@ -127,7 +129,7 @@ export function TypographyTab() {
 
   const wrappedToggleDisabled = () =>
     confirmFrameworkChange({
-      actionLabel: 'Disable typography framework',
+      actionLabel: translateNow('site.typography.confirm.disableFramework'),
       applyChange: (draft) => {
         const tg = draft.settings.framework?.typography
         if (tg) tg.isDisabled = !tg.isDisabled
@@ -137,7 +139,7 @@ export function TypographyTab() {
 
   const wrappedDeleteGroup = (groupId: string) =>
     confirmFrameworkChange({
-      actionLabel: groupActionLabel('Delete typography scale', groupId),
+      actionLabel: groupActionLabel(translateNow('site.typography.confirm.deleteScale'), groupId),
       applyChange: (draft) => {
         const tg = draft.settings.framework?.typography
         if (!tg) return
@@ -151,14 +153,14 @@ export function TypographyTab() {
     patch: Parameters<typeof onUpdateGroup>[1],
   ) =>
     confirmFrameworkChange({
-      actionLabel: groupActionLabel('Update typography scale', groupId),
+      actionLabel: groupActionLabel(translateNow('site.typography.confirm.updateScale'), groupId),
       applyChange: (draft) => applyTypographyGroupPatchPreview(draft, groupId, patch),
       commit: () => onUpdateGroup(groupId, patch),
     })
 
   const wrappedSetClassGenerators = (next: FrameworkTypographyClassGenerator[]) =>
     confirmFrameworkChange({
-      actionLabel: 'Update typography class generators',
+      actionLabel: translateNow('site.typography.confirm.updateClassGenerators'),
       applyChange: (draft) => {
         const tg = draft.settings.framework?.typography
         if (tg) tg.classes = next
@@ -167,7 +169,6 @@ export function TypographyTab() {
     })
 
   const adapter: ScaleAdapter<FrameworkTypographyGroup, FrameworkTypographyClassGenerator> = {
-    title: 'Typography',
     panelId: 'typography',
     selectGroups: (state) => state.site?.settings.framework?.typography?.groups ?? EMPTY_GROUPS,
     selectClasses: (state) => state.site?.settings.framework?.typography?.classes ?? EMPTY_CLASSES,
@@ -176,7 +177,6 @@ export function TypographyTab() {
     ratioOptions: TYPE_RATIO_OPTIONS,
     classGeneratorProperties: TYPOGRAPHY_CSS_PROPERTIES,
     scalesSectionIcon: TextStartTIcon,
-    baseSizeLabel: 'Font size',
     readBaseSize: (group, side) => Number(group[side].fontSize),
     patchBaseSize: (side, value) => ({
       [side]: { fontSize: value },
@@ -201,7 +201,7 @@ export function TypographyTab() {
     extraSections: [
       {
         id: 'fonts',
-        title: 'Fonts',
+        titleKey: 'site.typography.fonts.sectionTitle',
         // Show above Scales — fonts are loaded once per site and live above
         // the scale-tweaking workflow.
         position: 'top',

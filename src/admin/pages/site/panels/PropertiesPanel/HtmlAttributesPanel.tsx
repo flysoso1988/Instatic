@@ -12,6 +12,7 @@ import {
   validateHtmlAttributeRows,
   type HtmlAttributeDraftRow,
 } from './htmlAttributesModel'
+import { useT } from '@admin/i18n'
 import styles from './HtmlAttributesPanel.module.css'
 
 interface HtmlAttributesPanelProps {
@@ -39,6 +40,7 @@ function HtmlAttributesPanelEditor({
   htmlAttributes,
   readOnly,
 }: HtmlAttributesPanelProps) {
+  const t = useT()
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
   const externalAttributesKey = htmlAttributesValueKey(htmlAttributes)
   const syncedNodeId = useRef(nodeId)
@@ -100,17 +102,17 @@ function HtmlAttributesPanelEditor({
           <Button
             variant="secondary"
             size="xs"
-            aria-label="Add attribute"
+            aria-label={t('site.properties.htmlAttributes.addAria')}
             onClick={addRow}
             disabled={readOnly}
           >
             <PlusIcon size={13} aria-hidden="true" />
-            Add
+            {t('common.add')}
           </Button>
         </div>
 
         {hasRows ? (
-          <div className={styles.rows} role="list" aria-label="HTML attributes">
+          <div className={styles.rows} role="list" aria-label={t('site.properties.htmlAttributes.listAria')}>
             {rows.map((row) => (
               <HtmlAttributeRow
                 key={row.id}
@@ -124,7 +126,7 @@ function HtmlAttributesPanelEditor({
           </div>
         ) : (
           <div className={styles.empty}>
-            <EmptyState variant="centered" title="No attributes set" />
+            <EmptyState variant="centered" title={t('site.properties.htmlAttributes.empty')} />
           </div>
         )}
       </div>
@@ -147,6 +149,7 @@ function HtmlAttributeRow({
   onChange,
   onRemove,
 }: HtmlAttributeRowProps) {
+  const t = useT()
   const errorId = `${row.id}-attribute-error`
 
   return (
@@ -156,8 +159,8 @@ function HtmlAttributeRow({
           fieldSize="sm"
           monospace
           value={row.name}
-          placeholder="id, aria-label, data-name"
-          aria-label="Attribute name"
+          placeholder={t('site.properties.htmlAttributes.namePlaceholder')}
+          aria-label={t('site.properties.htmlAttributes.nameAria')}
           aria-describedby={error ? errorId : undefined}
           invalid={Boolean(error)}
           disabled={readOnly}
@@ -168,8 +171,10 @@ function HtmlAttributeRow({
           fieldSize="sm"
           monospace
           value={row.value}
-          placeholder="value"
-          aria-label={`${row.name || 'Attribute'} value`}
+          placeholder={t('site.properties.htmlAttributes.valuePlaceholder')}
+          aria-label={t('site.properties.htmlAttributes.valueAria', {
+            name: row.name || t('site.properties.htmlAttributes.attributeFallback'),
+          })}
           disabled={readOnly}
           spellCheck={false}
           onChange={(event) => onChange(row.id, { value: event.target.value })}
@@ -178,8 +183,10 @@ function HtmlAttributeRow({
           variant="ghost"
           size="sm"
           iconOnly
-          aria-label={`Remove ${row.name || 'attribute'}`}
-          tooltip="Remove attribute"
+          aria-label={t('site.properties.htmlAttributes.removeAria', {
+            name: row.name || t('site.properties.htmlAttributes.nameFallback'),
+          })}
+          tooltip={t('site.properties.htmlAttributes.removeTooltip')}
           onClick={() => onRemove(row.id)}
           disabled={readOnly}
         >

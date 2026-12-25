@@ -32,7 +32,7 @@
 .onboarding {
     display: grid;
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-    gap: var(--space-px);
+    gap: var(--space-2xl);
     background: transparent;
 }
 
@@ -103,7 +103,7 @@
     /* Equal rows, so the stack always ends level with the header card. */
     display: grid;
     grid-auto-rows: 1fr;
-    gap: var(--space-px);
+    gap: var(--space-2xs);
 }
 
 .step {

@@ -13,7 +13,7 @@ import { makeServerProvider } from './serverProvider'
 
 export const dataProvider = makeServerProvider({
   id: 'data',
-  label: 'Data',
+  labelKey: 'spotlight.providers.data',
   debounceMs: 150,
   endpoint: '/admin/api/cms/data/tables',
   schema: DataTablesListResponseSchema,

@@ -1,4 +1,5 @@
 import { apiBlobRequest, type FetchLike } from '@core/http'
+import { t as translateNow } from '@admin/i18n'
 import { saveFile } from '@admin/lib/saveFile'
 import {
   uploadCmsMediaAsset,
@@ -34,18 +35,18 @@ export async function readAgentImageBlob(
   if (!image.src.startsWith('data:')) {
     const url = new URL(image.src, window.location.href)
     if (url.origin !== window.location.origin) {
-      throw new Error('Only images from this Instatic site can be saved or copied.')
+      throw new Error(translateNow('site.agentPanel.imageErrors.localOnly'))
     }
   }
   const blob = await apiBlobRequest(image.src, {
     credentials: 'include',
-    fallbackMessage: 'The image could not be loaded.',
+    fallbackMessage: translateNow('site.agentPanel.imageErrors.loadFailed'),
     fetchImpl: options.fetchImpl,
   })
-  if (blob.size === 0) throw new Error('The image is empty.')
+  if (blob.size === 0) throw new Error(translateNow('site.agentPanel.imageErrors.empty'))
   const mimeType = blob.type.toLowerCase().split(';', 1)[0]?.trim() ?? ''
   if (!mimeType.startsWith('image/')) {
-    throw new Error('The selected resource is not an image.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.notImage'))
   }
   return blob.type === mimeType ? blob : blob.slice(0, blob.size, mimeType)
 }
@@ -70,7 +71,7 @@ export function agentImageFilename(image: AgentPreviewImage, blob: Blob): string
 /** Copy the rendered image bytes (not its URL) to the system clipboard. */
 export async function copyAgentImageToClipboard(image: AgentPreviewImage): Promise<void> {
   if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-    throw new Error('Image copying is not supported by this browser.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.copyUnsupported'))
   }
 
   // Construct the ClipboardItem and call write synchronously while the menu
@@ -123,7 +124,7 @@ async function persistAgentImageToMedia(image: AgentPreviewImage): Promise<CmsMe
 
 async function convertImageToPng(blob: Blob): Promise<Blob> {
   if (typeof createImageBitmap !== 'function') {
-    throw new Error('Image copying is not supported by this browser.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.copyUnsupported'))
   }
   const bitmap = await createImageBitmap(blob)
   try {
@@ -131,12 +132,12 @@ async function convertImageToPng(blob: Blob): Promise<Blob> {
     canvas.width = bitmap.width
     canvas.height = bitmap.height
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('The image could not be prepared for copying.')
+    if (!context) throw new Error(translateNow('site.agentPanel.imageErrors.prepareCopyFailed'))
     context.drawImage(bitmap, 0, 0)
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((png) => {
         if (png) resolve(png)
-        else reject(new Error('The image could not be prepared for copying.'))
+        else reject(new Error(translateNow('site.agentPanel.imageErrors.prepareCopyFailed')))
       }, 'image/png')
     })
   } finally {

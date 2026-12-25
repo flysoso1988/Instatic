@@ -1,4 +1,5 @@
 import type { AnyModuleDefinition } from '@core/module-engine'
+import { t as translateNow } from '@admin/i18n'
 import type { SavedLayout } from '@core/layouts'
 import {
   DEFAULT_MODULE_INSERTER_PREFERENCE,
@@ -136,19 +137,19 @@ export function moduleAvailability(
     if (context.isVCMode) {
       return {
         kind: 'disabled',
-        reason: 'Templates only — a component has no matched content to flow in.',
+        reason: translateNow('site.modulePicker.disabled.outletInComponent'),
       }
     }
     if (!context.isTemplate) {
       return {
         kind: 'disabled',
-        reason: 'Templates only — mark this page "Use as template" to place a content outlet.',
+        reason: translateNow('site.modulePicker.disabled.outletNotTemplate'),
       }
     }
     if (context.hasOutlet) {
       return {
         kind: 'disabled',
-        reason: 'This template already has a content outlet — matched content flows into just one.',
+        reason: translateNow('site.modulePicker.disabled.outletAlready'),
       }
     }
   }
@@ -163,7 +164,7 @@ export function getVisibleModuleItems<TModule extends RegistryModuleForInserter>
   for (const mod of modules) {
     const availability = moduleAvailability(mod, context)
     if (availability.kind === 'hidden') continue
-    const description = mod.description ?? `${mod.name} module`
+    const description = mod.description ?? translateNow('site.modulePicker.item.moduleDescription', { name: mod.name })
     items.push({
       key: recentKey({ kind: 'module', id: mod.id }),
       id: mod.id,
@@ -208,19 +209,19 @@ function savedLayoutDisabledReason(
 ): string | undefined {
   if (firstOutletId(layout.nodes) !== null) {
     if (context.isVCMode) {
-      return 'Includes a content outlet — a component has no matched content to flow in.'
+      return translateNow('site.modulePicker.disabled.layoutOutletInComponent')
     }
     if (!context.isTemplate) {
-      return 'Includes a content outlet — mark this page "Use as template" to insert it.'
+      return translateNow('site.modulePicker.disabled.layoutOutletNotTemplate')
     }
     if (context.hasOutlet) {
-      return 'Includes a content outlet and this document already has one.'
+      return translateNow('site.modulePicker.disabled.layoutOutletAlready')
     }
   }
   if (context.isVCMode && context.activeVcId) {
     for (const refId of referencedVcIdsInLayout(layout)) {
       if (wouldCreateCycle([...visualComponents], context.activeVcId, refId)) {
-        return 'Includes a component that references the component being edited.'
+        return translateNow('site.modulePicker.disabled.layoutCycle')
       }
     }
   }
@@ -241,22 +242,21 @@ export function getSavedLayoutItems(
   return layouts.map((layout) => {
     const disabledReason = savedLayoutDisabledReason(layout, context, visualComponents)
     const pluginId = layoutPluginId(layout)
+    const description = pluginId
+      ? translateNow('site.modulePicker.item.pluginLayout')
+      : translateNow('site.modulePicker.item.savedLayout')
     return {
       key: recentKey({ kind: 'savedLayout', id: layout.id }),
       id: layout.id,
       kind: 'savedLayout',
       name: layout.name,
-      description: pluginId ? 'Plugin layout' : 'Saved layout',
+      description,
       accent: 'sky',
       layout,
       blocks: Object.keys(layout.nodes).length,
       pluginId,
       wire: wireFromTree({ nodes: layout.nodes, rootNodeId: layout.rootNodeId }),
-      searchText: searchText([
-        layout.name,
-        layout.id,
-        pluginId ? `plugin layout ${pluginId}` : 'saved layout',
-      ]),
+      searchText: searchText([layout.name, layout.id, description, pluginId ?? '']),
       ...(disabledReason ? { disabledReason } : {}),
     }
   })
@@ -299,7 +299,7 @@ export function composeLayoutsSection(
   ]
   const labelByKey = new Map<string, string>()
   if (groupCount > 1) {
-    if (userItems.length > 0) labelByKey.set(userItems[0].key, 'Saved')
+    if (userItems.length > 0) labelByKey.set(userItems[0].key, translateNow('site.modulePicker.item.groupSaved'))
     for (const group of pluginGroups) labelByKey.set(group.items[0].key, group.label)
   }
   return { items, labelByKey }
@@ -308,18 +308,21 @@ export function composeLayoutsSection(
 function getComponentItems(
   components: readonly VisualComponent[],
 ): ModuleInserterComponentItem[] {
-  return components.map((component) => ({
-    key: recentKey({ kind: 'component', id: component.id }),
-    id: component.id,
-    kind: 'component',
-    name: component.name,
-    description: 'Saved Visual Component',
-    accent: 'mint',
-    component,
-    uses: 0,
-    wire: wireFromTree(component.tree),
-    searchText: searchText([component.name, component.id, 'visual component']),
-  }))
+  return components.map((component) => {
+    const description = translateNow('site.modulePicker.item.savedComponent')
+    return {
+      key: recentKey({ kind: 'component', id: component.id }),
+      id: component.id,
+      kind: 'component',
+      name: component.name,
+      description,
+      accent: 'mint',
+      component,
+      uses: 0,
+      wire: wireFromTree(component.tree),
+      searchText: searchText([component.name, component.id, description]),
+    }
+  })
 }
 
 interface BuiltModuleInserterItems {
@@ -413,11 +416,15 @@ export function itemDescription(item: ModuleInserterItem): string {
   // A disabled item's most useful description is WHY it can't be inserted here.
   if (item.disabledReason) return item.disabledReason
   if (item.kind === 'savedLayout') {
-    return item.blocks === 1 ? `1 block · ${item.description}` : `${item.blocks} blocks · ${item.description}`
+    return translateNow('site.modulePicker.item.blocks', {
+      count: item.blocks,
+      description: item.description,
+    })
   }
   if (item.kind === 'component') {
-    const count = item.component.params.length
-    return count === 1 ? '1 param · Saved component' : `${count} params · Saved component`
+    return translateNow('site.modulePicker.item.params', {
+      count: item.component.params.length,
+    })
   }
   return item.description
 }

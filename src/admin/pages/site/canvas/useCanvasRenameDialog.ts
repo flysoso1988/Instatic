@@ -8,6 +8,7 @@
  */
 
 import { useState } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import { useEditorStore, selectActiveCanvasPage } from '@site/store/store'
 import { registry } from '@core/module-engine'
 import { getNodeDisplayName } from '@core/page-tree'
@@ -51,7 +52,7 @@ export function useCanvasRenameDialog(
       if (!current) return current
       const nextName = current.value.trim()
       if (!nextName) {
-        return { ...current, error: 'Name is required' }
+        return { ...current, error: translateNow('site.canvas.rename.nameRequired') }
       }
       if (nextName !== current.currentName) {
         renameNode(current.nodeId, nextName)

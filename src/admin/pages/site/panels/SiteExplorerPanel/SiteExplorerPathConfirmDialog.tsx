@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import type { ExplorerPathChangePlan } from '@core/page-tree'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import styles from './SiteExplorerPathConfirmDialog.module.css'
 
 interface SiteExplorerPathConfirmDialogProps {
@@ -15,6 +16,7 @@ export function SiteExplorerPathConfirmDialog({
   onCancel,
   onConfirm,
 }: SiteExplorerPathConfirmDialogProps) {
+  const t = useT()
   const confirmRef = useRef<HTMLButtonElement>(null)
   const hasBlockers = plan.blockers.length > 0
   const isDelete = plan.kind === 'delete'
@@ -25,13 +27,13 @@ export function SiteExplorerPathConfirmDialog({
       onClose={onCancel}
       tone={isDelete || hasBlockers ? 'danger' : 'neutral'}
       title={`${plan.operationLabel}?`}
-      eyebrow="Site Explorer"
+      eyebrow={t('site.explorer.eyebrow')}
       size="lg"
       initialFocusRef={confirmRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             ref={confirmRef}
@@ -41,7 +43,7 @@ export function SiteExplorerPathConfirmDialog({
             disabled={hasBlockers}
             onClick={onConfirm}
           >
-            {isDelete ? 'Delete' : 'Apply'}
+            {isDelete ? t('common.delete') : t('site.explorer.apply')}
           </Button>
         </>
       }
@@ -50,7 +52,7 @@ export function SiteExplorerPathConfirmDialog({
 
       {hasBlockers && (
         <div role="alert" className={styles.blockers}>
-          <p className={styles.groupTitle}>This cannot be applied yet</p>
+          <p className={styles.groupTitle}>{t('site.explorer.pathDialog.cannotApply')}</p>
           <ul className={styles.list}>
             {plan.blockers.map((blocker) => (
               <li key={`${blocker.code}:${blocker.target}`} className={styles.listItem}>
@@ -64,7 +66,7 @@ export function SiteExplorerPathConfirmDialog({
 
       {plan.warnings.length > 0 && (
         <div className={styles.warnings}>
-          <p className={styles.groupTitle}>Warnings</p>
+          <p className={styles.groupTitle}>{t('site.explorer.pathDialog.warnings')}</p>
           <ul className={styles.list}>
             {plan.warnings.map((warning) => (
               <li key={`${warning.code}:${warning.sourcePath ?? warning.message}`} className={styles.listItem}>
@@ -78,13 +80,13 @@ export function SiteExplorerPathConfirmDialog({
 
       {plan.kind === 'rewrite' ? (
         <div className={styles.changeGroup}>
-          <p className={styles.groupTitle}>Path changes</p>
+          <p className={styles.groupTitle}>{t('site.explorer.pathDialog.pathChanges')}</p>
           <ul className={styles.changeList}>
             {plan.changes.map((change) => (
               <li key={change.id} className={styles.changeItem}>
                 <span className={styles.label}>{change.label}</span>
                 <code className={styles.path}>{change.from}</code>
-                <span className={styles.arrow}>to</span>
+                <span className={styles.arrow}>{t('site.explorer.pathDialog.to')}</span>
                 <code className={styles.path}>{change.to}</code>
               </li>
             ))}
@@ -92,7 +94,7 @@ export function SiteExplorerPathConfirmDialog({
         </div>
       ) : (
         <div className={styles.changeGroup}>
-          <p className={styles.groupTitle}>Deleted items</p>
+          <p className={styles.groupTitle}>{t('site.explorer.pathDialog.deletedItems')}</p>
           <ul className={styles.changeList}>
             {plan.deletedItems.map((item) => (
               <li key={item.id} className={styles.changeItem}>
@@ -108,16 +110,25 @@ export function SiteExplorerPathConfirmDialog({
 }
 
 function summaryForPlan(plan: ExplorerPathChangePlan): string {
+  const section = translateNow(sectionLabelKey(plan.sectionId))
   if (plan.kind === 'delete') {
     const count = plan.deletedItems.length
-    return `This will permanently delete ${count} ${count === 1 ? 'item' : 'items'} from ${sectionLabel(plan.sectionId)}.`
+    return translateNow('site.explorer.pathDialog.summaryDelete', {
+      count,
+      items: translateNow('site.explorer.pathDialog.items', { count }),
+      section,
+    })
   }
   const count = plan.changes.length
-  return `This will rewrite ${count} ${count === 1 ? 'path' : 'paths'} in ${sectionLabel(plan.sectionId)}.`
+  return translateNow('site.explorer.pathDialog.summaryRewrite', {
+    count,
+    paths: translateNow('site.explorer.pathDialog.paths', { count }),
+    section,
+  })
 }
 
-function sectionLabel(sectionId: ExplorerPathChangePlan['sectionId']): string {
-  if (sectionId === 'pages') return 'Pages'
-  if (sectionId === 'styles') return 'Styles'
-  return 'Scripts'
+function sectionLabelKey(sectionId: ExplorerPathChangePlan['sectionId']): TranslationKey {
+  if (sectionId === 'pages') return 'site.explorer.sections.pages'
+  if (sectionId === 'styles') return 'site.explorer.sections.styles'
+  return 'site.explorer.sections.scripts'
 }

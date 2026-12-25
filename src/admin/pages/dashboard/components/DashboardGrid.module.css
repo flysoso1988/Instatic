@@ -21,7 +21,7 @@
        on `--bg-surface` (darker) while each card is `--bg-surface-2`
        (lighter), so the gap reveals the parent and reads as a
        borderless tile divider. */
-    --gap: var(--space-px);
+    --gap: var(--space-2xl);
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     grid-auto-rows: var(--row-h);

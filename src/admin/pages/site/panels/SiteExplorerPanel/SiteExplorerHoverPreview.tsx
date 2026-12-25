@@ -14,6 +14,7 @@ import { useEditorStore } from '@site/store/store'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import type { SiteDocument } from '@core/page-tree'
 import type { SiteExplorerItemPreview } from './siteExplorerModel'
+import { useT } from '@admin/i18n'
 import styles from './SiteExplorerPanel.module.css'
 
 const DESKTOP_VIEWPORT_WIDTH = 1440
@@ -40,6 +41,7 @@ export function SiteExplorerHoverPreview({
   onMouseLeave,
   onRequestClose,
 }: SiteExplorerHoverPreviewProps) {
+  const t = useT()
   const previewRef = useRef<HTMLElement>(null)
   const site = useEditorStore((state) => state.site)
   const { context: templatePreviewContext, loading: templateContextLoading } =
@@ -89,13 +91,16 @@ export function SiteExplorerHoverPreview({
       style={previewStyle}
       data-side={position.side}
       data-testid="site-explorer-hover-preview"
-      aria-label={`${preview.kindLabel} preview: ${preview.page.title}`}
+      aria-label={t('site.explorer.preview.aria', {
+        kind: preview.kindLabel,
+        title: preview.page.title,
+      })}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
       <div className={styles.hoverPreviewViewportFrame}>
         {templateContextLoading ? (
-          <HoverPreviewStatus label="Resolving preview data…" />
+          <HoverPreviewStatus label={t('site.explorer.preview.resolving')} />
         ) : (
           <HoverPreviewDocument
             site={site}
@@ -120,6 +125,7 @@ function HoverPreviewDocument({
   preview,
   templatePreviewContext,
 }: HoverPreviewDocumentProps) {
+  const t = useT()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { html, error, refresh } = useRuntimePreviewDocument(
     site,
@@ -130,15 +136,15 @@ function HoverPreviewDocument({
   if (error) {
     return (
       <div className={styles.hoverPreviewStatus} role="alert">
-        <span>Preview unavailable</span>
+        <span>{t('site.explorer.preview.unavailable')}</span>
         <Button variant="secondary" size="xs" onClick={refresh}>
-          Retry
+          {t('common.retry')}
         </Button>
       </div>
     )
   }
 
-  if (!html) return <HoverPreviewStatus label="Building desktop preview…" />
+  if (!html) return <HoverPreviewStatus label={t('site.explorer.preview.building')} />
 
   function handlePreviewWheel(event: WheelEvent<HTMLDivElement>) {
     const previewWindow = iframeRef.current?.contentWindow
@@ -158,7 +164,7 @@ function HoverPreviewDocument({
         srcDoc={html}
         sandbox="allow-same-origin"
         tabIndex={-1}
-        title={`Desktop preview of ${preview.page.title}`}
+        title={t('site.explorer.preview.iframeTitle', { title: preview.page.title })}
         className={styles.hoverPreviewIframe}
         data-testid="site-explorer-hover-preview-iframe"
       />

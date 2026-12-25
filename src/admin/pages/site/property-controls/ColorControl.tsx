@@ -1,6 +1,7 @@
 import type { ControlProps } from './shared'
 import { ControlRow } from '@ui/components/ControlRow'
 import { ColorValueInput } from './ColorValueInput'
+import { useT } from '@admin/i18n'
 
 interface ColorControlProps extends ControlProps<string> {
   format?: 'hex' | 'rgba'
@@ -30,6 +31,7 @@ export function ColorControl({
   onPreview,
   onClearPreview,
 }: ColorControlProps) {
+  const t = useT()
   return (
     <ControlRow
       propKey={propKey}
@@ -44,7 +46,7 @@ export function ColorControl({
         value={String(value ?? '')}
         disabled={disabled}
         ariaLabel={label ?? propKey}
-        swatchLabel={`${label ?? propKey} colour swatch`}
+        swatchLabel={t('site.propertyControls.colorControl.swatchLabel', { label: label ?? propKey })}
         richPicker={richPicker}
       placeholder={placeholder}
         onChange={(next) => onChange(propKey, next)}

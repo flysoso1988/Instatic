@@ -27,6 +27,7 @@ import { UndoIcon } from 'pixel-art-icons/icons/undo'
 import { MediaLibraryControl } from '@site/property-controls/MediaLibraryControl'
 import { cn } from '@ui/cn'
 import { ControlRow } from '@ui/components/ControlRow'
+import { useT } from '@admin/i18n'
 import styles from './ParamRow.module.css'
 
 // ---------------------------------------------------------------------------
@@ -90,6 +91,7 @@ export function ParamRow({
   onReset,
   onAdvancedChange,
 }: ParamRowProps) {
+  const t = useT()
   const [nameDraft, setNameDraft] = useState(paramName)
   const [nameError, setNameError] = useState<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -228,11 +230,11 @@ export function ParamRow({
         )
 
       case 'richText':
-        return <span className={styles.slotCaption}>Use a content outlet</span>
+        return <span className={styles.slotCaption}>{t('site.properties.paramRow.useContentOutlet')}</span>
 
       case 'slot':
         // No value control for slot params — edit on canvas
-        return <span className={styles.slotCaption}>Edit on canvas</span>
+        return <span className={styles.slotCaption}>{t('site.properties.paramRow.editOnCanvas')}</span>
 
       case 'string':
       case 'url':
@@ -267,7 +269,7 @@ export function ParamRow({
         <>
           <div className={styles.defaultHeader}>
             <div className={styles.badgeGroup}>
-              <span className={styles.paramBadge}>Param</span>
+              <span className={styles.paramBadge}>{t('site.properties.paramRow.badge')}</span>
               <span className={styles.typeChip}>{paramType}</span>
             </div>
             <div className={styles.defaultActions}>
@@ -275,8 +277,12 @@ export function ParamRow({
                 variant="ghost"
                 size="micro"
                 iconOnly
-                aria-label={advancedOpen ? 'Close advanced options' : 'Open advanced options'}
-                tooltip={advancedOpen ? 'Close advanced options' : 'Open advanced options'}
+                aria-label={advancedOpen
+                  ? t('site.properties.paramRow.closeAdvanced')
+                  : t('site.properties.paramRow.openAdvanced')}
+                tooltip={advancedOpen
+                  ? t('site.properties.paramRow.closeAdvanced')
+                  : t('site.properties.paramRow.openAdvanced')}
                 onClick={() => setAdvancedOpen((o) => !o)}
               >
                 {advancedOpen ? (
@@ -289,8 +295,8 @@ export function ParamRow({
                 variant="ghost"
                 size="micro"
                 iconOnly
-                aria-label="Unbind param"
-                tooltip="Stop exposing this property"
+                aria-label={t('site.properties.paramRow.unbindAria')}
+                tooltip={t('site.properties.paramRow.unbindTooltip')}
                 onClick={() => onUnbind?.()}
               >
                 <CloseIcon size={10} color="currentColor" aria-hidden="true" />
@@ -301,7 +307,7 @@ export function ParamRow({
           <div className={styles.defaultFields}>
             <ControlRow
               propKey={`param-name-${paramKey}`}
-              label="Param name"
+              label={t('site.properties.paramRow.paramNameLabel')}
               inputId={nameInputId}
             >
               <Input
@@ -311,7 +317,7 @@ export function ParamRow({
                 onChange={handleNameChange}
                 onBlur={handleNameBlur}
                 onKeyDown={handleNameKeyDown}
-                aria-label="Parameter name"
+                aria-label={t('site.properties.paramRow.paramNameAria')}
                 invalid={!!nameError}
                 className={styles.nameInput}
               />
@@ -319,7 +325,7 @@ export function ParamRow({
 
             <ControlRow
               propKey={`param-value-${paramKey}`}
-              label="Default value"
+              label={t('site.properties.paramRow.defaultValue')}
               inputId={valueInputId}
             >
               {renderValueControl(valueInputId)}
@@ -352,15 +358,17 @@ export function ParamRow({
             {mode === 'override-edit' && (
               <>
                 <span className={styles.overridePill}>
-                  {isOverridden ? 'Overridden' : 'Default'}
+                  {isOverridden
+                    ? t('site.properties.paramRow.overridden')
+                    : t('site.properties.paramRow.defaultPill')}
                 </span>
                 {isOverridden && (
                   <Button
                     variant="ghost"
                     size="micro"
                     iconOnly
-                    aria-label={`Reset ${paramName} to default`}
-                    tooltip="Reset to default"
+                    aria-label={t('site.properties.paramRow.resetAria', { name: paramName })}
+                    tooltip={t('site.properties.paramRow.resetTooltip')}
                     onClick={() => onReset?.()}
                   >
                     <UndoIcon size={10} color="currentColor" aria-hidden="true" />
@@ -383,7 +391,7 @@ export function ParamRow({
       {isDefaultEdit && advancedOpen && (
         <div className={styles.advanced}>
           <div className={styles.advancedRow}>
-            <span className={styles.advancedLabel}>Required</span>
+            <span className={styles.advancedLabel}>{t('site.properties.paramRow.required')}</span>
             <Switch
               checked={required ?? false}
               onCheckedChange={(checked) => onAdvancedChange?.({ required: checked })}
@@ -392,7 +400,7 @@ export function ParamRow({
           </div>
 
           <div className={styles.advancedRow}>
-            <span className={styles.advancedLabel}>Description</span>
+            <span className={styles.advancedLabel}>{t('shared.fields.description')}</span>
             <Textarea
               fieldSize="xs"
               rows={2}
@@ -403,7 +411,7 @@ export function ParamRow({
 
           {paramType === 'enum' && (
             <div className={styles.advancedRow}>
-              <span className={styles.advancedLabel}>Options</span>
+              <span className={styles.advancedLabel}>{t('site.properties.paramRow.options')}</span>
               <div className={styles.enumOptions}>
                 <div className={styles.chipList}>
                   {(enumOptions ?? []).map((opt, idx) => (
@@ -413,7 +421,7 @@ export function ParamRow({
                         variant="ghost"
                         size="micro"
                         iconOnly
-                        aria-label={`Remove option ${opt}`}
+                        aria-label={t('site.properties.paramRow.removeOptionAria', { option: opt })}
                         onClick={() =>
                           onAdvancedChange?.({
                             enumOptions: (enumOptions ?? []).filter((_, i) => i !== idx),
@@ -428,7 +436,7 @@ export function ParamRow({
                 <Input
                   fieldSize="xs"
                   value={newOptionDraft}
-                  placeholder="Add option…"
+                  placeholder={t('site.properties.paramRow.addOptionPlaceholder')}
                   onChange={(e) => setNewOptionDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

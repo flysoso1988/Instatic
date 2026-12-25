@@ -9,6 +9,13 @@ import { zhMedia } from './media'
 import { zhContent } from './content'
 import { zhData } from './data'
 import { zhShared } from './shared'
+import { zhSiteChrome } from './siteChrome'
+import { zhSiteProperties } from './siteProperties'
+import { zhSitePropertyControls } from './sitePropertyControls'
+import { zhSiteCanvas } from './siteCanvas'
+import { zhSiteShell } from './siteShell'
+import { zhSiteAgent } from './siteAgent'
+import { zhSpotlight } from './spotlight'
 
 export const zhCN: DeepPartial<Messages> = {
   ...zhBranches,
@@ -20,6 +27,15 @@ export const zhCN: DeepPartial<Messages> = {
   ...zhContent,
   ...zhData,
   ...zhShared,
+  ...zhSpotlight,
+  site: {
+    ...zhSiteChrome.site,
+    ...zhSiteProperties.site,
+    ...zhSitePropertyControls.site,
+    ...zhSiteCanvas.site,
+    ...zhSiteShell.site,
+    ...zhSiteAgent.site,
+  },
   common: {
     save: '保存',
     cancel: '取消',

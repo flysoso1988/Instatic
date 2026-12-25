@@ -30,6 +30,7 @@ import { memberFormAction } from '@core/members'
 import { MemberActionRow } from './MemberActionRow'
 import { memberFormFragment, type MemberFormMissing } from '@core/memberForms'
 import { missingMemberFormParts } from './memberFormParts'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './FormSettingsPanel.module.css'
 
 type FormPreviewState = 'default' | 'submitting' | 'success' | 'error'
@@ -88,12 +89,12 @@ export function FormSettingsPanel({
   const tablesResource = useAsyncResource<DataTableListItem[]>(
     () => listCmsDataTables(),
     [],
-    { fallbackError: 'Failed to load data tables.' },
+    { fallbackError: translateNow('site.propertyControls.dataTable.loadFailed') },
   )
   const tableResource = useAsyncResource<DataTable | null>(
     () => targetTableId ? getCmsDataTable(targetTableId) : Promise.resolve(null),
     [targetTableId],
-    { fallbackError: 'Failed to load target data table.' },
+    { fallbackError: translateNow('site.properties.formSettings.targetTableLoadFailed') },
   )
   const table = targetTableId && tableResource.data?.id === targetTableId
     ? tableResource.data
@@ -115,7 +116,7 @@ export function FormSettingsPanel({
     } catch (err) {
       creatingTableRef.current = false
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
-      const message = getErrorMessage(err, 'Failed to create target data table.')
+      const message = getErrorMessage(err, translateNow('site.properties.formSettings.createTableFailed'))
       setActionError(message)
       throw new Error(message, { cause: err })
     }
@@ -195,6 +196,7 @@ export function FormSettingsPanelView({
   onCompleteMemberForm,
   onPreviewStateChange,
 }: FormSettingsPanelViewProps) {
+  const t = useT()
   if (analysis.kind === 'none') return null
 
   const relationship = relationshipText(analysis)
@@ -224,7 +226,7 @@ export function FormSettingsPanelView({
 
       {loading && (
         <output className={styles.inlineStatus}>
-          Loading target table
+          {t('site.properties.formSettings.loadingTargetTable')}
         </output>
       )}
 
@@ -281,7 +283,7 @@ export function FormSettingsPanelView({
       )}
 
       {analysis.node?.moduleId === 'base.input' && analysis.node.props.inputType === 'file' && analysis.form?.mode === 'cms' && (
-        <p>Files become private submission attachments. Set a unique Name. PDF, text, PNG, JPEG, GIF, and WebP are accepted: 10 MB per file, 20 MB and five files per submission.</p>
+        <p>{t('site.properties.formSettings.fileNote')}</p>
       )}
       {analysis.kind === 'control' && analysis.table && analysis.node?.props.inputType !== 'file' && (
         <FieldBindingRow
@@ -314,6 +316,7 @@ function FormIdRow({
   form: FormContextSummary
   onPatchProps: (patch: Record<string, unknown>) => void
 }) {
+  const t = useT()
   const formIdInputId = useId()
 
   return (
@@ -321,7 +324,7 @@ function FormIdRow({
       <ControlRow
         propKey="form-id"
         inputId={formIdInputId}
-        label="Form ID"
+        label={t('site.properties.formSettings.formIdLabel')}
         layout="stacked"
       >
         <Input
@@ -352,9 +355,10 @@ function FormTargetTableRow({
   onTargetTableChange: (tableId: string) => void
   onCreateTable: (tableName: string) => void | Promise<void>
 }) {
+  const t = useT()
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const targetTableId = analysis.form?.targetTableId ?? ''
-  const options = [{ label: 'Choose table', value: '' }]
+  const options = [{ label: t('site.properties.formSettings.chooseTable'), value: '' }]
   for (const table of tables) {
     if (!isFormSubmissionTargetTable(table)) continue
     options.push({ label: table.name, value: table.id })
@@ -370,7 +374,7 @@ function FormTargetTableRow({
       <ControlRow
         propKey="form-target-table"
         inputId="form-target-table"
-        label="Target table"
+        label={t('site.properties.formSettings.targetTableLabel')}
         layout="stacked"
       >
         <div className={styles.targetTableControl} data-testid="form-target-table-control">
@@ -380,7 +384,7 @@ function FormTargetTableRow({
             fieldSize="sm"
             value={targetTableId}
             options={options}
-            placeholder="Choose table"
+            placeholder={t('site.properties.formSettings.chooseTable')}
             disabled={loading}
             onChange={handleTableChange}
           />
@@ -392,13 +396,13 @@ function FormTargetTableRow({
             onClick={() => setCreateDialogOpen(true)}
           >
             <PlusIcon size={14} />
-            Create table
+            {t('site.properties.formSettings.createTable')}
           </Button>
         </div>
       </ControlRow>
       {!canCreateTable && (
         <div className={styles.inlineStatus}>
-          Add named form fields before creating a CMS data table.
+          {t('site.properties.formSettings.addFieldsFirst')}
         </div>
       )}
       {createDialogOpen && (
@@ -421,6 +425,7 @@ function CreateFormTableDialog({
   onClose: () => void
   onCreate: (tableName: string) => void | Promise<void>
 }) {
+  const t = useT()
   const [name, setName] = useState(defaultName)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -437,7 +442,7 @@ function CreateFormTableDialog({
       await onCreate(trimmedName)
       onClose()
     } catch (err) {
-      setError(getErrorMessage(err, 'Failed to create target data table.'))
+      setError(getErrorMessage(err, translateNow('site.properties.formSettings.createTableFailed')))
       setSaving(false)
     }
   }
@@ -446,13 +451,13 @@ function CreateFormTableDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Create target table"
+      title={t('site.properties.formSettings.createTargetTable')}
       size="sm"
       initialFocusRef={inputRef}
       footer={
         <>
           <Button variant="ghost" size="sm" type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -461,14 +466,16 @@ function CreateFormTableDialog({
             form="form-table-create"
             disabled={!trimmedName || saving}
           >
-            {saving ? 'Creating...' : 'Create'}
+            {saving
+              ? t('site.properties.formSettings.creating')
+              : t('shared.actions.create')}
           </Button>
         </>
       }
     >
       <form id="form-table-create" className={styles.createTableForm} onSubmit={handleSubmit}>
         <div className={styles.dialogField}>
-          <label htmlFor={inputId} className={styles.dialogLabel}>Table name</label>
+          <label htmlFor={inputId} className={styles.dialogLabel}>{t('site.properties.formSettings.authTableName')}</label>
           <Input
             id={inputId}
             ref={inputRef}
@@ -482,7 +489,7 @@ function CreateFormTableDialog({
             spellCheck={false}
           />
           <span className={styles.inlineStatus}>
-            Fields will be inferred from the controls in this form.
+            {t('site.properties.formSettings.inferredFieldsNote')}
           </span>
         </div>
         {error && (
@@ -502,9 +509,10 @@ function MissingFieldsRow({
   fields: DataField[]
   onInsertMissingField: (field: DataField) => void
 }) {
+  const t = useT()
   return (
     <div className={styles.section}>
-      <span className={styles.sectionLabel}>Missing fields</span>
+      <span className={styles.sectionLabel}>{t('site.properties.formSettings.missingFields')}</span>
       <div className={styles.missingFieldList}>
         {fields.map((field) => (
           <div key={field.id} className={styles.missingFieldRow}>
@@ -513,11 +521,11 @@ function MissingFieldsRow({
             <Button
               variant="ghost"
               size="xs"
-              aria-label={`Add ${field.label} field`}
+              aria-label={t('site.properties.formSettings.addFieldAria', { field: field.label })}
               onClick={() => onInsertMissingField(field)}
             >
               <PlusIcon size={13} />
-              Add
+              {t('common.add')}
             </Button>
           </div>
         ))}
@@ -533,9 +541,10 @@ function FieldBindingRow({
   analysis: FormSettingsAnalysis
   onPatchProps: (patch: Record<string, unknown>) => void
 }) {
+  const t = useT()
   const value = analysis.field?.id ?? ''
   const options = [
-    { label: 'Choose field', value: '' },
+    { label: t('site.properties.formSettings.chooseField'), value: '' },
     ...analysis.compatibleFields.map((field) => ({
       label: `${field.label} (${field.type})`,
       value: field.id,
@@ -553,7 +562,7 @@ function FieldBindingRow({
       <ControlRow
         propKey="form-field-binding"
         inputId="form-field-binding"
-        label="Field"
+        label={t('site.properties.formSettings.fieldLabel')}
         layout="stacked"
       >
         <Select
@@ -562,13 +571,13 @@ function FieldBindingRow({
           fieldSize="sm"
           value={value}
           options={options}
-          placeholder="Choose field"
+          placeholder={t('site.properties.formSettings.chooseField')}
           onChange={handleFieldChange}
         />
       </ControlRow>
       {analysis.compatibleFields.length === 0 && (
         <div className={styles.inlineStatus}>
-          No compatible fields in the target table.
+          {t('site.properties.formSettings.noCompatibleFields')}
         </div>
       )}
     </div>
@@ -578,35 +587,37 @@ function FieldBindingRow({
 function kicker(kind: Exclude<FormSettingsAnalysis['kind'], 'form' | 'none'>): string {
   switch (kind) {
     case 'control':
-      return 'Field binding'
+      return translateNow('site.properties.formSettings.kicker.control')
     case 'label':
-      return 'Label target'
+      return translateNow('site.properties.formSettings.kicker.label')
     case 'submit':
-      return 'Submit target'
+      return translateNow('site.properties.formSettings.kicker.submit')
     case 'message':
-      return 'Message target'
+      return translateNow('site.properties.formSettings.kicker.message')
   }
 }
 
 function panelTitle(analysis: FormSettingsAnalysis): string {
   if (analysis.kind === 'control') {
-    return analysis.field ? analysis.field.label : 'Unbound control'
+    return analysis.field
+      ? analysis.field.label
+      : translateNow('site.properties.formSettings.title.unboundControl')
   }
-  if (analysis.kind === 'label') return 'Label'
-  if (analysis.kind === 'submit') return 'Submit button'
-  if (analysis.kind === 'message') return 'Form message'
+  if (analysis.kind === 'label') return translateNow('site.properties.formSettings.title.label')
+  if (analysis.kind === 'submit') return translateNow('site.properties.formSettings.title.submit')
+  if (analysis.kind === 'message') return translateNow('site.properties.formSettings.title.message')
   return ''
 }
 
 function relationshipText(analysis: FormSettingsAnalysis): string {
   if (analysis.kind === 'label' && analysis.inferredTarget) {
-    return `Targets ${analysis.inferredTarget.label}.`
+    return translateNow('site.properties.formSettings.targets', { label: analysis.inferredTarget.label })
   }
   if ((analysis.kind === 'submit' || analysis.kind === 'message') && analysis.form) {
-    return `Connected to ${analysis.form.formId}.`
+    return translateNow('site.properties.formSettings.connectedTo', { formId: analysis.form.formId })
   }
   if (analysis.kind === 'control' && analysis.form) {
-    return `Inside ${analysis.form.formId}.`
+    return translateNow('site.properties.formSettings.insideForm', { formId: analysis.form.formId })
   }
   return ''
 }

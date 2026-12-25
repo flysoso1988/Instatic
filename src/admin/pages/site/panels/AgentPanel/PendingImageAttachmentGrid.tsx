@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
 import {
@@ -25,6 +26,7 @@ export function PendingImageAttachmentGrid({
   onOpenImage,
   onOpenImageMenu,
 }: PendingImageAttachmentGridProps) {
+  const t = useT()
   function openPointerMenu(
     image: AgentPreviewImage,
     event: MouseEvent<HTMLButtonElement>,
@@ -58,7 +60,7 @@ export function PendingImageAttachmentGrid({
       className={styles.attachmentGrid}
       data-count={Math.min(entries.length, 3)}
       role="group"
-      aria-label="Attached images"
+      aria-label={t('site.agentPanel.attachments.groupLabel')}
     >
       {entries.map((entry) => {
         const image: AgentPreviewImage | null = entry.previewUrl
@@ -74,7 +76,7 @@ export function PendingImageAttachmentGrid({
           <div
             key={entry.id}
             className={styles.attachmentCard}
-            aria-label={`Attached image: ${entry.filename}`}
+            aria-label={t('site.agentPanel.attachments.attachedImageLabel', { filename: entry.filename })}
             aria-busy={entry.status === 'processing'}
             title={entry.filename}
           >
@@ -85,7 +87,7 @@ export function PendingImageAttachmentGrid({
                 size="sm"
                 shape="flush"
                 className={styles.attachmentPreviewButton}
-                aria-label={`Preview attached image: ${entry.filename}`}
+                aria-label={t('site.agentPanel.attachments.previewLabel', { filename: entry.filename })}
                 aria-haspopup="dialog"
                 onClick={() => onOpenImage(image)}
                 onContextMenu={(event) => openPointerMenu(image, event)}
@@ -98,10 +100,10 @@ export function PendingImageAttachmentGrid({
             )}
             <span className={styles.attachmentStatus} role="status" aria-live="polite">
               {entry.status === 'processing'
-                ? 'Preparing…'
+                ? t('site.agentPanel.attachments.statusPreparing')
                 : entry.status === 'error'
-                  ? 'Failed'
-                  : 'Ready'}
+                  ? t('site.agentPanel.attachments.statusFailed')
+                  : t('site.agentPanel.attachments.statusReady')}
             </span>
             <Button
               type="button"
@@ -110,8 +112,8 @@ export function PendingImageAttachmentGrid({
               iconOnly
               disabled={actionsDisabled}
               onClick={() => onRemove(entry.id)}
-              tooltip={`Remove ${entry.filename}`}
-              aria-label={`Remove attached image: ${entry.filename}`}
+              tooltip={t('site.agentPanel.attachments.removeTooltip', { filename: entry.filename })}
+              aria-label={t('site.agentPanel.attachments.removeLabel', { filename: entry.filename })}
               className={styles.attachmentRemove}
             >
               <CloseIcon size={10} aria-hidden="true" />

@@ -25,6 +25,7 @@ import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
 import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
+import { t as translateNow, useT } from '@admin/i18n'
 import type { RegistryPackageDetails } from '@core/registry'
 import type { InstalledDependencies } from './useInstalledDependencies'
 import { formatDependencyUsage } from './runtimeIssues'
@@ -42,6 +43,7 @@ interface InstallControlProps {
 }
 
 export function InstallControl({ name, details, deps }: InstallControlProps) {
+  const t = useT()
   const [picked, setPicked] = useState<string | null>(null)
   const confirmDelete = useConfirmDelete()
 
@@ -52,11 +54,13 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
   if (declared) {
     const requestRemove = () =>
       confirmDelete({
-        title: `Remove ${name}?`,
+        title: translateNow('site.dependencies.removeTitle', { name }),
         description: usage
-          ? `Used by ${formatDependencyUsage(usage)}. Those imports will stop resolving.`
-          : 'The package is removed from this site’s manifest.',
-        confirmLabel: 'Remove',
+          ? translateNow('site.dependencies.removeUsedBy', {
+            usage: formatDependencyUsage(usage),
+          })
+          : translateNow('site.dependencies.removeBody'),
+        confirmLabel: translateNow('common.remove'),
         // Removing a dependency is a manifest change with a blast radius
         // beyond the editor, and the `confirmBeforeDelete` preference is
         // about canvas layers. Always ask.
@@ -72,7 +76,7 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
         tooltip={deps.manageBlockedReason}
         data-testid={`dependency-remove-${name}`}
       >
-        Remove
+        {t('common.remove')}
       </Button>
     )
 
@@ -92,7 +96,7 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
               tooltip={deps.manageBlockedReason}
               data-testid={`dependency-retry-${name}`}
             >
-              Retry resolve
+              {t('site.dependencies.retryResolve')}
             </Button>
             {removeButton}
           </div>
@@ -107,7 +111,7 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
           {locked ? (
             <span data-testid={`dependency-locked-${name}`}>v{locked}</span>
           ) : deps.resolve.kind === 'resolving' ? (
-            'Resolving…'
+            t('site.dependencies.resolving')
           ) : (
             declared.range
           )}
@@ -126,7 +130,7 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
     <div className={styles.row}>
       <Select
         fieldSize="sm"
-        aria-label="Version to install"
+        aria-label={t('site.dependencies.versionToInstall')}
         value={version}
         onChange={(event) => setPicked(event.target.value)}
         options={options.map((choice) => ({ value: choice, label: choice }))}
@@ -134,7 +138,7 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
         disabled={options.length < 2}
       />
       <SplitButton
-        label="Install"
+        label={t('site.dependencies.install')}
         icon={ArrowDownIcon}
         variant="primary"
         size="sm"
@@ -143,12 +147,16 @@ export function InstallControl({ name, details, deps }: InstallControlProps) {
         // the menu items too — otherwise "Install as dev dependency" stays
         // clickable without the capability.
         menuItems={deps.canManage
-          ? [{ id: 'dev', label: 'Install as dev dependency', onSelect: () => deps.install(name, version, true) }]
+          ? [{
+            id: 'dev',
+            label: t('site.dependencies.installDev'),
+            onSelect: () => deps.install(name, version, true),
+          }]
           : []}
         disabled={!deps.canManage}
         primaryTooltip={deps.manageBlockedReason}
-        menuTriggerLabel="More install options"
-        menuLabel="Install options"
+        menuTriggerLabel={t('site.dependencies.moreInstallOptions')}
+        menuLabel={t('site.dependencies.installOptions')}
         primaryTestId={`dependency-install-${name}`}
       />
     </div>

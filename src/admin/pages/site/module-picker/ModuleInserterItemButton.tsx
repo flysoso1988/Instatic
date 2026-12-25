@@ -2,6 +2,7 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { IconComponent } from 'pixel-art-icons/types'
 import { BracesIcon } from 'pixel-art-icons/icons/braces'
 import { HandGrabSolidIcon } from 'pixel-art-icons/icons/hand-grab-solid'
@@ -24,7 +25,8 @@ export type InserterView = 'grid' | 'list'
 
 export interface SectionDefinition {
   id: ModuleInserterSectionId
-  name: string
+  labelKey: TranslationKey
+  searchKey: TranslationKey
   accent: ModuleInserterAccent
   icon: IconComponent
 }
@@ -69,11 +71,12 @@ export function ModuleInserterItemButton({
   onPointerDown,
   onContextMenu,
 }: InserterItemButtonProps) {
+  const t = useT()
   const isList = view === 'list'
   const disabled = Boolean(item.disabledReason)
   const favoriteLabel = favorite
-    ? `Remove ${item.name} from notch favorites`
-    : `Add ${item.name} to notch favorites`
+    ? t('site.modulePicker.item.removeFavorite', { name: item.name })
+    : t('site.modulePicker.item.addFavorite', { name: item.name })
 
   function handleFavoriteClick(event: ReactMouseEvent<HTMLButtonElement>) {
     event.preventDefault()

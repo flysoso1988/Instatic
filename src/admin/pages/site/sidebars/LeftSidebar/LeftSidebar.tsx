@@ -15,6 +15,7 @@ import { PanelResizeHandle, useDraggablePanel, useResizablePanel } from '@admin/
 import type { DockablePanelProps } from '@admin/shared/Panel'
 import type { FloatingPanelId } from '@admin/state/workspaceLayoutStorage'
 import { cn } from '@ui/cn'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './LeftSidebar.module.css'
 
 const AgentPanel = lazy(() =>
@@ -22,12 +23,12 @@ const AgentPanel = lazy(() =>
 )
 
 const READ_ONLY_RAIL_IDS: ReadonlySet<LeftSidebarPanelId> = new Set(['explorer'])
-const PANEL_LABELS: Record<LeftSidebarPanelId, string> = {
-  explorer: 'Explorer',
-  selectors: 'Selectors',
-  framework: 'Framework',
-  dependencies: 'Dependencies',
-  agent: 'AI Assistant',
+const PANEL_LABELS: Record<LeftSidebarPanelId, TranslationKey> = {
+  explorer: 'site.sidebars.panelLabels.explorer',
+  selectors: 'site.sidebars.panelLabels.selectors',
+  framework: 'site.sidebars.panelLabels.framework',
+  dependencies: 'site.sidebars.panelLabels.dependencies',
+  agent: 'site.sidebars.panelLabels.agent',
 }
 
 interface LeftSidebarProps {
@@ -57,6 +58,7 @@ export function LeftSidebar({
   editable = true,
   canUseAiChat = true,
 }: LeftSidebarProps) {
+  const t = useT()
   const sidebarRef = useRef<HTMLElement | null>(null)
   const activeDockedPanel = useEditorStore(selectActiveDockedPanel)
   const activePluginPanelId = useEditorStore((s) => s.activePluginPanelId)
@@ -127,7 +129,7 @@ export function LeftSidebar({
             {activePluginPanelId !== null && (
               <FloatingPanelHost
                 panelId="plugin"
-                label="Plugin"
+                label={t('site.sidebars.pluginPanel')}
                 mode={pluginPanelMode}
                 open
                 activeDocked={dockedPluginPanelId !== null}
@@ -162,7 +164,7 @@ export function LeftSidebar({
           targetRef={sidebarRef}
           cssVariable="--left-sidebar-panel-width"
           layoutCssVariable="--left-sidebar-panel-layout-width"
-          ariaLabel="Resize left sidebar"
+          ariaLabel={t('site.sidebars.resizeLeft')}
           onResize={setLeftSidebarWidth}
         />
       )}
@@ -181,12 +183,13 @@ function BuiltInPanelHost({
   activeDockedPanel: LeftSidebarPanelId | null
   children: (props: DockablePanelProps) => ReactNode
 }) {
+  const t = useT()
   const mode = useEditorStore((s) => s.leftPanelModes[panel])
   const setMode = useEditorStore((s) => s.setLeftSidebarPanelMode)
   return (
     <FloatingPanelHost
       panelId={panel}
-      label={PANEL_LABELS[panel]}
+      label={t(PANEL_LABELS[panel])}
       mode={mode}
       open={open}
       activeDocked={activeDockedPanel === panel}

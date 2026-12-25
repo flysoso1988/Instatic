@@ -45,6 +45,7 @@ import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
 import { layerTextPreview } from './layerTextPreview'
 import { LayerTreeNodeContent } from './LayerTreeNodeContent'
 import { isNarrowEditorChromeViewport } from '@site/layout/responsiveChrome'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './TreeNode.module.css'
 
 // Stable empty fallback for the children selector (keeps referential equality).
@@ -66,6 +67,7 @@ interface ContextMenuState {
 // rendered for every node in the document; skipping equal-prop re-renders here is
 // an O(N) critical path the React Compiler's within-render memoization can't cover.
 export const TreeNode = memo(function TreeNode({ nodeId, depth, editable = true, phone = false }: TreeNodeProps) {
+  const t = useT()
   // ── Per-node selectors — only THIS node re-renders on its own changes ──────
   const node = useEditorStore((s) => selectActiveCanvasPage(s)?.nodes[nodeId] ?? null)
   // Per-node selection: only the rows whose membership flips re-render per
@@ -171,8 +173,8 @@ export const TreeNode = memo(function TreeNode({ nodeId, depth, editable = true,
   const requestDeleteLayer = () => {
     if (!editable || isRoot || node.locked) return
     confirmDelete({
-      title: 'Delete layer?',
-      description: `${displayName} and any of its children will be removed. This can be undone with Ctrl/Cmd+Z.`,
+      title: translateNow('site.dom.deleteLayerTitle'),
+      description: translateNow('site.dom.deleteLayerDescription', { name: displayName }),
       commit: () => deleteNode(nodeId),
     })
   }
@@ -203,8 +205,8 @@ export const TreeNode = memo(function TreeNode({ nodeId, depth, editable = true,
     }
 
     confirmDelete({
-      title: 'Delete layers?',
-      description: `${deletableIds.length} layers and any children will be removed. This can be undone with Ctrl/Cmd+Z.`,
+      title: translateNow('site.dom.deleteLayersTitle'),
+      description: translateNow('site.dom.deleteLayersDescription', { count: deletableIds.length }),
       commit: () => deleteNodes([...deletableIds]),
     })
   }
@@ -322,8 +324,8 @@ export const TreeNode = memo(function TreeNode({ nodeId, depth, editable = true,
         // (which are aria-hidden and therefore invisible to AT).
         aria-label={[
           displayName,
-          node.locked ? 'locked' : null,
-          node.hidden ? 'hidden' : null,
+          node.locked ? t('site.dom.locked') : null,
+          node.hidden ? t('site.dom.hidden') : null,
         ].filter(Boolean).join(', ')}
         data-drop-position={dropPosition}
         // Stable agent-addressable handles. `dom-tree-item` is keyed by the
@@ -405,7 +407,7 @@ export const TreeNode = memo(function TreeNode({ nodeId, depth, editable = true,
               // Without this, a click inside the input triggers the PointerSensor
               // on the row div, which can steal focus away from the input.
               onPointerDown={(e) => e.stopPropagation()}
-              aria-label={`Rename ${displayName}`}
+              aria-label={t('site.dom.renameAria', { name: displayName })}
               className={styles.renameInput}
             />
           ) : undefined}

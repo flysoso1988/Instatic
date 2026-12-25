@@ -31,6 +31,7 @@ import { layoutNameError, type SavedLayout } from '@core/layouts'
 import { wouldCreateCycle } from '@core/visualComponents'
 import { firstOutletId, treeHasOutlet } from '@core/templates'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import { resolveInsertLocation, type InsertLocation } from '@site/store/insertLocation'
 import {
   collectReferencedClasses,
@@ -157,8 +158,8 @@ export const createLayoutsSlice: EditorStoreSliceCreator<LayoutsSlice> = (
       if (firstOutletId(layout.nodes) !== null && treeHasOutlet(activeTree)) {
         pushToast({
           kind: 'warning',
-          title: 'Only one content outlet',
-          body: 'This layout includes a content outlet and this document already has one.',
+          title: translateNow('site.notices.outlet.title'),
+          body: translateNow('site.notices.outlet.layout'),
           location: 'site-editor',
         })
         return null
@@ -187,8 +188,8 @@ export const createLayoutsSlice: EditorStoreSliceCreator<LayoutsSlice> = (
           if (wouldCreateCycle(site.visualComponents, hostVcId, refId)) {
             pushToast({
               kind: 'warning',
-              title: 'Circular component reference',
-              body: 'This layout contains a component that references the component being edited.',
+              title: translateNow('site.notices.layouts.circularReferenceTitle'),
+              body: translateNow('site.notices.layouts.circularReferenceBody'),
               location: 'site-editor',
             })
             return null

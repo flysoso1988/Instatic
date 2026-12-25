@@ -17,6 +17,7 @@ import {
   type CmsMediaFolder,
 } from '@core/persistence/cmsMedia'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 
 interface AdapterCallbacks {
@@ -138,9 +139,11 @@ export function createSiteImportAdapter(opts: AdapterCallbacks): SiteImportAdapt
     } catch (err) {
       return {
         kind: 'asset-folder-failed',
-        message:
-          `Uploaded ${path} to the media root — could not place it in the folder `
-          + `${segments.join('/')}: ${getErrorMessage(err, 'folder placement failed')}`,
+        message: translateNow('site.import.warnings.folderPlacementFailed', {
+          path,
+          folder: segments.join('/'),
+          message: getErrorMessage(err, translateNow('site.import.errors.folderPlacementFallback')),
+        }),
         path,
       }
     }

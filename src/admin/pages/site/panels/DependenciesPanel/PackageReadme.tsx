@@ -6,17 +6,19 @@
 import { useState } from 'react'
 import { Button } from '@ui/components/Button'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import styles from './PackageReadme.module.css'
 
 export function PackageReadme({ html }: { html: string }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(false)
-  if (!html.trim()) return <p className={styles.empty}>This package has no README.</p>
+  if (!html.trim()) return <p className={styles.empty}>{t('site.dependencies.noReadme')}</p>
   return (
     <div className={styles.wrap} data-testid="package-readme">
       <div className={cn(styles.readme, !expanded && styles.clamped)} dangerouslySetInnerHTML={{ __html: html }} />
       {!expanded && (
         <Button variant="secondary" size="xs" onClick={() => setExpanded(true)}>
-          Read full README
+          {t('site.dependencies.readFullReadme')}
         </Button>
       )}
     </div>

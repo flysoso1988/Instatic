@@ -7,7 +7,7 @@ import type { Scope } from '../types'
 
 export const editorScope: Scope = {
   id: 'editor',
-  title: 'Editor',
-  placeholder: 'Search editor commands…',
+  titleKey: 'spotlight.scopes.editor.title',
+  placeholderKey: 'spotlight.scopes.editor.placeholder',
   commands: () => [],  // Phase 2
 }

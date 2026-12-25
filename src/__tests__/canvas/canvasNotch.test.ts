@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test'
 import { readFileSync } from 'fs'
+import { en } from '../../admin/i18n/locales/en'
 
 const CANVAS_ROOT = new URL('../../admin/pages/site/canvas/CanvasRoot.tsx', import.meta.url)
 const CANVAS_NOTCH = new URL('../../admin/pages/site/canvas/CanvasNotch.tsx', import.meta.url)
@@ -106,7 +107,9 @@ describe('CanvasNotch', () => {
 
     expect(picker).toContain('iconOnly={!phone}')
     expect(picker).toContain('<AppGridPlusGlyphIcon ')
-    expect(picker).toContain("{phone && 'Add'}")
-    expect(picker).toContain('aria-label="Add to canvas"')
+    expect(picker).toContain("t('site.toolbar.add')")
+    expect(picker).toContain("aria-label={t('site.toolbar.addToCanvas')}")
+    expect(en.site.toolbar.add).toBe('Add')
+    expect(en.site.toolbar.addToCanvas).toBe('Add to canvas')
   })
 })

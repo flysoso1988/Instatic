@@ -16,6 +16,7 @@
 import type { ReactNode } from 'react'
 import type { ImportPlan, ConflictResolution, FileConflict } from '@core/siteImport'
 import { Button } from '@ui/components/Button'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { ConflictRow } from '../shared/ConflictRow'
 import {
   classRowKey,
@@ -36,11 +37,11 @@ function withRenameTarget(
   return choice.action === 'auto-rename' ? { ...conflict.defaultResolution, action: choice.action } : choice
 }
 
-const FILE_STATE_LABEL: Record<FileConflict['state'], string> = {
-  unchanged: 'unchanged',
-  changed: 'changed in this import',
-  edited: 'edited in Instatic since the last import',
-  differs: 'content differs',
+const FILE_STATE_LABEL: Record<FileConflict['state'], TranslationKey> = {
+  unchanged: 'site.import.conflicts.step.fileStates.unchanged',
+  changed: 'site.import.conflicts.step.fileStates.changed',
+  edited: 'site.import.conflicts.step.fileStates.edited',
+  differs: 'site.import.conflicts.step.fileStates.differs',
 }
 
 /** One "apply to every row" button in a section header. */
@@ -96,6 +97,7 @@ interface ConflictsStepProps {
 }
 
 export function ConflictsStep({ plan, classNameProblems, resolutions, onResolutionChange }: ConflictsStepProps) {
+  const t = useT()
   const {
     pages: pageConflicts,
     rules: ruleConflicts,
@@ -153,17 +155,29 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
     <div className={styles.wrapper}>
       {pageConflicts.length > 0 && (
         <ConflictSection
-          heading="Page slug conflicts"
+          heading={t('site.import.conflicts.step.pages.heading')}
           count={pageConflicts.length}
-          bulkLegend="Bulk page slug conflict actions"
+          bulkLegend={t('site.import.conflicts.step.pages.bulkLegend')}
           bulkActions={[
-            { label: 'Rename all', ariaLabel: 'Rename all page slug conflicts', onClick: () => applyPageResolutionToAll('auto-rename') },
-            { label: 'Skip all', ariaLabel: 'Skip all page slug conflicts', onClick: () => applyPageResolutionToAll('skip') },
+            {
+              label: t('site.import.conflicts.step.renameAll'),
+              ariaLabel: t('site.import.conflicts.step.pages.renameAllAria'),
+              onClick: () => applyPageResolutionToAll('auto-rename'),
+            },
+            {
+              label: t('site.import.conflicts.step.skipAll'),
+              ariaLabel: t('site.import.conflicts.step.pages.skipAllAria'),
+              onClick: () => applyPageResolutionToAll('skip'),
+            },
             ...(pageBulkOverwriteAvailable
-              ? [{ label: 'Overwrite all', ariaLabel: 'Overwrite all page slug conflicts', onClick: () => applyPageResolutionToAll('overwrite') }]
+              ? [{
+                  label: t('site.import.conflicts.step.overwriteAll'),
+                  ariaLabel: t('site.import.conflicts.step.pages.overwriteAllAria'),
+                  onClick: () => applyPageResolutionToAll('overwrite'),
+                }]
               : []),
           ]}
-          hint="These pages share a slug with an existing page, or with another page in this import. Choose how to resolve each one."
+          hint={t('site.import.conflicts.step.pages.hint')}
         >
           {pageConflicts.map((conflict) => (
             <ConflictRow
@@ -182,15 +196,27 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
 
       {ruleConflicts.length > 0 && (
         <ConflictSection
-          heading="Class name conflicts"
+          heading={t('site.import.conflicts.step.rules.heading')}
           count={ruleConflicts.length}
-          bulkLegend="Bulk class name conflict actions"
+          bulkLegend={t('site.import.conflicts.step.rules.bulkLegend')}
           bulkActions={[
-            { label: 'Rename all', ariaLabel: 'Rename all class name conflicts', onClick: () => applyRuleResolutionToAll('auto-rename') },
-            { label: 'Skip all', ariaLabel: 'Skip all class name conflicts', onClick: () => applyRuleResolutionToAll('skip') },
-            { label: 'Overwrite all', ariaLabel: 'Overwrite all class name conflicts', onClick: () => applyRuleResolutionToAll('overwrite') },
+            {
+              label: t('site.import.conflicts.step.renameAll'),
+              ariaLabel: t('site.import.conflicts.step.rules.renameAllAria'),
+              onClick: () => applyRuleResolutionToAll('auto-rename'),
+            },
+            {
+              label: t('site.import.conflicts.step.skipAll'),
+              ariaLabel: t('site.import.conflicts.step.rules.skipAllAria'),
+              onClick: () => applyRuleResolutionToAll('skip'),
+            },
+            {
+              label: t('site.import.conflicts.step.overwriteAll'),
+              ariaLabel: t('site.import.conflicts.step.rules.overwriteAllAria'),
+              onClick: () => applyRuleResolutionToAll('overwrite'),
+            },
           ]}
-          hint="These class names are already used in this site's style registry."
+          hint={t('site.import.conflicts.step.rules.hint')}
         >
           {ruleConflicts.map((conflict) => (
             <ConflictRow
@@ -208,18 +234,22 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
 
       {crossSheetConflicts.length > 0 && (
         <ConflictSection
-          heading="Stylesheets disagree"
+          heading={t('site.import.conflicts.step.crossSheet.heading')}
           count={crossSheetConflicts.length}
-          bulkLegend="Bulk cross-stylesheet conflict actions"
+          bulkLegend={t('site.import.conflicts.step.crossSheet.bulkLegend')}
           bulkActions={[
-            { label: 'Rename all', ariaLabel: 'Rename all cross-stylesheet conflicts', onClick: () => applyCrossSheetResolutionToAll('auto-rename') },
             {
-              label: 'Keep first all',
-              ariaLabel: 'Keep the first definition for all cross-stylesheet conflicts',
+              label: t('site.import.conflicts.step.renameAll'),
+              ariaLabel: t('site.import.conflicts.step.crossSheet.renameAllAria'),
+              onClick: () => applyCrossSheetResolutionToAll('auto-rename'),
+            },
+            {
+              label: t('site.import.conflicts.step.crossSheet.keepFirstAll'),
+              ariaLabel: t('site.import.conflicts.step.crossSheet.keepFirstAllAria'),
               onClick: () => applyCrossSheetResolutionToAll('skip'),
             },
           ]}
-          hint="Imported classes are shared across pages. Rename confines the rules to the listed pages. Skip leaves the rules out. Overwrite applies them on every page."
+          hint={t('site.import.conflicts.step.crossSheet.hint')}
         >
           {crossSheetConflicts.map((conflict) => {
             const key = crossSheetConflictKey(conflict)
@@ -227,7 +257,16 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
               <ConflictRow
                 key={key}
                 kind="rule"
-                source={conflict.kind === 'leak' ? `${conflict.sources[0]} would also style pages that do not load it · ${conflict.pageSources.join(', ')}` : `${conflict.sources.join(', ') || 'imported stylesheets'} · ${conflict.pageSources.join(', ')}`}
+                source={conflict.kind === 'leak'
+                  ? t('site.import.conflicts.step.crossSheet.leakSource', {
+                      source: conflict.sources[0],
+                      pages: conflict.pageSources.join(', '),
+                    })
+                  : t('site.import.conflicts.step.crossSheet.source', {
+                      sources: conflict.sources.join(', ')
+                        || t('site.import.conflicts.step.crossSheet.importedStylesheets'),
+                      pages: conflict.pageSources.join(', '),
+                    })}
                 desired={conflict.desiredName}
                 current={resolutions.crossSheetClasses.get(key) ?? conflict.defaultResolution}
                 error={classNameProblems.get(classRowKey('cross-sheet', key))}
@@ -240,31 +279,46 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
 
       {tokenConflicts.length > 0 && (
         <ConflictSection
-          heading="Design token conflicts"
+          heading={t('site.import.conflicts.step.tokens.heading')}
           count={tokenConflicts.length}
-          bulkLegend="Bulk design token conflict actions"
+          bulkLegend={t('site.import.conflicts.step.tokens.bulkLegend')}
           bulkActions={[
-            { label: 'Rename all', ariaLabel: 'Rename all design token conflicts', onClick: () => applyTokenResolutionToAll('auto-rename') },
-            { label: 'Skip all', ariaLabel: 'Skip all design token conflicts', onClick: () => applyTokenResolutionToAll('skip') },
-            { label: 'Overwrite all', ariaLabel: 'Overwrite all design token conflicts', onClick: () => applyTokenResolutionToAll('overwrite') },
+            {
+              label: t('site.import.conflicts.step.renameAll'),
+              ariaLabel: t('site.import.conflicts.step.tokens.renameAllAria'),
+              onClick: () => applyTokenResolutionToAll('auto-rename'),
+            },
+            {
+              label: t('site.import.conflicts.step.skipAll'),
+              ariaLabel: t('site.import.conflicts.step.tokens.skipAllAria'),
+              onClick: () => applyTokenResolutionToAll('skip'),
+            },
+            {
+              label: t('site.import.conflicts.step.overwriteAll'),
+              ariaLabel: t('site.import.conflicts.step.tokens.overwriteAllAria'),
+              onClick: () => applyTokenResolutionToAll('overwrite'),
+            },
           ]}
           hint={
             <>
-              These colour / font variables already exist in this site. Rename keeps
-              the imported value on a new <code>--variable</code> (and rewrites the
-              imported CSS to match); skip keeps your current token; overwrite
-              replaces your token&apos;s value.
+              {t('site.import.conflicts.step.tokens.hintBefore')} <code>--variable</code>{' '}
+              {t('site.import.conflicts.step.tokens.hintAfter')}
             </>
           }
         >
           {tokenConflicts.map((conflict) => {
             const key = tokenConflictKey(conflict)
-            const label = conflict.kind === 'color' ? 'Colour' : 'Font'
+            const label = conflict.kind === 'color'
+              ? t('site.import.conflicts.step.tokens.color')
+              : t('site.import.conflicts.step.tokens.font')
             return (
               <ConflictRow
                 key={key}
                 kind="token"
-                source={`${label} · --${conflict.desiredVariable}`}
+                source={t('site.import.conflicts.step.tokens.source', {
+                  label,
+                  variable: conflict.desiredVariable,
+                })}
                 desired={conflict.desiredVariable}
                 current={resolutions.tokens.get(key) ?? conflict.defaultResolution}
                 onChange={(next) => onResolutionChange('tokens', key, withRenameTarget(next, conflict))}
@@ -276,14 +330,22 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
 
       {fileConflicts.length > 0 && (
         <ConflictSection
-          heading="Files already in this site"
+          heading={t('site.import.conflicts.step.files.heading')}
           count={fileConflicts.length}
-          bulkLegend="Bulk site file conflict actions"
+          bulkLegend={t('site.import.conflicts.step.files.bulkLegend')}
           bulkActions={[
-            { label: 'Use existing all', ariaLabel: 'Use the existing file for all site file conflicts', onClick: () => applyFileResolutionToAll('skip') },
-            { label: 'Replace all', ariaLabel: 'Replace all site file conflicts', onClick: () => applyFileResolutionToAll('overwrite') },
+            {
+              label: t('site.import.conflicts.step.files.useExistingAll'),
+              ariaLabel: t('site.import.conflicts.step.files.useExistingAllAria'),
+              onClick: () => applyFileResolutionToAll('skip'),
+            },
+            {
+              label: t('site.import.conflicts.step.files.replaceAll'),
+              ariaLabel: t('site.import.conflicts.step.files.replaceAllAria'),
+              onClick: () => applyFileResolutionToAll('overwrite'),
+            },
           ]}
-          hint="These scripts and stylesheets are already in this site, usually from an earlier import of the same files. Use existing keeps your file; replace swaps in the imported one, the default only when this import changed it and nobody edited it here. Either way the imported pages load it. Keep both adds a second copy."
+          hint={t('site.import.conflicts.step.files.hint')}
         >
           {fileConflicts.map((conflict) => {
             const key = fileConflictKey(conflict)
@@ -291,7 +353,12 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
               <ConflictRow
                 key={key}
                 kind="file"
-                source={`${conflict.kind === 'script' ? 'Script' : 'Stylesheet'} · ${FILE_STATE_LABEL[conflict.state]}`}
+                source={t('site.import.conflicts.step.files.source', {
+                  kind: conflict.kind === 'script'
+                    ? t('site.import.conflicts.step.files.script')
+                    : t('site.import.conflicts.step.files.stylesheet'),
+                  state: t(FILE_STATE_LABEL[conflict.state]),
+                })}
                 desired={conflict.sitePath}
                 current={resolutions.files.get(key) ?? conflict.defaultResolution}
                 onChange={(next) => onResolutionChange('files', key, next)}
@@ -303,14 +370,22 @@ export function ConflictsStep({ plan, classNameProblems, resolutions, onResoluti
 
       {mediaConflicts.length > 0 && (
         <ConflictSection
-          heading="Media already in the library"
+          heading={t('site.import.conflicts.step.media.heading')}
           count={mediaConflicts.length}
-          bulkLegend="Bulk media conflict actions"
+          bulkLegend={t('site.import.conflicts.step.media.bulkLegend')}
           bulkActions={[
-            { label: 'Use existing all', ariaLabel: 'Use the existing file for all media conflicts', onClick: () => applyMediaResolutionToAll('skip') },
-            { label: 'Upload copies', ariaLabel: 'Upload copies for all media conflicts', onClick: () => applyMediaResolutionToAll('auto-rename') },
+            {
+              label: t('site.import.conflicts.step.media.useExistingAll'),
+              ariaLabel: t('site.import.conflicts.step.media.useExistingAllAria'),
+              onClick: () => applyMediaResolutionToAll('skip'),
+            },
+            {
+              label: t('site.import.conflicts.step.media.uploadCopies'),
+              ariaLabel: t('site.import.conflicts.step.media.uploadCopiesAllAria'),
+              onClick: () => applyMediaResolutionToAll('auto-rename'),
+            },
           ]}
-          hint="The Media Library already has a file with exactly these bytes. Use existing points the import at it instead of uploading a copy."
+          hint={t('site.import.conflicts.step.media.hint')}
         >
           {mediaConflicts.map((conflict) => (
             <ConflictRow

@@ -44,10 +44,8 @@ import {
 import { cn } from '@ui/cn'
 import { ConversationHistory } from './ConversationHistory'
 import { AgentComposer, type ComposerLockReason } from './AgentComposer'
-import {
-  AgentImageGallery,
-} from './AgentImageGallery'
 import { AgentImageContextMenu } from './AgentImageContextMenu'
+import { MessageImageGallery, ToolPreviewGallery } from './AgentMessageGalleries'
 import { AgentImagePreview } from './AgentImagePreview'
 import type {
   AgentImageMenuRequest,
@@ -56,6 +54,7 @@ import type {
 } from './agentImageTypes'
 import { ToolCallRow } from './ToolCallRow'
 import { formatRelativeTime } from '@core/utils/relativeTime'
+import { useT } from '@admin/i18n'
 import styles from './AgentPanel.module.css'
 
 const PANEL_WIDTH = 320
@@ -84,6 +83,7 @@ export function AgentPanel({
   dragHandleProps,
   onToggleMode,
 }: AgentPanelProps) {
+  const t = useT()
   const agentStore = useAgentStoreApi()
   const isOpen = useAgentStore((s) => s.isAgentOpen)
   const isStreaming = useAgentStore((s) => s.isAgentStreaming)
@@ -107,7 +107,10 @@ export function AgentPanel({
   const credentials = credentialsResource.data ?? []
   const credentialsLoaded = credentialsResource.data !== null || !credentialsResource.loading
   const noCredentials = credentialsLoaded && credentials.length === 0
-  const noProviderError = agentError?.startsWith('No AI provider configured') ?? false
+  const noProviderError = agentError
+    ? agentError.startsWith('No AI provider configured')
+      || agentError.startsWith(t('site.agent.noProviderConfiguredPrefix'))
+    : false
   // The composer can't run a turn without an active (credential, model) — one
   // is either preloaded from the scope default or picked in the model picker.
   // Locking off `hasActiveProvider` (not a sticky error string) is what keeps
@@ -220,7 +223,7 @@ export function AgentPanel({
     <aside
       ref={setPanelRef}
       role="complementary"
-      aria-label="AI Assistant"
+      aria-label={t('site.agentPanel.title')}
       data-panel=""
       tabIndex={-1}
       onClick={(e) => e.stopPropagation()}
@@ -242,7 +245,7 @@ export function AgentPanel({
       {/* ── Shared Panel Header — drag handle + close + clear actions ──────── */}
       <PanelHeader
         panelId="agent"
-        title="AI Assistant"
+        title={t('site.agentPanel.title')}
         onClose={closeAgent}
         dragHandleProps={dragHandleProps ?? (variant === 'floating' ? headerDragProps : undefined)}
       >
@@ -255,8 +258,8 @@ export function AgentPanel({
           iconOnly
           disabled={isStreaming || conversationPending || providerPending}
           onClick={startNewAgentConversation}
-          tooltip="New chat"
-          aria-label="New chat"
+          tooltip={t('site.agentPanel.newChat')}
+          aria-label={t('site.agentPanel.newChat')}
           data-testid="agent-new-chat-header-button"
         >
           <EditSolidIcon size={14} />
@@ -264,20 +267,20 @@ export function AgentPanel({
         {isStreaming && (
           <span className={styles.streamingBadge}>
             <span className={styles.streamingDot} aria-hidden="true" />
-            Working…
+            {t('site.agentPanel.working')}
           </span>
         )}
         {/* "AI settings" — always available; routes to /admin/ai. */}
         <AgentSettingsButton
           variant="header"
-          label="AI settings"
+          label={t('site.agentPanel.aiSettings')}
           data-testid="agent-settings-header-button"
         />
         {onToggleMode && (
           <PanelModeButton
             mode={mode}
-            panelLabel="AI Assistant"
-            dockLocation="left sidebar"
+            panelLabel={t('site.agentPanel.title')}
+            dockLocation={t('site.agentPanel.dockLeftSidebar')}
             onToggle={onToggleMode}
           />
         )}
@@ -290,7 +293,7 @@ export function AgentPanel({
         aria-live="polite"
         aria-atomic="false"
         aria-relevant="additions text"
-        aria-label="Conversation"
+        aria-label={t('site.agentPanel.conversation')}
         aria-busy={isStreaming}
         className={styles.thread}
       >
@@ -341,7 +344,7 @@ export function AgentPanel({
       )}
       {variant === 'floating' && (
         <PanelResizeHandle
-          panelLabel="AI Assistant"
+          panelLabel={t('site.agentPanel.title')}
           resizeHandleProps={resizeHandleProps}
         />
       )}
@@ -368,6 +371,7 @@ function MessageBubble({
   onOpenImage(image: AgentPreviewImage): void
   onOpenImageMenu: OpenAgentImageMenu
 }) {
+  const t = useT()
   const isUser = group.role === 'user'
   const user = useAuthenticatedAdminUser()
   const startedAt = group.messages[0]?.timestamp
@@ -385,7 +389,9 @@ function MessageBubble({
             <AiBoxSolidIcon size={11} />
           </span>
         )}
-        <span className={styles.roleName}>{isUser ? 'You' : 'Assistant'}</span>
+        <span className={styles.roleName}>
+          {isUser ? t('site.agentPanel.you') : t('site.agentPanel.assistant')}
+        </span>
         {relativeTime && <span className={styles.roleTime}>· {relativeTime}</span>}
       </div>
 
@@ -485,69 +491,6 @@ function groupRenderItems(messages: AgentMessage[]): MessageRenderItem[] {
   return items
 }
 
-function MessageImageGallery({
-  images,
-  isUser,
-  onOpenImage,
-  onOpenImageMenu,
-}: {
-  images: Array<{ key: string; src: string }>
-  isUser: boolean
-  onOpenImage(image: AgentPreviewImage): void
-  onOpenImageMenu: OpenAgentImageMenu
-}) {
-  const galleryImages = images.map((image, index): AgentPreviewImage => ({
-    id: image.key,
-    src: image.src,
-    alt: images.length === 1
-      ? isUser ? 'Attachment from you' : 'Image from assistant'
-      : isUser
-        ? `Attachment ${index + 1} of ${images.length} from you`
-        : `Image ${index + 1} of ${images.length} from assistant`,
-    title: isUser ? 'Your attachment' : 'Assistant image',
-    filename: isUser
-      ? `your-attachment-${index + 1}`
-      : `assistant-image-${index + 1}`,
-  }))
-
-  return (
-    <AgentImageGallery
-      images={galleryImages}
-      label={isUser ? 'Images from you' : 'Images from assistant'}
-      onOpenImage={onOpenImage}
-      onOpenImageMenu={onOpenImageMenu}
-    />
-  )
-}
-
-function ToolPreviewGallery({
-  toolCalls,
-  onOpenImage,
-  onOpenImageMenu,
-}: {
-  toolCalls: AgentToolCall[]
-  onOpenImage(image: AgentPreviewImage): void
-  onOpenImageMenu: OpenAgentImageMenu
-}) {
-  const images = toolCalls.flatMap((toolCall) =>
-    (toolCall.previewImages ?? []).map((src, index): AgentPreviewImage => ({
-      id: `${toolCall.id}-preview-${index}`,
-      src,
-      alt: `Image ${index + 1} captured while running ${toolCall.actionType}`,
-      title: 'Tool result image',
-      filename: `${toolCall.actionType}-${index + 1}`,
-    })),
-  )
-  return (
-    <AgentImageGallery
-      images={images}
-      label="Images captured by assistant tools"
-      onOpenImage={onOpenImage}
-      onOpenImageMenu={onOpenImageMenu}
-    />
-  )
-}
-
 // ---------------------------------------------------------------------------
 // MarkdownTextBubble — parses + sanitises the block text and injects it via
 // dangerouslySetInnerHTML. Memoised render so streaming deltas don't re-parse
@@ -587,6 +530,7 @@ const MarkdownTextBubble = memo(function MarkdownTextBubble({
 // ---------------------------------------------------------------------------
 
 function AgentEmptyState({ mode }: { mode: ComposerLockReason | 'prompt' }) {
+  const t = useT()
   if (mode === 'setup') {
     return (
       <EmptyState
@@ -594,9 +538,9 @@ function AgentEmptyState({ mode }: { mode: ComposerLockReason | 'prompt' }) {
         size="large"
         role="alert"
         icon={<AiSettingsSolidIcon size={34} />}
-        title="Connect an AI provider"
-        description="Add a provider credential, then choose a default model before starting a chat."
-        action={<AgentSettingsButton variant="emptyState" label="Open AI settings" />}
+        title={t('site.agentPanel.empty.connectTitle')}
+        description={t('site.agentPanel.empty.connectDescription')}
+        action={<AgentSettingsButton variant="emptyState" label={t('site.agentPanel.empty.openSettings')} />}
       />
     )
   }
@@ -608,9 +552,9 @@ function AgentEmptyState({ mode }: { mode: ComposerLockReason | 'prompt' }) {
         size="large"
         role="alert"
         icon={<AiSettingsSolidIcon size={34} />}
-        title="Choose a model to get started"
-        description="Pick a model below, or set a default in AI settings so it's ready every time you open this chat."
-        action={<AgentSettingsButton variant="emptyState" label="Set a default in AI settings" />}
+        title={t('site.agentPanel.empty.chooseModelTitle')}
+        description={t('site.agentPanel.empty.chooseModelDescription')}
+        action={<AgentSettingsButton variant="emptyState" label={t('site.agentPanel.empty.setDefaultInSettings')} />}
       />
     )
   }
@@ -620,20 +564,26 @@ function AgentEmptyState({ mode }: { mode: ComposerLockReason | 'prompt' }) {
       variant="centered"
       size="large"
       icon={<AiBoxSolidIcon size={28} color="var(--text-disabled)" />}
-      title="Describe what you want to build and I'll do it for you."
-      description={'Try: "Add a hero section with a heading and button"'}
+      title={t('site.agentPanel.empty.promptTitle')}
+      description={t('site.agentPanel.empty.promptDescription')}
     />
   )
 }
 
 function AgentCredentialAlert({ mode }: { mode: ComposerLockReason }) {
+  const t = useT()
   return (
     <Alert tone="warning" action={
-      <AgentSettingsButton variant="inline" label={mode === 'setup' ? 'Open AI settings' : 'Set a default'} />
+      <AgentSettingsButton
+        variant="inline"
+        label={mode === 'setup'
+          ? t('site.agentPanel.alert.openSettings')
+          : t('site.agentPanel.alert.setDefault')}
+      />
     }>
       {mode === 'setup'
-        ? 'No AI provider credentials are configured yet.'
-        : 'Choose a model below, or set a default in AI settings.'}
+        ? t('site.agentPanel.alert.noCredentials')
+        : t('site.agentPanel.alert.chooseModel')}
     </Alert>
   )
 }

@@ -61,6 +61,7 @@ import {
 } from '@admin/shared/CanvasFrameSkeleton'
 import { LazyChunkBoundary } from '@admin/lib/LazyChunkBoundary'
 import { prewarmedLazy } from '@admin/lib/prewarmedLazy'
+import { useT } from '@admin/i18n'
 import styles from './AdminCanvasLayout.module.css'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useCurrentAdminUser } from '@admin/sessionContext'
@@ -106,6 +107,7 @@ const PreviewOverlay = lazy(() =>
  * through `AdminPageLayout`.
  */
 export function AdminCanvasLayout() {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   // Toolbar branding — pulled from the editor store here (we already have
   // it loaded) and forwarded to the prop-driven Toolbar below. Keeps the
@@ -185,7 +187,7 @@ export function AdminCanvasLayout() {
   const appearance = useEditorAppearancePreferences()
 
   const loadError = !site && persistence.saveStatus.state === 'error'
-    ? persistence.saveStatus.message ?? 'Reload the admin page and try again.'
+    ? persistence.saveStatus.message ?? t('site.layout.reloadAdminPage')
     : null
 
   const loadEditorBody = usePostPaintEditorBodyGate()
@@ -293,6 +295,7 @@ function scheduleAfterFirstPaint(callback: () => void): () => void {
 }
 
 function AdminCanvasEditorBodyLoading() {
+  const t = useT()
   return (
     <div className={styles.editorBody} aria-busy="true">
       <div className={styles.canvasStage} data-right-sidebar-expanded="false">
@@ -300,7 +303,7 @@ function AdminCanvasEditorBodyLoading() {
           <section
             className={styles.canvasBootstrapStatus}
             role="status"
-            aria-label="Loading editor"
+            aria-label={t('site.layout.loadingEditor')}
           >
             <div className={styles.canvasBootstrapLayer} aria-hidden="true">
               {DEFAULT_CANVAS_FRAME_SKELETON_BREAKPOINTS.map((breakpoint) => (

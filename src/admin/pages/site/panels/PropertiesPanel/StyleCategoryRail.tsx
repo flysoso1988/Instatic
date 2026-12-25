@@ -17,6 +17,7 @@ import { Button } from '@ui/components/Button'
 import type { AnyModuleDefinition } from '@core/module-engine'
 import type { StyleRule } from '@core/page-tree'
 import { orderedStyleSections } from './cssControlTypes'
+import { useT } from '@admin/i18n'
 import styles from './StyleCategoryRail.module.css'
 
 // ---------------------------------------------------------------------------
@@ -67,6 +68,7 @@ function ModuleRailButton({
   isActive: boolean
   onClick: () => void
 }) {
+  const t = useT()
   const ModuleIcon = definition.icon
   return (
     <Button
@@ -75,8 +77,8 @@ function ModuleRailButton({
       iconOnly
       pressed={isActive}
       onClick={onClick}
-      aria-label={`Module settings — ${definition.name}`}
-      tooltip={`${definition.name} settings`}
+      aria-label={t('site.properties.rail.moduleSettingsAria', { name: definition.name })}
+      tooltip={t('site.properties.rail.moduleSettingsTooltip', { name: definition.name })}
       className={styles.categoryRailButton}
       data-testid="style-category-module"
       aria-pressed={isActive}
@@ -98,16 +100,17 @@ export function StyleCategoryRail({
   activeClass,
   editingInline = false,
 }: StyleCategoryRailProps) {
+  const t = useT()
   const stylesLocked = activeClass === null && !editingInline
-  const disabledTooltip = 'Add a class to unlock styles'
+  const disabledTooltip = t('site.properties.rail.lockedTooltip')
   const sections = orderedStyleSections(definition?.inlineTextEdit != null)
   const phone = useMobileViewport()
   if (phone) {
     return (
       <div className={styles.sectionPicker}>
-        <span>Section</span>
+        <span>{t('site.properties.rail.section')}</span>
         <Select
-          aria-label="Style section"
+          aria-label={t('site.properties.rail.styleSectionAria')}
           value={activeAnchorId}
           searchable={false}
           onChange={(event) => onSectionClick(event.target.value)}
@@ -115,7 +118,7 @@ export function StyleCategoryRail({
           {definition && <option value={MODULE_CATEGORY_ID}>{definition.name}</option>}
           {sections.map((section) => (
             <option key={section.id} value={section.id} disabled={stylesLocked}>
-              {section.title}
+              {t(section.title)}
             </option>
           ))}
         </Select>
@@ -127,7 +130,7 @@ export function StyleCategoryRail({
     <div
       className={styles.categoryRail}
       role="toolbar"
-      aria-label="Style categories"
+      aria-label={t('site.properties.rail.categoriesAria')}
       data-testid="style-category-rail"
     >
 
@@ -154,8 +157,10 @@ export function StyleCategoryRail({
             pressed={activeAnchorId === section.id}
             onClick={() => onSectionClick(section.id)}
             disabled={stylesLocked}
-            aria-label={section.id === 'styles' ? 'Show appearance styles' : `Show ${section.title} styles`}
-            tooltip={stylesLocked ? disabledTooltip : section.title}
+            aria-label={section.id === 'styles'
+              ? t('site.properties.rail.showAppearanceStyles')
+              : t('site.properties.rail.showSectionStyles', { section: t(section.title) })}
+            tooltip={stylesLocked ? disabledTooltip : t(section.title)}
             className={styles.categoryRailButton}
             data-has-set-styles={hasSetStyles ? 'true' : undefined}
             data-testid={`style-category-${section.id}`}

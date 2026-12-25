@@ -31,12 +31,12 @@ import { nanoid } from 'nanoid'
 import { isAbortError } from '@core/http'
 import { Dialog } from '@ui/components/Dialog'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import {
   ingestInput,
   buildImportPlan,
   commitImportPlan,
   detectPluginPackage,
-  withPageSlugs,
   type FileMap,
   type ImportPlan,
   type ImportResult,
@@ -84,13 +84,13 @@ import {
   classRenameProblems,
   siteClassNameSet,
   makeDefaultSelection,
-  filterPlanBySelection,
   buildResolvedPlan,
   describeIngestError,
   ensureCurrentSiteForStaticImport,
   saveImportedDraftSite,
   withMediaAlreadyInLibrary,
 } from './shared/importPlanning'
+import { deriveAnalyzeNextState } from './shared/siteImportAnalyzeNext'
 import styles from './SiteImportModal.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import type {
@@ -115,6 +115,7 @@ interface SiteImportModalProps {
 // ---------------------------------------------------------------------------
 
 export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalProps = {}) {
+  const t = useT()
   const navigate = useAdminNavigate()
   const closeModal = useAdminUi((s) => s.closeSiteImport)
 
@@ -166,7 +167,7 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
   // The file map of the plan on screen, for when a newer build fails.
   const shownFileMapRef = useRef<FileMap | null>(null)
 
-  const siteName = useEditorStore((s) => s.site?.name) ?? 'this site'
+  const siteName = useEditorStore((s) => s.site?.name) ?? t('site.import.thisSite')
   const currentUser = useCurrentAdminUser()
   const canInstallPluginPackage =
     canAccessWorkspace(currentUser, 'plugins') && canInstallPlugins(currentUser)
@@ -266,7 +267,11 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
     } catch (err) {
       console.error('[SiteImportModal] add files failed:', err)
       setBusy(false)
-      pushToast({ kind: 'error', title: 'Could not add files', body: describeIngestError(err) })
+      pushToast({
+        kind: 'error',
+        title: translateNow('site.import.toasts.addFilesFailed'),
+        body: describeIngestError(err),
+      })
     }
   }
 
@@ -315,7 +320,11 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
     finalizePlan(map).catch((err: unknown) => {
       console.error('[SiteImportModal] stylesheet mode change failed:', err)
       setBusy(false)
-      pushToast({ kind: 'error', title: 'Could not re-analyse the import', body: getErrorMessage(err, 'Unknown import error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('site.import.toasts.reanalyseFailedTitle'),
+        body: getErrorMessage(err, translateNow('site.import.toasts.unknownError')),
+      })
     })
   }
 
@@ -326,33 +335,11 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
     const currentSite = useEditorStore.getState().site
     if (!plan || !selection || !currentSite) return
 
-    // Page conflicts are checked again against the final slugs: the selected
-    // pages only, with the slugs typed in the Review step.
-    const filtered = withPageSlugs(filterPlanBySelection(plan, selection), currentSite, pageSlugOverrides)
-    // A page whose conflict is unchanged keeps the choice already made for it.
-    const nextPageResolutions = new Map(
-      filtered.conflicts.pages.map((c) => {
-        const previous = plan.conflicts.pages.find((p) => p.source === c.source && p.desiredSlug === c.desiredSlug)
-        const chosen = previous ? resolutions.pages.get(c.source) : undefined
-        return [c.source, chosen ?? c.defaultResolution]
-      }),
-    )
-    const nextResolutions = { ...resolutions, pages: nextPageResolutions }
-    setResolutions(nextResolutions)
-    const hasConflicts =
-      filtered.conflicts.pages.length > 0 ||
-      filtered.conflicts.rules.length > 0 ||
-      filtered.conflicts.tokens.length > 0 ||
-      filtered.conflicts.crossSheetClasses.length > 0 ||
-      filtered.conflicts.files.length > 0 ||
-      filtered.conflicts.media.length > 0
-
-    setPlan(filtered)
-    if (hasConflicts) {
-      setStep('conflicts')
-    } else {
-      void kickOffRun(filtered, nextResolutions)
-    }
+    const next = deriveAnalyzeNextState(plan, selection, currentSite, pageSlugOverrides, resolutions)
+    setResolutions(next.resolutions)
+    setPlan(next.filtered)
+    if (next.hasConflicts) setStep('conflicts')
+    else void kickOffRun(next.filtered, next.resolutions)
   }
 
   function handleCmsAnalyzeNext() {
@@ -436,7 +423,7 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
         setRunProgress((prev) => ({
           ...prev,
           phase: 'applying',
-          currentItem: 'Applying changes to your site…',
+          currentItem: translateNow('site.import.progress.applying'),
         }))
       },
       onCommitComplete: () => {
@@ -451,7 +438,7 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
       setRunProgress((prev) => ({
         ...prev,
         phase: 'applying',
-        currentItem: 'Saving imported draft…',
+        currentItem: translateNow('site.import.progress.savingDraft'),
       }))
       await saveImportedDraftSite()
       const doneProgress = makeStaticRunDoneProgress(resolvedPlan, importResult)
@@ -463,11 +450,16 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
       setLogOpen(needsAttention)
       const media = doneProgress.categories.media
       const mediaSummary = media.done < media.total
-        ? `${media.done} of ${media.total} assets uploaded`
-        : `${media.done} assets`
+        ? translateNow('site.import.toasts.mediaUploadedProgress', {
+            done: media.done,
+            total: media.total,
+          })
+        : translateNow('site.import.toasts.mediaCount', { count: media.done })
       pushToast({
         kind: needsAttention ? 'warning' : 'success',
-        title: needsAttention ? 'Site imported with warnings' : 'Site imported',
+        title: needsAttention
+          ? translateNow('site.import.toasts.siteImportedWithWarnings')
+          : translateNow('site.import.toasts.siteImported'),
         body: describeStaticImportResult(importResult, mediaSummary),
         location: 'site-workspace',
       })
@@ -476,9 +468,13 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
       // handleRunCancel — it is not a failure.
       if (isAbortError(err)) return
       console.error('[SiteImportModal] commit failed:', err)
-      const msg = getErrorMessage(err, 'Unknown import error')
+      const msg = getErrorMessage(err, translateNow('site.import.toasts.unknownError'))
       setRunProgress((prev) => ({ ...prev, phase: 'failed', currentItem: '', errorMessage: msg }))
-      pushToast({ kind: 'error', title: 'Import failed', body: msg })
+      pushToast({
+        kind: 'error',
+        title: translateNow('site.import.toasts.importFailed'),
+        body: msg,
+      })
     } finally {
       if (runAbortRef.current === abortController) runAbortRef.current = null
     }
@@ -510,7 +506,7 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
       setRunProgress(makeCmsRunDoneProgress(totals, importResult))
       setCmsResult(importResult)
     } catch (err) {
-      const msg = getErrorMessage(err, 'Unknown import error')
+      const msg = getErrorMessage(err, translateNow('site.import.toasts.unknownError'))
       setRunProgress((prev) => ({ ...prev, phase: 'failed', currentItem: '', errorMessage: msg }))
     }
   }
@@ -537,10 +533,10 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
     const uploaded = runProgress.categories.media.done
     pushToast({
       kind: 'info',
-      title: 'Import cancelled',
+      title: translateNow('site.import.toasts.importCancelled'),
       body: uploaded > 0
-        ? `Nothing was imported. ${uploaded} ${uploaded === 1 ? 'file' : 'files'} already uploaded ${uploaded === 1 ? 'stays' : 'stay'} in the Media Library.`
-        : 'Nothing was imported.',
+        ? translateNow('site.import.toasts.cancelBodyUploaded', { count: uploaded })
+        : translateNow('site.import.toasts.cancelBodyNone'),
     })
     closeModal()
   }
@@ -562,12 +558,14 @@ export function SiteImportModal({ onCmsBundleImportComplete }: SiteImportModalPr
   // ── Step titles ───────────────────────────────────────────────────────────
 
   const titleByStep: Record<Step, string> = {
-    drop: 'Import site',
-    analyze: 'Review import',
-    conflicts: 'Resolve conflicts',
+    drop: t('site.import.titles.drop'),
+    analyze: t('site.import.titles.analyze'),
+    conflicts: t('site.import.titles.conflicts'),
     // The Import step title tracks its phase: "Importing" while running,
     // "Import complete" once committed.
-    run: runProgress.phase === 'done' ? 'Import complete' : 'Importing',
+    run: runProgress.phase === 'done'
+      ? t('site.import.titles.done')
+      : t('site.import.titles.run'),
   }
   const isCmsReplace = step === 'analyze' && cmsBundleState?.strategy === 'replace'
   const isCmsImporting = step === 'analyze' && cmsBundleState?.importing === true

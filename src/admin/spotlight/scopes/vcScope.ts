@@ -6,6 +6,7 @@
  */
 
 import type { Scope, Command } from '../types'
+import { defineCommand } from '../localize'
 
 function getVCCommands(): Command[] {
   try {
@@ -19,10 +20,10 @@ function getVCCommands(): Command[] {
       ? activeDocument.vcId
       : null
 
-    return vcs.map((vc): Command => ({
+    return vcs.map((vc): Command => defineCommand({
       id: `visualComponents.open.${vc.id}`,
       title: vc.name,
-      subtitle: 'Visual Component',
+      subtitleKey: 'spotlight.commands.visualComponents.componentTag',
       group: 'visualComponents',
       iconName: 'box-stack-solid',
       keywords: [vc.name.toLowerCase(), 'visual component', 'vc', 'component'],
@@ -41,7 +42,7 @@ function getVCCommands(): Command[] {
 
 export const vcScope: Scope = {
   id: 'visualComponents',
-  title: 'Open Visual Component',
-  placeholder: 'Search Visual Components…',
+  titleKey: 'spotlight.scopes.visualComponents.title',
+  placeholderKey: 'spotlight.scopes.visualComponents.placeholder',
   commands: getVCCommands,
 }

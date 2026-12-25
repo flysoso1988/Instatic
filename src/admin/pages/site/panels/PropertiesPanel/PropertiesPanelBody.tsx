@@ -40,6 +40,7 @@ import { MultiSelectionInspector } from './MultiSelectionInspector'
 import { MultiSelectorInspector } from './MultiSelectorInspector'
 import { SelectorInspector } from './SelectorInspector'
 import { canComponentizeNode } from '@site/componentization'
+import { useT } from '@admin/i18n'
 import styles from './PropertiesPanel.module.css'
 
 interface PropertiesPanelBodyProps {
@@ -64,6 +65,7 @@ interface PropertiesPanelBodyProps {
 type NodeInspectorView = 'styles' | 'attributes' | 'visibility'
 
 export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.ReactNode {
+  const t = useT()
   const {
     selectedSelectorClass,
     selectedSelectorClassId,
@@ -113,7 +115,7 @@ export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.Reac
     return (
       <EmptyState
         variant="centered"
-        title="Select an element on the canvas to view its properties."
+        title={t('site.properties.emptySelection')}
       />
     )
   }
@@ -146,7 +148,7 @@ export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.Reac
 
   return (
     <div className={styles.nodeArea}>
-      <nav className={styles.nodeViewSwitcher} aria-label="Element options">
+      <nav className={styles.nodeViewSwitcher} aria-label={t('site.properties.viewSwitcherAria')}>
         <Button
           variant="ghost"
           size="xs"
@@ -154,7 +156,7 @@ export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.Reac
           active={activeNodeView === 'styles'}
           onClick={() => setActiveNodeView('styles')}
         >
-          Styles
+          {t('site.properties.view.styles')}
         </Button>
         <Button
           variant="ghost"
@@ -163,7 +165,7 @@ export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.Reac
           active={activeNodeView === 'attributes'}
           onClick={() => setActiveNodeView('attributes')}
         >
-          Attributes
+          {t('site.properties.view.attributes')}
         </Button>
         <Button
           variant="ghost"
@@ -172,9 +174,13 @@ export function PropertiesPanelBody(props: PropertiesPanelBodyProps): React.Reac
           active={activeNodeView === 'visibility'}
           onClick={() => setActiveNodeView('visibility')}
         >
-          Visibility
+          {t('site.properties.view.visibility')}
           {hasVisibilityRule && (
-            <span className={styles.nodeViewDot} role="img" aria-label="A rule is set" />
+            <span
+              className={styles.nodeViewDot}
+              role="img"
+              aria-label={t('site.properties.view.ruleSet')}
+            />
           )}
         </Button>
       </nav>

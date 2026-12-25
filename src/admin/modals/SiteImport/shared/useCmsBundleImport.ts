@@ -11,6 +11,7 @@ import {
   SiteBundleParseError,
 } from '@core/persistence/cmsTransfer'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 import {
   filterSiteBundleForImportSelection,
   isFullBundleImportSelection,
@@ -48,38 +49,34 @@ function isCmsBundleJsonCandidate(file: File): boolean {
   return file.name.toLowerCase().endsWith('.json') || file.type === 'application/json'
 }
 
-function pluralize(count: number, singular: string, plural: string): string {
-  return count === 1 ? `1 ${singular}` : `${count} ${plural}`
-}
-
 function buildCmsImportToastBody(result: CmsImportResult): string {
   const strategyLabel: Record<ImportStrategy, string> = {
-    replace: 'Replace',
-    'merge-add': 'Merge-add',
-    'merge-overwrite': 'Merge-overwrite',
+    replace: translateNow('site.import.cmsResult.strategies.replace'),
+    'merge-add': translateNow('site.import.cmsResult.strategies.mergeAdd'),
+    'merge-overwrite': translateNow('site.import.cmsResult.strategies.mergeOverwrite'),
   }
   const parts: string[] = [strategyLabel[result.strategy]]
 
   if (result.rowsInserted > 0) {
-    parts.push(pluralize(result.rowsInserted, 'row added', 'rows added'))
+    parts.push(translateNow('site.import.cmsResult.rowsAdded', { count: result.rowsInserted }))
   }
   if (result.rowsReplaced > 0) {
-    parts.push(pluralize(result.rowsReplaced, 'row replaced', 'rows replaced'))
+    parts.push(translateNow('site.import.cmsResult.rowsReplaced', { count: result.rowsReplaced }))
   }
   if (result.rowsSkipped > 0) {
-    parts.push(pluralize(result.rowsSkipped, 'row skipped', 'rows skipped'))
+    parts.push(translateNow('site.import.cmsResult.rowsSkipped', { count: result.rowsSkipped }))
   }
   if (result.rowsImportedAsDraft > 0) {
-    parts.push(pluralize(result.rowsImportedAsDraft, 'published row imported as a draft', 'published rows imported as drafts'))
+    parts.push(translateNow('site.import.cmsResult.rowsImportedAsDraft', { count: result.rowsImportedAsDraft }))
   }
   if (result.mediaImported > 0) {
-    parts.push(pluralize(result.mediaImported, 'media file imported', 'media files imported'))
+    parts.push(translateNow('site.import.cmsResult.mediaImported', { count: result.mediaImported }))
   }
   if (result.mediaFoldersImported > 0) {
-    parts.push(pluralize(result.mediaFoldersImported, 'folder imported', 'folders imported'))
+    parts.push(translateNow('site.import.cmsResult.foldersImported', { count: result.mediaFoldersImported }))
   }
   if (result.redirectsImported > 0) {
-    parts.push(pluralize(result.redirectsImported, 'redirect imported', 'redirects imported'))
+    parts.push(translateNow('site.import.cmsResult.redirectsImported', { count: result.redirectsImported }))
   }
 
   return parts.join(' · ')
@@ -115,8 +112,8 @@ function selectionHasContent(bundle: SiteBundle, selection: BundleImportSelectio
 
 export function describeCmsBundleLoadError(err: unknown): string {
   return err instanceof SiteBundleParseError
-    ? `CMS bundle is invalid: ${err.message}`
-    : getErrorMessage(err, 'Failed to read CMS bundle')
+    ? translateNow('site.import.cms.errors.invalidBundle', { message: err.message })
+    : getErrorMessage(err, translateNow('site.import.cms.errors.readFailed'))
 }
 
 export function useCmsBundleImport({
@@ -154,7 +151,7 @@ export function useCmsBundleImport({
             ...prev,
             preview: null,
             previewLoading: false,
-            previewError: getErrorMessage(err, 'Failed to preview bundle'),
+            previewError: getErrorMessage(err, translateNow('site.import.cms.errors.previewFailed')),
           }
         : prev)
     }
@@ -212,7 +209,7 @@ export function useCmsBundleImport({
         : importSiteBundle(selectedBundle, cmsBundleState.strategy))
       pushToast({
         kind: 'success',
-        title: 'Import complete',
+        title: translateNow('site.import.cms.importComplete'),
         body: buildCmsImportToastBody(importResult),
         location: 'site-workspace',
       })
@@ -231,8 +228,8 @@ export function useCmsBundleImport({
       console.error('[SiteImportModal] bundle import failed:', err)
       pushToast({
         kind: 'error',
-        title: 'Import failed',
-        body: getErrorMessage(err, 'Unknown import error'),
+        title: translateNow('site.import.cms.importFailed'),
+        body: getErrorMessage(err, translateNow('site.import.toasts.unknownError')),
         location: 'site-workspace',
       })
       setCmsBundleState((prev) => prev ? { ...prev, importing: false } : prev)
@@ -247,12 +244,12 @@ export function useCmsBundleImport({
     !cmsBundleState.previewLoading &&
     !cmsBundleState.importing
   const cmsImportButtonLabel = cmsBundleState?.importing
-    ? 'Importing...'
+    ? translateNow('site.import.cms.buttons.importing')
     : cmsBundleState?.strategy === 'replace'
-      ? 'Replace site'
+      ? translateNow('site.import.cms.buttons.replaceSite')
       : cmsBundleState?.strategy === 'merge-overwrite'
-        ? 'Overwrite rows'
-        : 'Add rows'
+        ? translateNow('site.import.cms.buttons.overwriteRows')
+        : translateNow('site.import.cms.buttons.addRows')
 
   return {
     cmsBundleState,

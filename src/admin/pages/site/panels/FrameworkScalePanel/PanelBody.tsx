@@ -6,7 +6,8 @@ import type { resolveFrameworkPreferences } from '@core/framework'
 import { Section } from '@ui/components/Section'
 import { ClassGeneratorList } from './ClassGeneratorList'
 import { ScalesEditor } from './ScalesEditor'
-import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
+import { scalePanelKey, type GeneratorShape, type GroupShape, type ScaleAdapter } from './adapter'
+import { useT } from '@admin/i18n'
 import styles from './FrameworkScalePanel.module.css'
 
 interface PanelBodyProps<G extends GroupShape, C extends GeneratorShape> {
@@ -47,6 +48,7 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
   onDeleteGroup,
   classGenerators,
 }: PanelBodyProps<G, C>) {
+  const t = useT()
   // Split extra sections by position so we can render the 'top' ones before
   // the built-in Scales section and the 'bottom' ones after Utilities.
   const topExtraSections = adapter.extraSections?.filter((s) => s.position === 'top') ?? []
@@ -62,7 +64,7 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
       {topExtraSections.map((section) => (
         <Section
           key={section.id}
-          title={section.title}
+          title={t(section.titleKey)}
           defaultOpen={section.defaultOpen ?? false}
           icon={section.icon}
         >
@@ -74,16 +76,16 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
           fluid/manual editor with chart. When there are no scales or the
           module is disabled, the section renders an inline empty state so
           the surrounding sections stay visible. */}
-      <Section title="Scales" defaultOpen icon={adapter.scalesSectionIcon}>
+      <Section title={t('site.framework.scale.sections.scales')} defaultOpen icon={adapter.scalesSectionIcon}>
         <div className={styles.sectionBody}>
           {isDisabled ? (
             <EmptyState
               plain
               compact
-              title={`${adapter.title} module is disabled.`}
+              title={t(scalePanelKey(adapter.panelId, 'moduleDisabled'))}
               action={
                 <Button variant="secondary" size="sm" onClick={adapter.onToggleDisabled}>
-                  Enable
+                  {t('site.framework.scale.enable')}
                 </Button>
               }
             />
@@ -91,10 +93,10 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
             <EmptyState
               plain
               compact
-              title={`No ${adapter.title.toLowerCase()} scales yet.`}
+              title={t(scalePanelKey(adapter.panelId, 'noScales'))}
               action={
                 <Button variant="secondary" size="sm" onClick={onAddGroup}>
-                  Create scale
+                  {t('site.framework.scale.createScale')}
                 </Button>
               }
             />
@@ -118,7 +120,7 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
           or when the module is disabled. The icon (`{ }`) reads as "code
           that gets generated". */}
       {!isDisabled && group !== null && (
-        <Section title="Utilities" defaultOpen icon={BracesIcon}>
+        <Section title={t('site.framework.scale.sections.utilities')} defaultOpen icon={BracesIcon}>
           <div className={styles.sectionBody}>
             <ClassGeneratorList<C>
               groupId={group.id}
@@ -135,7 +137,7 @@ export function PanelBody<G extends GroupShape, C extends GeneratorShape>({
       {bottomExtraSections.map((section) => (
         <Section
           key={section.id}
-          title={section.title}
+          title={t(section.titleKey)}
           defaultOpen={section.defaultOpen ?? false}
           icon={section.icon}
         >

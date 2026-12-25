@@ -4,6 +4,7 @@ import { Input } from '@ui/components/Input'
 import { Select } from '@ui/components/Select'
 import { Switch } from '@ui/components/Switch'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
+import { useT } from '@admin/i18n'
 import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
 import styles from './ClassGenerator.module.css'
 
@@ -24,12 +25,13 @@ export function ClassGeneratorRow<C extends GeneratorShape>({
   onPatch: (id: string, patch: Partial<C>) => void
   onDelete: (id: string) => void
 }) {
+  const t = useT()
   const rowRef = useRef<HTMLDivElement>(null)
   return (
     <div ref={rowRef} className={styles.classGeneratorRow}>
       <Input
         fieldSize="sm"
-        aria-label="Class pattern"
+        aria-label={t('site.framework.scale.classPattern')}
         value={generator.name}
         prefix="."
         onChange={(event) => onPatch(generator.id, { name: event.target.value } as Partial<C>)}
@@ -37,7 +39,7 @@ export function ClassGeneratorRow<C extends GeneratorShape>({
       />
       <Select
         fieldSize="sm"
-        aria-label="CSS property"
+        aria-label={t('site.framework.scale.cssProperty')}
         value={generator.property[0] ?? ''}
         menuAnchorRef={rowRef}
         options={adapter.classGeneratorProperties.map((option) => ({
@@ -56,13 +58,13 @@ export function ClassGeneratorRow<C extends GeneratorShape>({
           onPatch(generator.id, { isDisabled: !checked } as Partial<C>)
         }
         switchSize="sm"
-        aria-label="Enabled"
+        aria-label={t('common.enabled')}
       />
       <Button
         variant="ghost"
         size="sm"
         iconOnly
-        aria-label="Delete class"
+        aria-label={t('site.framework.scale.deleteClass')}
         onClick={() => onDelete(generator.id)}
       >
         <TrashSolidIcon size={12} />

@@ -59,6 +59,7 @@ import {
   ContextMenu,
   ContextMenuItem,
 } from '@ui/components/ContextMenu'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './MultiSelectionInspector.module.css'
 
 interface MultiSelectionInspectorProps {
@@ -69,6 +70,7 @@ interface MultiSelectionInspectorProps {
 export function MultiSelectionInspector({
   selectedNodeIds,
 }: MultiSelectionInspectorProps) {
+  const t = useT()
   const removeFromSelection = useEditorStore((s) => s.removeFromSelection)
   const duplicateNodes = useEditorStore((s) => s.duplicateNodes)
   const deleteNodes = useEditorStore((s) => s.deleteNodes)
@@ -91,7 +93,7 @@ export function MultiSelectionInspector({
         if (!node) {
           return {
             id,
-            label: '(missing)',
+            label: translateNow('site.properties.multiSelect.missing'),
             tag: null as string | null,
             classChip: null as string | null,
           }
@@ -111,9 +113,11 @@ export function MultiSelectionInspector({
   const confirmDelete = useConfirmDelete()
   const handleDelete = () => {
     confirmDelete({
-      title: 'Delete layers?',
-      description: `${selectedNodeIds.length} layers (and their children) will be removed. This can be undone with Ctrl/Cmd+Z.`,
-      confirmLabel: 'Delete',
+      title: translateNow('site.properties.multiSelect.deleteLayersTitle'),
+      description: translateNow('site.properties.multiSelect.deleteLayersDescription', {
+        count: selectedNodeIds.length,
+      }),
+      confirmLabel: translateNow('common.delete'),
       commit: () => deleteNodes(selectedNodeIds),
     })
   }
@@ -153,16 +157,16 @@ export function MultiSelectionInspector({
 
   return (
     <div className={styles.root}>
-      <div className={styles.actionBar} role="group" aria-label="Multi-select actions">
+      <div className={styles.actionBar} role="group" aria-label={t('site.properties.multiSelect.actionsAria')}>
         <div className={styles.actionRow}>
           <Button
             variant="secondary"
             size="sm"
             onClick={handlers.duplicate}
-            tooltip="Duplicate selected layers"
+            tooltip={t('site.properties.multiSelect.duplicateTooltip')}
           >
             <CopySolidIcon size={13} aria-hidden="true" />
-            Duplicate
+            {t('site.properties.multiSelect.duplicate')}
           </Button>
           <Button
             ref={wrapButtonRef}
@@ -171,45 +175,55 @@ export function MultiSelectionInspector({
             onClick={openWrapMenu}
             aria-haspopup="menu"
             aria-expanded={wrapMenu !== null}
-            tooltip="Wrap selected layers"
+            tooltip={t('site.properties.multiSelect.wrapTooltip')}
           >
             <CheckboxSolidIcon size={13} aria-hidden="true" />
-            Wrap…
+            {t('site.properties.multiSelect.wrap')}
           </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={handleDelete}
-            tooltip="Delete selected layers"
+            tooltip={t('site.properties.multiSelect.deleteTooltip')}
           >
             <TrashSolidIcon size={13} aria-hidden="true" />
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
         <div className={styles.actionRow}>
-          <Button variant="ghost" size="sm" onClick={handlers.copy} tooltip="Copy">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handlers.copy}
+            tooltip={t('site.properties.multiSelect.copy')}
+          >
             <Copy2SolidIcon size={13} aria-hidden="true" />
-            Copy
+            {t('site.properties.multiSelect.copy')}
           </Button>
-          <Button variant="ghost" size="sm" onClick={handlers.cut} tooltip="Cut">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handlers.cut}
+            tooltip={t('site.properties.multiSelect.cut')}
+          >
             <EraserSolidIcon size={13} aria-hidden="true" />
-            Cut
+            {t('site.properties.multiSelect.cut')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={handlePaste}
             disabled={!canPaste}
-            tooltip="Paste at anchor"
+            tooltip={t('site.properties.multiSelect.pasteTooltip')}
           >
             <FilesStack2SolidIcon size={13} aria-hidden="true" />
-            Paste
+            {t('site.properties.multiSelect.paste')}
           </Button>
         </div>
       </div>
 
       <div className={styles.layerListHeader}>
-        Selected layers ({selectedNodeIds.length})
+        {t('site.properties.multiSelect.selectedHeading', { count: selectedNodeIds.length })}
       </div>
       <div className={styles.layerList} role="list">
         {/*
@@ -249,8 +263,8 @@ export function MultiSelectionInspector({
               size="xs"
               iconOnly
               onClick={() => removeFromSelection(layer.id)}
-              aria-label={`Remove ${layer.label} from selection`}
-              tooltip="Remove from selection"
+              aria-label={t('site.properties.multiSelect.removeAria', { label: layer.label })}
+              tooltip={t('site.properties.multiSelect.removeTooltip')}
             >
               <CloseIcon size={11} aria-hidden="true" />
             </Button>
@@ -282,23 +296,24 @@ interface WrapMenuProps {
 }
 
 function WrapMenu({ x, y, onClose, onWrapContainer, onWrapLoop }: WrapMenuProps) {
+  const t = useT()
   const firstRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     firstRef.current?.focus()
   }, [])
   return (
-    <ContextMenu x={x} y={y} ariaLabel="Wrap selection in" onClose={onClose}>
+    <ContextMenu x={x} y={y} ariaLabel={t('site.properties.multiSelect.wrapMenuAria')} onClose={onClose}>
       <ContextMenuItem ref={firstRef} onClick={onWrapContainer}>
         <span aria-hidden="true">
           <CheckboxSolidIcon size={13} />
         </span>
-        Container
+        {t('site.properties.multiSelect.wrapContainer')}
       </ContextMenuItem>
       <ContextMenuItem onClick={onWrapLoop}>
         <span aria-hidden="true">
           <BoxStackSolidIcon size={13} />
         </span>
-        Loop
+        {t('site.properties.multiSelect.wrapLoop')}
       </ContextMenuItem>
     </ContextMenu>
   )
@@ -314,5 +329,6 @@ interface MultiSelectionHeaderProps {
 }
 
 export function MultiSelectionHeader({ count }: MultiSelectionHeaderProps) {
-  return <span>{count} layers selected</span>
+  const t = useT()
+  return <span>{t('site.properties.multiSelect.layersSelected', { count })}</span>
 }

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import type { SiteFile } from '@core/files/schemas'
 import {
@@ -23,6 +24,7 @@ interface ScriptSettingsPaneProps {
 const EMPTY_PAGES: NonNullable<ReturnType<typeof useEditorStore.getState>['site']>['pages'] = []
 
 export function ScriptSettingsPane({ file }: ScriptSettingsPaneProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const packageJson = useEditorStore((s) => s.packageJson)
   const siteRuntime = useEditorStore((s) => s.siteRuntime)
@@ -49,70 +51,70 @@ export function ScriptSettingsPane({ file }: ScriptSettingsPaneProps) {
   }
 
   return (
-    <aside className={styles.pane} aria-label="Script runtime settings">
+    <aside className={styles.pane} aria-label={t('site.codeEditor.script.settingsAria')}>
       <div className={styles.header}>
-        <span className={styles.title}>Runtime</span>
+        <span className={styles.title}>{t('site.codeEditor.script.title')}</span>
         <Button
           variant={config.enabled ? 'secondary' : 'ghost'}
           size="xs"
           pressed={config.enabled}
           onClick={() => patch({ enabled: !config.enabled })}
-          aria-label="Script enabled"
+          aria-label={t('site.codeEditor.script.enabledAria')}
         >
-          {config.enabled ? 'On' : 'Off'}
+          {config.enabled ? t('common.on') : t('common.off')}
         </Button>
       </div>
 
       <div className={styles.switchRow}>
-        <label htmlFor={runInCanvasId}>Run in canvas</label>
+        <label htmlFor={runInCanvasId}>{t('site.codeEditor.script.runInCanvas')}</label>
         <Switch
           id={runInCanvasId}
           checked={config.runInCanvas}
           onCheckedChange={(checked) => patch({ runInCanvas: checked })}
           switchSize="sm"
-          aria-label="Run in canvas"
+          aria-label={t('site.codeEditor.script.runInCanvas')}
         />
       </div>
 
       <div className={styles.field}>
-        <span className={styles.label}>Format</span>
+        <span className={styles.label}>{t('site.codeEditor.script.format')}</span>
         <Select
-          aria-label="Script format"
+          aria-label={t('site.codeEditor.script.formatAria')}
           fieldSize="xs"
           value={config.format}
           onChange={(event) => patch({ format: event.target.value as SiteScriptFormat })}
           options={[
-            { value: 'module', label: 'Module' },
-            { value: 'classic', label: 'Classic' },
+            { value: 'module', label: t('site.codeEditor.script.formatModule') },
+            { value: 'classic', label: t('site.codeEditor.script.formatClassic') },
           ]}
         />
       </div>
 
       <div className={styles.field}>
-        <span className={styles.label}>Placement</span>
+        <span className={styles.label}>{t('site.codeEditor.script.placement')}</span>
         <Select
-          aria-label="Script placement"
+          aria-label={t('site.codeEditor.script.placementAria')}
           fieldSize="xs"
           value={config.placement}
           onChange={(event) => patch({ placement: event.target.value as SiteScriptPlacement })}
           options={[
-            { value: 'body-end', label: 'Body end' },
-            { value: 'head', label: 'Head' },
+            { value: 'body-end', label: t('site.codeEditor.script.placementBodyEnd') },
+            { value: 'head', label: t('site.codeEditor.script.placementHead') },
           ]}
         />
       </div>
 
       <div className={styles.field}>
-        <span className={styles.label}>Timing</span>
+        <span className={styles.label}>{t('site.codeEditor.script.timing')}</span>
         <Select
-          aria-label="Script timing"
+          aria-label={t('site.codeEditor.script.timingAria')}
           fieldSize="xs"
           value={config.timing}
           onChange={(event) => patch({ timing: event.target.value as SiteScriptTiming })}
           options={[
-            { value: 'dom-ready', label: 'DOM ready' },
-            { value: 'immediate', label: 'Immediate' },
-            { value: 'idle', label: 'Idle' },
+            { value: 'dom-ready', label: t('site.codeEditor.script.timingDomReady') },
+            { value: 'immediate', label: t('site.codeEditor.script.timingImmediate') },
+            { value: 'idle', label: t('site.codeEditor.script.timingIdle') },
           ]}
         />
       </div>
@@ -121,13 +123,13 @@ export function ScriptSettingsPane({ file }: ScriptSettingsPaneProps) {
         scope={config.scope}
         pages={scopeOptions}
         onChange={(scope) => patch({ scope })}
-        ariaLabelPrefix="Script"
+        ariaLabelPrefix={t('site.codeEditor.script.prefix')}
       />
 
       <div className={styles.field}>
-        <span className={styles.label}>Priority</span>
+        <span className={styles.label}>{t('shared.fields.priority')}</span>
         <Input
-          aria-label="Script priority"
+          aria-label={t('site.codeEditor.script.priorityAria')}
           fieldSize="xs"
           type="number"
           value={String(config.priority)}
@@ -139,7 +141,7 @@ export function ScriptSettingsPane({ file }: ScriptSettingsPaneProps) {
       </div>
 
       {(runtimePackages.length > 0 || diagnostics.length > 0) && (
-        <div className={styles.imports} aria-label="Script imports">
+        <div className={styles.imports} aria-label={t('site.codeEditor.script.importsAria')}>
           {runtimePackages.length > 0 && (
             <div className={styles.importList}>
               {runtimePackages.map((dependency) => (

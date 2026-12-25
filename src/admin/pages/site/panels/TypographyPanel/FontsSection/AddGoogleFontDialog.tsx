@@ -34,6 +34,8 @@ import { loadFontPreview, loadFontPreviewWithVariants } from '@core/fonts'
 import type { GoogleFontFamilyDto } from '@core/persistence/responseSchemas'
 import styles from './FontsSection.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
+import { CATEGORY_FILTERS, variantLabel } from './googleFontLabels'
 
 interface AddGoogleFontDialogProps {
   /** Families already installed (case-insensitive) — disabled in the picker. */
@@ -85,20 +87,6 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/**
- * Category filter chip options. The first chip is `All`; the rest mirror the
- * five Google Fonts categories present in our bundled snapshot
- * (Sans Serif × 710, Display × 463, Serif × 347, Handwriting × 252, Monospace × 50).
- */
-const CATEGORY_FILTERS: { value: string; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'Sans Serif', label: 'Sans' },
-  { value: 'Serif', label: 'Serif' },
-  { value: 'Display', label: 'Display' },
-  { value: 'Handwriting', label: 'Handwriting' },
-  { value: 'Monospace', label: 'Mono' },
-]
-
 async function runGoogleFontInstall(
   selected: GoogleFontFamilyDto,
   pickedVariants: string[],
@@ -117,7 +105,7 @@ async function runGoogleFontInstall(
     })
     onInstalled(entry)
   } catch (err) {
-    setInstallError(getErrorMessage(err, 'Font install failed'))
+    setInstallError(getErrorMessage(err, translateNow('site.typography.googleFont.installFailed')))
   } finally {
     setInstalling(false)
   }
@@ -129,6 +117,7 @@ export function AddGoogleFontDialog({
   onCancel,
   onInstalled,
 }: AddGoogleFontDialogProps) {
+  const t = useT()
   const [families, setFamilies] = useState<GoogleFontFamilyDto[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -168,7 +157,7 @@ export function AddGoogleFontDialog({
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        setLoadError(getErrorMessage(err, 'Failed to load Google fonts list'))
+        setLoadError(getErrorMessage(err, translateNow('site.typography.googleFont.loadListFailed')))
       })
     return () => {
       cancelled = true
@@ -208,7 +197,7 @@ export function AddGoogleFontDialog({
           if (err instanceof DOMException && err.name === 'AbortError') return
           setNetworkEstimate({
             status: 'error',
-            error: getErrorMessage(err, 'Could not estimate size'),
+            error: getErrorMessage(err, translateNow('site.typography.googleFont.estimateFailed')),
           })
         })
     }, ESTIMATE_DEBOUNCE_MS)
@@ -307,10 +296,10 @@ export function AddGoogleFontDialog({
       hideCloseButton={installing}
       title={
         editEntry
-          ? `Edit font — ${editEntry.family}`
+          ? t('site.typography.googleFont.titleEdit', { family: editEntry.family })
           : selected
-            ? `Add font — ${selected.family}`
-            : 'Add Google font'
+            ? t('site.typography.googleFont.titleAdd', { family: selected.family })
+            : t('site.typography.fonts.addGoogle')
       }
       size="xl"
       bodyClassName={styles.dialogBody}
@@ -327,7 +316,7 @@ export function AddGoogleFontDialog({
               onClick={() => setSelected(null)}
               disabled={installing}
             >
-              Back
+              {t('site.typography.googleFont.back')}
             </Button>
           )}
           <Button
@@ -343,16 +332,20 @@ export function AddGoogleFontDialog({
           >
             {installing ? (
               <>
-                <LoaderIcon size={12} aria-hidden="true" /> {editEntry ? 'Saving…' : 'Installing…'}
+                <LoaderIcon size={12} aria-hidden="true" /> {editEntry
+                  ? t('site.typography.customFont.saving')
+                  : t('site.typography.customFont.installing')}
               </>
             ) : (
-              editEntry ? 'Save changes' : 'Install font'
+              editEntry
+                ? t('site.typography.customFont.saveChanges')
+                : t('site.typography.customFont.installFont')
             )}
           </Button>
         </>
       ) : (
         <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       )}
     >
@@ -413,6 +406,7 @@ function FamilyPickerStep({
   onPick,
   onLoadMorePreviews,
 }: FamilyPickerStepProps) {
+  const t = useT()
   const listRef = useRef<HTMLDivElement>(null)
   function handleScroll() {
     const el = listRef.current
@@ -429,31 +423,31 @@ function FamilyPickerStep({
       <SearchBar
         value={query}
         onValueChange={onQueryChange}
-        placeholder="Search Google Fonts…"
-        aria-label="Search Google Fonts"
+        placeholder={t('site.typography.googleFont.searchPlaceholder')}
+        aria-label={t('site.typography.googleFont.searchAria')}
         className={styles.pickerSearch}
         autoFocus
       />
 
       <FilterBar<string>
-        items={CATEGORY_FILTERS}
+        items={CATEGORY_FILTERS.map((item) => ({ value: item.value, label: t(item.labelKey) }))}
         value={category}
         onValueChange={onCategoryChange}
-        groupLabel="Filter by category"
+        groupLabel={t('site.typography.googleFont.filterGroup')}
       />
 
       {loadError ? (
         <p role="alert" className={styles.errorAlert}>{loadError}</p>
       ) : loading ? (
-        <SkeletonBlock minHeight={200} ariaLabel="Loading Google Fonts" />
+        <SkeletonBlock minHeight={200} ariaLabel={t('site.typography.googleFont.loadingFonts')} />
       ) : families.length === 0 ? (
-        <p className={styles.pickerEmpty}>No fonts match "{query}".</p>
+        <p className={styles.pickerEmpty}>{t('site.typography.googleFont.noMatch', { query })}</p>
       ) : (
         <div
           ref={listRef}
           className={styles.pickerList}
           role="listbox"
-          aria-label="Google fonts"
+          aria-label={t('site.typography.googleFont.listAria')}
           onScroll={handleScroll}
         >
           {families.map((entry) => {
@@ -464,7 +458,9 @@ function FamilyPickerStep({
                 type="button"
                 role="option"
                 aria-selected={false}
-                aria-label={`${entry.family}${installed ? ' (already installed)' : ''}`}
+                aria-label={installed
+                  ? t('site.typography.googleFont.optionInstalled', { family: entry.family })
+                  : entry.family}
                 disabled={installed}
                 className={styles.pickerItem}
                 onClick={() => { if (!installed) onPick(entry) }}
@@ -481,7 +477,7 @@ function FamilyPickerStep({
                 <span className={styles.pickerMeta}>
                   <span className={styles.pickerCategory}>{entry.category}</span>
                   {installed && (
-                    <span className={styles.pickerInstalled}>Installed</span>
+                    <span className={styles.pickerInstalled}>{t('site.typography.googleFont.installed')}</span>
                   )}
                 </span>
               </button>
@@ -512,6 +508,7 @@ function VariantsAndSubsetsStep({
   onPickedVariantsChange,
   onPickedSubsetsChange,
 }: VariantsAndSubsetsStepProps) {
+  const t = useT()
   const sortedVariants = [...family.variants].sort(compareVariants)
   const sortedSubsets = [...family.subsets].sort()
   const variantsSet = new Set(pickedVariants)
@@ -567,7 +564,7 @@ function VariantsAndSubsetsStep({
           contentEditable
           suppressContentEditableWarning
           spellCheck={false}
-          aria-label="Preview text"
+          aria-label={t('site.typography.googleFont.previewTextAria')}
           style={{
             fontFamily: `"${family.family}", system-ui, sans-serif`,
             fontWeight: heroWeight,
@@ -581,7 +578,10 @@ function VariantsAndSubsetsStep({
       <div className={styles.dialogSection}>
         <div className={styles.dialogSectionHeader}>
           <h3 className={styles.dialogSectionTitle}>
-            Variants ({pickedVariants.length}/{sortedVariants.length})
+            {t('site.typography.googleFont.variantsHeading', {
+              picked: pickedVariants.length,
+              total: sortedVariants.length,
+            })}
           </h3>
           <button
             type="button"
@@ -590,7 +590,9 @@ function VariantsAndSubsetsStep({
               onPickedVariantsChange(allVariantsPicked ? [] : [...sortedVariants])
             }
           >
-            {allVariantsPicked ? 'Clear all' : 'Select all'}
+            {allVariantsPicked
+              ? t('site.typography.googleFont.clearAll')
+              : t('site.typography.googleFont.selectAll')}
           </button>
         </div>
         <ul className={styles.variantList} role="list">
@@ -633,7 +635,10 @@ function VariantsAndSubsetsStep({
       <div className={styles.dialogSection}>
         <div className={styles.dialogSectionHeader}>
           <h3 className={styles.dialogSectionTitle}>
-            Subsets ({pickedSubsets.length}/{sortedSubsets.length})
+            {t('site.typography.googleFont.subsetsHeading', {
+              picked: pickedSubsets.length,
+              total: sortedSubsets.length,
+            })}
           </h3>
           <button
             type="button"
@@ -642,7 +647,9 @@ function VariantsAndSubsetsStep({
               onPickedSubsetsChange(allSubsetsPicked ? [] : [...sortedSubsets])
             }
           >
-            {allSubsetsPicked ? 'Clear all' : 'Select all'}
+            {allSubsetsPicked
+              ? t('site.typography.googleFont.clearAll')
+              : t('site.typography.googleFont.selectAll')}
           </button>
         </div>
         <ul className={styles.subsetChips} role="list">
@@ -685,6 +692,7 @@ interface EstimateHintProps {
  *   - `error`:   "Couldn't estimate size" with the actual error in the title.
  */
 function EstimateHint({ estimate }: EstimateHintProps) {
+  const t = useT()
   if (estimate.status === 'idle') {
     return <span className={styles.estimateHint} aria-hidden="true" />
   }
@@ -692,7 +700,7 @@ function EstimateHint({ estimate }: EstimateHintProps) {
     return (
       <span className={styles.estimateHint} role="status" aria-live="polite">
         <LoaderIcon size={11} aria-hidden="true" />
-        <span>Calculating size…</span>
+        <span>{t('site.typography.googleFont.calculating')}</span>
       </span>
     )
   }
@@ -704,14 +712,14 @@ function EstimateHint({ estimate }: EstimateHintProps) {
         aria-live="polite"
         title={estimate.error}
       >
-        Couldn’t estimate size
+        {t('site.typography.googleFont.estimateError')}
       </span>
     )
   }
   if (!estimate.totalBytes || !estimate.fileCount) {
     return (
       <span className={styles.estimateHint} role="status" aria-live="polite">
-        No files selected
+        {t('site.typography.googleFont.noFilesSelected')}
       </span>
     )
   }
@@ -719,33 +727,10 @@ function EstimateHint({ estimate }: EstimateHintProps) {
     <span className={styles.estimateHint} role="status" aria-live="polite">
       <strong className={styles.estimateValue}>{formatBytes(estimate.totalBytes)}</strong>
       <span className={styles.estimateMeta}>
-        {estimate.fileCount} {estimate.fileCount === 1 ? 'file' : 'files'}
+        {t('site.typography.googleFont.fileCount', { count: estimate.fileCount })}
       </span>
     </span>
   )
 }
 
-/**
- * Format a variant tag for the checkbox label.
- *   "400"        → "Regular 400"
- *   "700italic"  → "Bold 700 Italic"
- *   "300italic"  → "Light 300 Italic"
- */
-function variantLabel(variant: string): string {
-  const parsed = parseVariant(variant)
-  if (!parsed) return variant
-  const weightName = WEIGHT_NAMES[parsed.weight] ?? `Weight ${parsed.weight}`
-  return parsed.italic ? `${weightName} Italic` : weightName
-}
 
-const WEIGHT_NAMES: Record<number, string> = {
-  100: 'Thin',
-  200: 'ExtraLight',
-  300: 'Light',
-  400: 'Regular',
-  500: 'Medium',
-  600: 'SemiBold',
-  700: 'Bold',
-  800: 'ExtraBold',
-  900: 'Black',
-}

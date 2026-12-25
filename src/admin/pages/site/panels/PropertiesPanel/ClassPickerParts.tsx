@@ -15,6 +15,7 @@ import {
   type StyleRule,
 } from '@core/page-tree'
 import type { SelectorPillItem, SelectorSuggestionItem } from './selectorPickerModel'
+import { useT } from '@admin/i18n'
 import styles from './ClassPicker.module.css'
 
 const SELECTOR_SUGGESTIONS_MAX_WIDTH = 520
@@ -36,6 +37,7 @@ function AssignedClassPill({
   onKeyboardContextMenu,
   onRemove,
 }: AssignedClassPillProps) {
+  const t = useT()
   const selectorLabel = styleRuleSelector(cls)
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -54,9 +56,11 @@ function AssignedClassPill({
       onMainKeyDown={handleKeyDown}
       onContextMenu={onContextMenu}
       onRemove={onRemove}
-      mainAriaLabel={`${isActive ? 'Deselect' : 'Edit'} class ${selectorLabel}`}
-      removeAriaLabel={`Remove class ${selectorLabel}`}
-      removeTooltip="Remove from this element"
+      mainAriaLabel={isActive
+        ? t('site.properties.classPicker.deselectClassAria', { selector: selectorLabel })
+        : t('site.properties.classPicker.editClassAria', { selector: selectorLabel })}
+      removeAriaLabel={t('site.properties.classPicker.removeClassAria', { selector: selectorLabel })}
+      removeTooltip={t('site.properties.classPicker.removeFromElement')}
       mainTestId={`class-chip-${cls.name}`}
       removeTestId={`class-chip-remove-${cls.name}`}
     />
@@ -70,6 +74,7 @@ function AmbientSelectorPill({
   pill: SelectorPillItem
   onToggle: () => void
 }) {
+  const t = useT()
   const selectorLabel = styleRuleSelector(pill.rule)
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -84,7 +89,9 @@ function AmbientSelectorPill({
       active={pill.active}
       onClick={onToggle}
       onMainKeyDown={handleKeyDown}
-      mainAriaLabel={`${pill.active ? 'Deselect' : 'Edit'} selector ${selectorLabel}`}
+      mainAriaLabel={pill.active
+        ? t('site.properties.classPicker.deselectSelectorAria', { selector: selectorLabel })
+        : t('site.properties.classPicker.editSelectorAria', { selector: selectorLabel })}
       mainTestId={`selector-chip-${pill.rule.id}`}
     />
   )
@@ -99,6 +106,7 @@ function InlineStylePill({
   onToggle: () => void
   onRemove: () => void
 }) {
+  const t = useT()
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
@@ -108,15 +116,19 @@ function InlineStylePill({
 
   return (
     <TagPill
-      label={isActive ? 'Inline · all sizes' : 'Inline'}
+      label={isActive
+        ? t('site.properties.classPicker.inlineAllSizes')
+        : t('site.properties.classPicker.inline')}
       active={isActive}
       muted
       onClick={onToggle}
       onMainKeyDown={handleKeyDown}
       onRemove={onRemove}
-      mainAriaLabel={`${isActive ? 'Stop editing' : 'Edit'} inline styles for all sizes`}
-      removeAriaLabel="Clear inline styles"
-      removeTooltip="Clear inline styles"
+      mainAriaLabel={isActive
+        ? t('site.properties.classPicker.stopEditingInlineAria')
+        : t('site.properties.classPicker.editInlineAria')}
+      removeAriaLabel={t('site.properties.classPicker.clearInlineAria')}
+      removeTooltip={t('site.properties.classPicker.clearInlineAria')}
       mainTestId="inline-style-pill"
       removeTestId="inline-style-pill-remove"
     />
@@ -212,6 +224,7 @@ export function SelectorInputArea({
   onSubmit,
   children,
 }: SelectorInputAreaProps) {
+  const t = useT()
   return (
     <div ref={inputRowRef} className={styles.inputRow} data-with-action={trailingAction != null}>
       <Input
@@ -224,8 +237,8 @@ export function SelectorInputArea({
         }}
         onFocus={onFocus}
         onKeyDown={onKeyDown}
-        placeholder="Add or create selector…"
-        aria-label="Add or create a CSS selector"
+        placeholder={t('site.properties.classPicker.inputPlaceholder')}
+        aria-label={t('site.properties.classPicker.inputAria')}
         data-testid="class-picker-input"
         trailingSlot={
           <Button
@@ -234,7 +247,7 @@ export function SelectorInputArea({
             iconOnly
             disabled={!hasSubmittableQuery}
             tooltip={submitTooltip}
-            aria-label="Submit selector"
+            aria-label={t('site.properties.classPicker.submitAria')}
             onMouseDown={(e) => {
               e.preventDefault()
             }}
@@ -259,18 +272,20 @@ export function UnmatchedSelectorNotice({
   selector: string
   onUndo: () => void
 }) {
+  const t = useT()
   return (
     <div className={styles.noticeRow} aria-live="polite">
       <span>
         <span className={styles.noticeSelector}>{selector}</span>
-        {' was added but does not match this element'}
+        {' '}
+        {t('site.properties.classPicker.unmatchedNotice')}
       </span>
       <Button
         variant="ghost"
         size="micro"
         iconOnly
-        aria-label={`Undo selector ${selector} creation`}
-        tooltip="Undo"
+        aria-label={t('site.properties.classPicker.undoCreationAria', { selector })}
+        tooltip={t('site.properties.classPicker.undo')}
         onClick={onUndo}
       >
         <UndoIcon size={11} aria-hidden="true" />
@@ -310,9 +325,12 @@ function RankedSuggestionsList({
   previewClass,
   clearPreviewClass,
 }: RankedSuggestionsListProps) {
+  const t = useT()
   const hasClassSuggestions = filteredSuggestions.length > 0
   const hasSelectorSuggestions = selectorSuggestions.length > 0
-  const createLabel = createIntentKind === 'ambient' ? 'selector' : 'class'
+  const createLabel = createIntentKind === 'ambient'
+    ? t('site.properties.classPicker.selectorNoun')
+    : t('site.properties.classPicker.classNoun')
   const trimmedQuery = query.trim()
   const createText = createIntentKind === 'class'
     ? classKindSelector(trimmedQuery.startsWith('.') ? trimmedQuery.slice(1) : trimmedQuery)
@@ -344,7 +362,7 @@ function RankedSuggestionsList({
       {hasSelectorSuggestions && (
         <>
           {hasClassSuggestions && <ContextMenuSeparator />}
-          <div className={styles.sectionHeader}>Ambient selectors</div>
+          <div className={styles.sectionHeader}>{t('site.properties.classPicker.ambientSelectors')}</div>
           <SelectorSuggestionRows
             items={selectorSuggestions}
             highlightedSelectorId={highlightedSelectorId}
@@ -359,7 +377,7 @@ function RankedSuggestionsList({
             onClick={onCreateAndAdd}
             data-testid="class-picker-create-new"
           >
-            + Create {createLabel} &ldquo;{createText}&rdquo;
+            {t('site.properties.classPicker.createNew', { kind: createLabel, text: createText })}
           </ContextMenuItem>
         </>
       )}
@@ -371,7 +389,7 @@ function RankedSuggestionsList({
       )}
       {!hasClassSuggestions && !hasSelectorSuggestions && !canCreateNew && !createValidationError && (
         <div className={styles.noMatch}>
-          No selectors match &ldquo;{query}&rdquo;
+          {t('site.properties.classPicker.noSelectorsMatch', { query })}
         </div>
       )}
     </>
@@ -437,6 +455,7 @@ export function SelectorSuggestionsPortal({
   previewClass,
   clearPreviewClass,
 }: SelectorSuggestionsPortalProps) {
+  const t = useT()
   if (!visibility.open || (!visibility.hasRows && !visibility.canCreate && visibility.emptyQuery)) {
     return null
   }
@@ -452,7 +471,7 @@ export function SelectorSuggestionsPortal({
       maxWidth={SELECTOR_SUGGESTIONS_MAX_WIDTH}
       maxHeight={320}
       zIndex={10000}
-      ariaLabel="Selector suggestions"
+      ariaLabel={t('site.properties.classPicker.suggestionsAria')}
       onClose={onClose}
       triggerRef={inputRef}
     >
@@ -537,6 +556,7 @@ function ClassSuggestionSections({
   highlightedClassId,
   highlightedSelectorId,
 }: ClassSuggestionSectionsProps) {
+  const t = useT()
   const hasRecent = recentIds.length > 0
   const hasFrequent = frequentIds.length > 0
   const hasRemaining = remainingClasses.length > 0
@@ -569,7 +589,7 @@ function ClassSuggestionSections({
   if (!hasAny) {
     return (
       <div className={styles.noMatch}>
-        Type to search or create a selector
+        {t('site.properties.classPicker.typeToSearch')}
       </div>
     )
   }
@@ -578,7 +598,7 @@ function ClassSuggestionSections({
     <>
       {hasRecent && (
         <>
-          <div className={styles.sectionHeader}>Recent</div>
+          <div className={styles.sectionHeader}>{t('site.properties.classPicker.recent')}</div>
           {recentIds.map((id) => {
             const cls = resolveClass(id)
             return cls ? renderItem(cls) : null
@@ -588,7 +608,7 @@ function ClassSuggestionSections({
       {hasFrequent && (
         <>
           {hasRecent && <ContextMenuSeparator />}
-          <div className={styles.sectionHeader}>Frequent</div>
+          <div className={styles.sectionHeader}>{t('site.properties.classPicker.frequent')}</div>
           {frequentIds.map((id) => {
             const cls = resolveClass(id)
             return cls ? renderItem(cls) : null
@@ -598,14 +618,14 @@ function ClassSuggestionSections({
       {hasRemaining && (
         <>
           {(hasRecent || hasFrequent) && <ContextMenuSeparator />}
-          {showAllHeader && <div className={styles.sectionHeader}>All classes</div>}
+          {showAllHeader && <div className={styles.sectionHeader}>{t('site.properties.classPicker.allClasses')}</div>}
           {remainingClasses.map(renderItem)}
         </>
       )}
       {hasAmbient && (
         <>
           {(hasRecent || hasFrequent || hasRemaining) && <ContextMenuSeparator />}
-          <div className={styles.sectionHeader}>Ambient selectors</div>
+          <div className={styles.sectionHeader}>{t('site.properties.classPicker.ambientSelectors')}</div>
           <SelectorSuggestionRows
             items={selectorSuggestions}
             highlightedSelectorId={highlightedSelectorId}

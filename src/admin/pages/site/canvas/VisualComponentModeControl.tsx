@@ -9,6 +9,7 @@
  */
 
 import { type VisualComponent } from '@core/visualComponents'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import { Button } from '@ui/components/Button'
 import { ArrowLeftIcon } from 'pixel-art-icons/icons/arrow-left'
@@ -16,6 +17,7 @@ import { DocumentSwitcher } from './DocumentSwitcher'
 import styles from './VisualComponentModeControl.module.css'
 
 export default function VisualComponentModeControl() {
+  const t = useT()
   const activeDocument = useEditorStore((s) => s.activeDocument)
   const exitVisualComponentMode = useEditorStore((s) => s.exitVisualComponentMode)
 
@@ -36,15 +38,15 @@ export default function VisualComponentModeControl() {
         className={styles.backButton}
         onClick={exitVisualComponentMode}
         data-testid="vc-mode-control-back"
-        aria-label="Back to page"
+        aria-label={t('site.canvas.componentMode.backToPage')}
       >
         <ArrowLeftIcon size={12} aria-hidden="true" />
-        Back to page
+        {t('site.canvas.componentMode.backToPage')}
       </Button>
 
       <span className={styles.divider} aria-hidden="true" />
 
-      <span className={styles.modeLabel}>Editing component</span>
+      <span className={styles.modeLabel}>{t('site.canvas.componentMode.editingComponent')}</span>
 
       <DocumentSwitcher current={{ kind: 'component', id: vc.id, label: vc.name }} />
     </div>

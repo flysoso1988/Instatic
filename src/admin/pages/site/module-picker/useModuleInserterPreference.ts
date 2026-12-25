@@ -6,6 +6,7 @@ import {
   type ModuleInserterItemRef,
 } from '@core/persistence/userPreferences'
 import { ApiError } from '@core/http'
+import { t as translateNow } from '@admin/i18n'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import {
   dedupeModuleInserterRefs,
@@ -61,7 +62,7 @@ export function useModuleInserterPreference(): ModuleInserterPreferenceApi {
       })
       .catch((err) => {
         if (saveVersion !== mutationVersion) return
-        const message = getErrorMessage(err, 'Failed to save module inserter preferences')
+        const message = getErrorMessage(err, translateNow('site.modulePicker.preferenceError.saveFailed'))
         console.error('[module-inserter] failed to save user preference:', err)
         setSnapshot({ ...snapshot, loading: false, error: message })
       })
@@ -141,7 +142,7 @@ function ensureModuleInserterPreferenceLoaded() {
         })
         return
       }
-      const message = getErrorMessage(err, 'Failed to load module inserter preferences')
+      const message = getErrorMessage(err, translateNow('site.modulePicker.preferenceError.loadFailed'))
       console.error('[module-inserter] failed to load user preference:', err)
       setSnapshot({
         ...snapshot,

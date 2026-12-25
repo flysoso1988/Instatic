@@ -45,6 +45,7 @@ import {
 import { resolveCmsRuntimeDependencies } from '@core/persistence'
 import { buildSiteHelpers } from './site/helpers'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -350,7 +351,7 @@ export const createSitePanelSlice: EditorStoreSliceCreator<SitePanelSlice> = (se
         dependencyResolveError: null,
       })
     } catch (err) {
-      const message = getErrorMessage(err, 'Dependency resolution failed')
+      const message = getErrorMessage(err, translateNow('site.notices.dependencies.resolveFailed'))
       set({ dependencyResolveStatus: 'error', dependencyResolveError: message })
     }
   },

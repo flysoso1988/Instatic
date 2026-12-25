@@ -2,10 +2,11 @@ import { Button } from '@ui/components/Button'
 import { MinusIcon } from 'pixel-art-icons/icons/minus'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { MAX_VARIANT_COUNT } from './helpers'
+import { useT } from '@admin/i18n'
 import styles from './VariantCountStepper.module.css'
 
 interface VariantCountStepperProps {
-  label: 'Shade' | 'Tint'
+  label: 'shade' | 'tint'
   count: number
   onCountChange: (count: number) => void
 }
@@ -15,23 +16,25 @@ export function VariantCountStepper({
   count,
   onCountChange,
 }: VariantCountStepperProps) {
+  const t = useT()
   const min = 0
   const max = MAX_VARIANT_COUNT
-  const lowerLabel = label.toLowerCase()
+  const kindLabel = t(label === 'shade' ? 'site.colors.shade' : 'site.colors.tint')
+  const lowerLabel = kindLabel.toLowerCase()
 
   return (
     <div
       className={styles.stepperRow}
       role="group"
-      aria-label={`${label} variants`}
+      aria-label={t('site.colors.variantsLabel', { kind: kindLabel })}
     >
-      <span>{label} variants</span>
+      <span>{t('site.colors.variantsLabel', { kind: kindLabel })}</span>
       <div className={styles.stepperControl}>
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Decrease ${lowerLabel} variants`}
+          aria-label={t('site.colors.decreaseVariants', { kind: lowerLabel })}
           disabled={count <= min}
           onClick={() => onCountChange(Math.max(min, count - 1))}
         >
@@ -44,7 +47,7 @@ export function VariantCountStepper({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Increase ${lowerLabel} variants`}
+          aria-label={t('site.colors.increaseVariants', { kind: lowerLabel })}
           disabled={count >= max}
           onClick={() => onCountChange(Math.min(max, count + 1))}
         >

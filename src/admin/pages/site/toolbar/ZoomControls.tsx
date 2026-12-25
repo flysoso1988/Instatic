@@ -26,6 +26,7 @@ import { CANVAS_RESET_ZOOM_EVENT } from '@site/canvas/canvasEvents'
 import { MinusIcon } from 'pixel-art-icons/icons/minus'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import styles from './Toolbar.module.css'
 
 /**
@@ -44,9 +45,9 @@ function getCanvasCenter(): { x: number; y: number } | null {
   return { x: rect.width / 2, y: rect.height / 2 }
 }
 
-const LIVE_ZOOM_REASON = 'Live mode always shows 100% zoom.'
-
 export function ZoomControls() {
+  const t = useT()
+  const liveZoomReason = t('site.toolbar.liveZoomReason')
   // Subscribe only to zoom + view — no re-render when other canvas state changes
   const zoom = useEditorStore((s) => s.zoom)
   const isLive = useEditorStore((s) => s.canvasView === 'live')
@@ -76,7 +77,7 @@ export function ZoomControls() {
   return (
     <div
       role="group"
-      aria-label="Canvas navigation"
+      aria-label={t('site.toolbar.canvasNavigation')}
       data-testid="toolbar-zoom-controls"
       className={styles.zoomGroup}
     >
@@ -85,9 +86,9 @@ export function ZoomControls() {
         variant="ghost"
         size="sm"
         iconOnly
-        aria-label="Zoom out"
+        aria-label={t('site.toolbar.zoomOut')}
         aria-keyshortcuts="-"
-        tooltip={isLive ? LIVE_ZOOM_REASON : 'Zoom out (−)'}
+        tooltip={isLive ? liveZoomReason : t('site.toolbar.zoomOutShortcut')}
         disabled={isLive}
         onClick={handleZoomOut}
       >
@@ -98,8 +99,8 @@ export function ZoomControls() {
       <Button
         variant="ghost"
         size="sm"
-        aria-label={isLive ? LIVE_ZOOM_REASON : `Current zoom ${pct}%. Click to reset to 100%.`}
-        tooltip={isLive ? LIVE_ZOOM_REASON : 'Reset to 100% (Cmd/Ctrl+0)'}
+        aria-label={isLive ? liveZoomReason : t('site.toolbar.currentZoomReset', { pct })}
+        tooltip={isLive ? liveZoomReason : t('site.toolbar.resetZoomShortcut')}
         disabled={isLive}
         onClick={handleResetZoom}
         numeric
@@ -113,9 +114,9 @@ export function ZoomControls() {
         variant="ghost"
         size="sm"
         iconOnly
-        aria-label="Zoom in"
+        aria-label={t('site.toolbar.zoomIn')}
         aria-keyshortcuts="="
-        tooltip={isLive ? LIVE_ZOOM_REASON : 'Zoom in (+)'}
+        tooltip={isLive ? liveZoomReason : t('site.toolbar.zoomInShortcut')}
         disabled={isLive}
         onClick={handleZoomIn}
       >

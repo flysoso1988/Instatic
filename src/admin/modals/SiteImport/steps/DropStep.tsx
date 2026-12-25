@@ -19,6 +19,7 @@ import { Button } from '@ui/components/Button'
 import { UploadIcon } from 'pixel-art-icons/icons/upload'
 import { FilePlusSolidIcon } from 'pixel-art-icons/icons/file-plus-solid'
 import { FolderGlyphIcon } from 'pixel-art-icons/icons/folder-glyph'
+import { useT } from '@admin/i18n'
 import styles from './DropStep.module.css'
 
 /** A plugin package (root `plugin.json`) the owner dropped into the importer. */
@@ -55,6 +56,7 @@ export function DropStep({
   onFilesReady,
   onZipReady,
 }: DropStepProps) {
+  const t = useT()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const folderInputRef = useRef<HTMLInputElement | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -116,11 +118,11 @@ export function DropStep({
         onDragEnter={(e) => { e.preventDefault(); if (!busy) setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { void handleDrop(e) }}
-        aria-label="Drop site files, a folder, a CMS bundle, or a .zip archive here"
+        aria-label={t('site.import.drop.ariaLabel')}
       >
         <UploadIcon size={28} aria-hidden="true" className={styles.dropIcon} />
-        <p className={styles.dropTitle}>Drop a site folder, CMS bundle, or .zip here</p>
-        <p className={styles.dropHint}>HTML, CSS, images, fonts, and CMS bundles are supported</p>
+        <p className={styles.dropTitle}>{t('site.import.drop.title')}</p>
+        <p className={styles.dropHint}>{t('site.import.drop.hint')}</p>
         <div className={styles.dropActions}>
           <Button
             variant="secondary"
@@ -130,7 +132,7 @@ export function DropStep({
             onClick={() => fileInputRef.current?.click()}
           >
             <FilePlusSolidIcon size={13} aria-hidden="true" />
-            Choose files
+            {t('site.import.drop.chooseFiles')}
           </Button>
           <Button
             variant="secondary"
@@ -140,14 +142,14 @@ export function DropStep({
             onClick={() => folderInputRef.current?.click()}
           >
             <FolderGlyphIcon size={13} aria-hidden="true" />
-            Choose folder
+            {t('site.import.drop.chooseFolder')}
           </Button>
         </div>
       </div>
 
       {busy && (
         <p className={styles.status} aria-live="polite">
-          Ingesting files and analyzing…
+          {t('site.import.drop.ingesting')}
         </p>
       )}
 
@@ -155,16 +157,18 @@ export function DropStep({
         <Alert
           role="status"
           tone="warning"
-          title={`${pluginPackage.name ?? pluginPackage.fileName ?? 'This folder'} is a plugin, not a site`}
+          title={t('site.import.drop.pluginNotSiteTitle', {
+            name: pluginPackage.name ?? pluginPackage.fileName ?? t('site.import.drop.thisFolder'),
+          })}
           action={
             <Button variant="primary" size="sm" disabled={!canInstallPlugins} onClick={onOpenPlugins}>
-              Go to Plugins
+              {t('site.import.drop.goToPlugins')}
             </Button>
           }
         >
           {canInstallPlugins
-            ? 'Nothing was imported. Plugins are installed from the Plugins page.'
-            : 'Nothing was imported. Plugins are installed from the Plugins page, and your role can’t install them. Ask an administrator.'}
+            ? t('site.import.drop.pluginNoteCanInstall')
+            : t('site.import.drop.pluginNoteCannotInstall')}
         </Alert>
       )}
 

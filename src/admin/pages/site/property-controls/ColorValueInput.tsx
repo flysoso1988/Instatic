@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useEditorPreference } from '@site/preferences/editorPreferences'
 import { TokenizedColorField } from './TokenizedColorField'
+import { useT } from '@admin/i18n'
 
 interface ColorValueInputProps {
   /** Optional id for the text input (used for `htmlFor` linkage by callers). */
@@ -54,6 +55,7 @@ export function ColorValueInput({
   onPreview,
   onClearPreview,
 }: ColorValueInputProps) {
+  const t = useT()
   // Hover previews are gated by the shared "Preview suggestions on hover"
   // preference; when off we don't wire the preview callbacks through.
   const hoverPreviewEnabled = useEditorPreference('hoverPreview')
@@ -103,7 +105,7 @@ export function ColorValueInput({
       inputLabel={ariaLabel}
       swatchLabel={swatchLabel}
       richPicker={richPicker}
-      placeholder={placeholder ?? '#000000 or rgb(...)'}
+      placeholder={placeholder ?? t('site.propertyControls.colorInput.placeholder')}
       excludeTokenId={excludeTokenId}
       fieldSize="sm"
       monospace

@@ -29,8 +29,9 @@ import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
 import { ReloadIcon } from 'pixel-art-icons/icons/reload'
 import { useEditorStore } from '@site/store/store'
 import { resolveFrameworkPreferences } from '@core/framework'
+import { useT } from '@admin/i18n'
 import { PanelBody } from './PanelBody'
-import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
+import { scalePanelKey, type GeneratorShape, type GroupShape, type ScaleAdapter } from './adapter'
 
 /**
  * Chrome-free scale editor body (typography / spacing), rendered inside the
@@ -43,6 +44,7 @@ export function FrameworkScalePanel<G extends GroupShape, C extends GeneratorSha
 }: {
   adapter: ScaleAdapter<G, C>
 }) {
+  const t = useT()
   const groups = useEditorStore(adapter.selectGroups)
   const classGenerators = useEditorStore(adapter.selectClasses)
   const isDisabled = useEditorStore(adapter.selectIsDisabled)
@@ -113,20 +115,20 @@ export function FrameworkScalePanel<G extends GroupShape, C extends GeneratorSha
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          ariaLabel={`${adapter.title} scale actions`}
+          ariaLabel={t(scalePanelKey(adapter.panelId, 'scaleActions'))}
           onClose={() => setContextMenu(null)}
         >
           <ContextMenuItem onClick={() => handleDuplicate(contextMenu.groupId)}>
             <span aria-hidden="true">
               <Copy2SharpIcon size={13} />
             </span>
-            Duplicate
+            {t('site.framework.scale.duplicate')}
           </ContextMenuItem>
           <ContextMenuItem onClick={() => handleReset(contextMenu.groupId)}>
             <span aria-hidden="true">
               <ReloadIcon size={13} />
             </span>
-            Reset to defaults
+            {t('site.framework.scale.resetToDefaults')}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
@@ -136,7 +138,7 @@ export function FrameworkScalePanel<G extends GroupShape, C extends GeneratorSha
             <span aria-hidden="true">
               <TrashSolidIcon size={13} />
             </span>
-            Remove
+            {t('common.remove')}
           </ContextMenuItem>
         </ContextMenu>
       )}

@@ -5,6 +5,7 @@ import { getErrorMessage } from '@core/utils/errorMessage'
 import { pushToast } from '@ui/components/Toast'
 import { useEditorStore } from '@site/store/store'
 import { useEditorPermissions } from '@site/editorPermissionsContext'
+import { t as translateNow } from '@admin/i18n'
 
 export default function FrameworkColorPicker({ value, gradients, onChange }: {
   value: string
@@ -20,10 +21,10 @@ export default function FrameworkColorPicker({ value, gradients, onChange }: {
     try {
       const saved = create({ slug: name, lightValue: color, darkModeEnabled: false })
       if (!saved) return null
-      pushToast({ kind: 'success', title: `Saved --${saved.slug} to Framework colors` })
+      pushToast({ kind: 'success', title: translateNow('site.propertyControls.colorPicker.saved', { slug: saved.slug }) })
       return { name: `--${saved.slug}`, value: color }
     } catch (err) {
-      pushToast({ kind: 'error', title: 'Could not save Framework color', body: getErrorMessage(err, 'Unknown color error') })
+      pushToast({ kind: 'error', title: translateNow('site.propertyControls.colorPicker.saveFailed'), body: getErrorMessage(err, translateNow('site.propertyControls.colorPicker.unknownError')) })
       return null
     }
   }

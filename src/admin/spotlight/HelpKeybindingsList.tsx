@@ -13,9 +13,11 @@
 
 import { type ReactNode } from 'react'
 import { ShortcutKeys } from '@ui/components/Kbd'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { KEYBINDINGS, isPlatformMac } from './keybindings'
 import type { KeybindingDefinition } from './keybindings'
 import { getAllCommands } from './commandRegistry'
+import { commandTitle } from './localize'
 import styles from './HelpKeybindingsList.module.css'
 
 // ─── Scope grouping ───────────────────────────────────────────────────────────
@@ -24,22 +26,23 @@ type Scope = KeybindingDefinition['scope']
 
 const SCOPE_ORDER: ReadonlyArray<Scope> = ['global', 'editor', 'canvas', 'panels']
 
-const SCOPE_LABELS: Record<Scope, string> = {
-  global:  'Global',
-  editor:  'Editor',
-  canvas:  'Canvas & Layers',
-  panels:  'Panels',
+const SCOPE_LABEL_KEYS: Record<Scope, TranslationKey> = {
+  global: 'spotlight.help.scopes.global',
+  editor: 'spotlight.help.scopes.editor',
+  canvas: 'spotlight.help.scopes.canvas',
+  panels: 'spotlight.help.scopes.panels',
 }
 
 // ─── HelpKeybindingsList ──────────────────────────────────────────────────────
 
 export function HelpKeybindingsList(): ReactNode {
+  const t = useT()
   const isMac = isPlatformMac()
 
   // Build commandId → title lookup once.
   const commandTitleMap = new Map<string, string>()
   for (const cmd of getAllCommands()) {
-    commandTitleMap.set(cmd.id, cmd.title)
+    commandTitleMap.set(cmd.id, commandTitle(cmd, t))
   }
 
   // Group bindings by scope in the defined order.
@@ -59,7 +62,7 @@ export function HelpKeybindingsList(): ReactNode {
 
         return (
           <section key={scope} className={styles.section}>
-            <h4 className={styles.sectionTitle}>{SCOPE_LABELS[scope]}</h4>
+            <h4 className={styles.sectionTitle}>{t(SCOPE_LABEL_KEYS[scope])}</h4>
 
             <div className={styles.cardGroup}>
               {bindings.map((kb) => {
@@ -68,7 +71,7 @@ export function HelpKeybindingsList(): ReactNode {
                 // the raw commandId.
                 const title =
                   commandTitleMap.get(kb.commandId) ??
-                  kb.displayName ??
+                  (kb.displayNameKey ? t(kb.displayNameKey) : kb.displayName) ??
                   kb.commandId
 
                 const shortcutLabel = isMac ? kb.shortcut.mac : kb.shortcut.win

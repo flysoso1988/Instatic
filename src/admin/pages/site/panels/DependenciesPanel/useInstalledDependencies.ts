@@ -14,6 +14,7 @@ import { getSiteModuleDependencyUsage, registry } from '@core/module-engine'
 import { analyzeRuntimeScriptImports } from '@core/site-runtime'
 import { canManageRuntimeDependencies } from '@admin/access'
 import { useCurrentAdminUser } from '@admin/sessionContext'
+import { t as translateNow } from '@admin/i18n'
 import { isDependencyLockInSync } from '@core/site-dependencies/lockStatus'
 import {
   combineDependencyUsage,
@@ -25,7 +26,7 @@ import {
 /** Stable empty list so the analysis input keeps its identity while the site is still hydrating. */
 const NO_FILES: SiteFile[] = []
 
-const MANAGE_DEPENDENCIES_BLOCKED = 'Requires the "Manage runtime dependencies" capability'
+const MANAGE_DEPENDENCIES_BLOCKED_KEY = 'site.dependencies.manageBlocked' as const
 
 type DependencyResolveDisplay =
   | { kind: 'idle' }
@@ -65,7 +66,7 @@ export function useInstalledDependencies() {
     resolveStatus === 'resolving'
       ? { kind: 'resolving' }
       : resolveStatus === 'error'
-        ? { kind: 'error', message: resolveError ?? 'Dependency resolution failed' }
+        ? { kind: 'error', message: resolveError ?? translateNow('site.dependencies.resolveFailed') }
         : resolveStatus === 'resolved' && lockInSync
           ? { kind: 'resolved', lockedCount: resolveLockedCount }
           : { kind: 'idle' }
@@ -80,7 +81,7 @@ export function useInstalledDependencies() {
     lockInSync,
     resolve,
     canManage,
-    manageBlockedReason: canManage ? undefined : MANAGE_DEPENDENCIES_BLOCKED,
+    manageBlockedReason: canManage ? undefined : translateNow(MANAGE_DEPENDENCIES_BLOCKED_KEY),
     declared: (name: string) => readDeclaredDependency(packageJson, name),
     isInstalled: (name: string) => readDeclaredDependency(packageJson, name) !== null,
     usageFor: (name: string): DependencyUsageSummary | undefined => usage.get(name),

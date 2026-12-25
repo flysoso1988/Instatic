@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { Input } from '@ui/components/Input'
+import { useT } from '@admin/i18n'
 import styles from './CategoryComboBox.module.css'
 
 interface CategoryComboBoxProps {
@@ -34,6 +35,7 @@ export function CategoryComboBox({
   fieldClassName = styles.field,
   labelClassName,
 }: CategoryComboBoxProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -120,7 +122,7 @@ export function CategoryComboBox({
           aria-expanded={showMenu ? true : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Uncategorized"
+          placeholder={t('site.colors.uncategorized')}
           onFocus={handleFocus}
           onMouseDown={() => setOpen(true)}
           onChange={handleChange}
@@ -130,7 +132,7 @@ export function CategoryComboBox({
         {showMenu && (
           <div
             role="listbox"
-            aria-label={`${label} suggestions`}
+            aria-label={t('site.colors.suggestions', { label })}
             className={styles.categoryMenu}
           >
             {filteredSuggestions.map((suggestion, index) => (

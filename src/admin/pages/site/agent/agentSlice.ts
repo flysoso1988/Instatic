@@ -21,6 +21,7 @@ import type { EditorStoreSliceCreator } from '@site/store/types'
 import { ApiError, isAbortError, responseErrorMessage, withAmbientHeaders } from '@core/http'
 import type { AiChatRequestBody } from '@core/ai'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import {
   listConversations,
   getConversation,
@@ -28,9 +29,9 @@ import {
 } from '@admin/ai/api'
 import {
   createConversationForScope,
-  fetchScopeDefault,
   rehydrateMessages,
 } from './agentApi'
+import { resolveScopeCredentials, type ResolvedCredentials } from './agentCredentials'
 import { readNdjsonStream } from '@admin/ai/ndjsonStream'
 import { processStreamEvent, ServerStreamEventSchema } from './streamEvents'
 import type {
@@ -72,32 +73,6 @@ import { failPendingToolCalls } from './toolCallLifecycle'
 
 declare module '@site/store/types' {
   interface EditorStore extends AgentSlice {}
-}
-
-interface ResolvedCredentials {
-  credentialId: string
-  modelId: string
-}
-
-/**
- * Resolve the `(credentialId, modelId)` to use: the staged picker selection if
- * present, otherwise the per-scope default fetched from the server. Shared by
- * `loadScopeDefault` (panel open) and `ensureConversationId` (first send) so the
- * default is fetched at most once — whichever runs first stages the values and
- * the other reuses them, never double-fetching.
- */
-async function resolveScopeCredentials(
-  get: AgentSliceGet,
-  config: AgentSliceConfig,
-  signal?: AbortSignal,
-): Promise<ResolvedCredentials | null> {
-  signal?.throwIfAborted()
-  const credentialId = get().agentActiveCredentialId
-  const modelId = get().agentActiveModelId
-  if (credentialId && modelId) return { credentialId, modelId }
-  const credentials = await fetchScopeDefault(config.scope, signal)
-  signal?.throwIfAborted()
-  return credentials
 }
 
 /**
@@ -342,8 +317,8 @@ export function createAgentSlice(
         console.error('[AgentSlice] Failed to load conversations:', err)
         pushToast({
           kind: 'error',
-          title: "Couldn't load conversations",
-          body: getErrorMessage(err, 'Failed to load your conversations.'),
+          title: translateNow('site.agent.loadConversationsFailedTitle'),
+          body: getErrorMessage(err, translateNow('site.agent.loadConversationsFailedBody')),
           location: 'site-editor',
         })
       }
@@ -387,7 +362,7 @@ export function createAgentSlice(
         if (loadEpoch !== _conversationLoadEpoch) return
         console.error('[AgentSlice] Failed to load conversation:', err)
         set({
-          agentError: err instanceof ApiError ? err.message : 'Failed to load conversation.',
+          agentError: err instanceof ApiError ? err.message : translateNow('site.agent.loadConversationFailed'),
         })
       } finally {
         if (loadEpoch === _conversationLoadEpoch) {
@@ -424,8 +399,8 @@ export function createAgentSlice(
         console.error('[AgentSlice] Failed to delete conversation:', err)
         pushToast({
           kind: 'error',
-          title: "Couldn't delete conversation",
-          body: getErrorMessage(err, 'Failed to delete the conversation.'),
+          title: translateNow('site.agent.deleteConversationFailedTitle'),
+          body: getErrorMessage(err, translateNow('site.agent.deleteConversationFailedBody')),
           location: 'site-editor',
         })
       } finally {
@@ -478,7 +453,7 @@ export function createAgentSlice(
         if (result.kind === 'rejected') {
           pushToast({
             kind: 'error',
-            title: "Couldn't change model",
+            title: translateNow('site.agent.changeModelFailedTitle'),
             body: result.message,
             location: 'site-editor',
           })
@@ -592,9 +567,15 @@ export function createAgentSlice(
         )
         if (!conversationId) {
           const message = config.noProviderMessage
-            ?? `No AI provider configured for the "${config.scope}" scope. Open /admin/ai/providers to add a credential, then /admin/ai/defaults to pick one.`
+            ?? (config.noProviderMessageKey
+              ? translateNow(config.noProviderMessageKey)
+              : translateNow('site.agent.noProviderConfigured', { scope: config.scope }))
           set({ agentError: message })
-          pushToast({ kind: 'error', title: "Couldn't send message", body: message })
+          pushToast({
+            kind: 'error',
+            title: translateNow('site.agent.sendMessageFailedTitle'),
+            body: message,
+          })
           return { accepted: false }
         }
         if (_confirmedProviderSelection?.conversationId !== conversationId) {
@@ -615,8 +596,8 @@ export function createAgentSlice(
 
         if (!res.ok) {
           const fallback = res.status === 502
-            ? 'AI server is not running. Start it with: bun run dev'
-            : `Agent request failed: ${res.status} ${res.statusText}`
+            ? translateNow('site.agent.aiServerNotRunning')
+            : translateNow('site.agent.requestFailed', { status: res.status, statusText: res.statusText })
           throw new ApiError(await responseErrorMessage(res, fallback), res.status)
         }
 
@@ -625,7 +606,7 @@ export function createAgentSlice(
           state.agentMessages.push(userMsg)
           state.agentMessages.push(assistantMsg)
         })
-        if (!res.body) throw new Error('Agent response has no body')
+        if (!res.body) throw new Error(translateNow('site.agent.responseBodyMissing'))
 
         let terminalEventSeen = false
         for await (const event of readNdjsonStream(res.body.getReader(), ServerStreamEventSchema)) {
@@ -642,9 +623,7 @@ export function createAgentSlice(
           )
         }
         if (!terminalEventSeen) {
-          throw new Error(
-            'AI response ended before the turn completed. The server may have restarted; send the message again.',
-          )
+          throw new Error(translateNow('site.agent.responseEndedEarly'))
         }
 
         flushPendingText()
@@ -676,10 +655,19 @@ export function createAgentSlice(
           const detail = getErrorMessage(err, String(err))
           console.error('[AgentSlice] sendAgentMessage error:', err)
           if (accepted) {
-            surfaceAssistantError(set, assistantId, `Agent request failed: ${detail}`, '_(agent error)_')
+            surfaceAssistantError(
+              set,
+              assistantId,
+              translateNow('site.agent.requestFailedDetail', { detail }),
+              translateNow('site.agent.errorPlaceholder'),
+            )
           } else {
             set({ agentError: detail })
-            pushToast({ kind: 'error', title: "Couldn't send message", body: detail })
+            pushToast({
+              kind: 'error',
+              title: translateNow('site.agent.sendMessageFailedTitle'),
+              body: detail,
+            })
           }
         }
         return { accepted }

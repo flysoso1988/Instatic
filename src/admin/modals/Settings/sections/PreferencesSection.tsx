@@ -43,9 +43,9 @@ export function PreferencesSection() {
 
       {groups.map((group) => (
         <section key={group.id} className={s.sectionBlock}>
-          <h4 className={s.subHeading}>{group.label}</h4>
-          {group.description && (
-            <p className={s.preferenceCategoryDesc}>{group.description}</p>
+          <h4 className={s.subHeading}>{t(group.labelKey)}</h4>
+          {group.descriptionKey && (
+            <p className={s.preferenceCategoryDesc}>{t(group.descriptionKey)}</p>
           )}
           <div className={s.cardGroup}>
             {group.preferences.map((pref) => (
@@ -71,6 +71,7 @@ function PreferenceRow({ pref }: { pref: CatalogPreferenceDef }) {
 }
 
 function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
+  const t = useT()
   const checked = useEditorPreference(pref.id)
   const id = `pref-${pref.id}`
 
@@ -78,9 +79,9 @@ function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Switch
         id={id}
@@ -94,6 +95,7 @@ function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
 function SelectPreferenceRow({
   pref,
 }: { pref: Extract<SelectCatalogDef, { type: 'select' }> }) {
+  const t = useT()
   const value = useEditorSelectPreference(pref.id)
   const id = `pref-${pref.id}`
 
@@ -101,9 +103,9 @@ function SelectPreferenceRow({
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Select
         id={id}
@@ -111,10 +113,10 @@ function SelectPreferenceRow({
         value={value}
         options={pref.options.map((option) => ({
           value: option.value,
-          label: option.label,
+          label: t(option.labelKey),
         }))}
         onChange={(event) => setEditorSelectPreference(pref.id, event.target.value)}
-        aria-label={pref.label}
+        aria-label={t(pref.labelKey)}
         className={s.preferenceSelect}
       />
     </div>
@@ -208,9 +210,9 @@ function DynamicSelectPreferenceRow({
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Select
         id={id}
@@ -219,7 +221,7 @@ function DynamicSelectPreferenceRow({
         options={renderOptions}
         onChange={(event) => setEditorSelectPreference(pref.id, event.target.value)}
         disabled={isEmpty}
-        aria-label={pref.label}
+        aria-label={t(pref.labelKey)}
         className={s.preferenceSelect}
       />
     </div>

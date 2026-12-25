@@ -14,7 +14,7 @@ import { makeServerProvider } from './serverProvider'
 
 export const mediaProvider = makeServerProvider({
   id: 'media',
-  label: 'Media',
+  labelKey: 'spotlight.providers.media',
   debounceMs: 150,
   endpoint: '/admin/api/cms/media',
   schema: MediaListResponseSchema,

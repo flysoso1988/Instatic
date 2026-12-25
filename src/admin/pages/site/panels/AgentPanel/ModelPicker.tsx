@@ -8,6 +8,7 @@
 import { useAgentStore } from '@admin/ai/useAgentStore'
 import { ModelPicker as SharedModelPicker } from '@admin/ai/ModelPicker'
 import type { CredentialView } from '@admin/ai/api'
+import { useT } from '@admin/i18n'
 
 interface ModelPickerProps {
   /** Optional extra className for the trigger wrapper. */
@@ -28,6 +29,7 @@ export function ModelPicker({
   onRefreshCredentials,
   disabled = false,
 }: ModelPickerProps) {
+  const t = useT()
   const activeCredentialId = useAgentStore((s) => s.agentActiveCredentialId)
   const activeModelId = useAgentStore((s) => s.agentActiveModelId)
   const setAgentProvider = useAgentStore((s) => s.setAgentProvider)
@@ -41,7 +43,7 @@ export function ModelPicker({
     <SharedModelPicker
       className={className}
       variant="inline"
-      placeholder="Choose a model"
+      placeholder={t('site.agentPanel.modelPicker.placeholder')}
       credentials={credentials}
       credentialsLoaded={credentialsLoaded}
       disabled={disabled}

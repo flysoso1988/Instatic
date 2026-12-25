@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { t as translateNow, useT } from '@admin/i18n'
 import { registry } from '@core/module-engine'
 import { pluginRuntime } from '@core/plugins/runtime'
 import type { SavedLayout } from '@core/layouts'
@@ -30,10 +31,7 @@ import { SearchBar } from '@ui/components/SearchBar'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { cn } from '@ui/cn'
 import { AppGridPlusGlyphIcon } from 'pixel-art-icons/icons/app-grid-plus-glyph'
-import { BoxStackSolidIcon } from 'pixel-art-icons/icons/box-stack-solid'
-import { CalendarSolidIcon } from 'pixel-art-icons/icons/calendar-solid'
 import { Grid2x22SolidIcon } from 'pixel-art-icons/icons/grid-2x2-2-solid'
-import { LayoutSolidIcon } from 'pixel-art-icons/icons/layout-solid'
 import { ListBoxSolidIcon } from 'pixel-art-icons/icons/list-box-solid'
 import { PackageSolidIcon } from 'pixel-art-icons/icons/package-solid'
 import {
@@ -64,8 +62,13 @@ import {
 import {
   ModuleInserterItemButton,
   type InserterView,
-  type SectionDefinition,
 } from './ModuleInserterItemButton'
+import {
+  ITEM_KIND_KEYS,
+  SECTIONS,
+  emptyDescriptionKeyForSection,
+  emptyTitleKeyForSection,
+} from './moduleInserterSections'
 import { ModuleInserterShortcuts } from './ModuleInserterShortcuts'
 import { ModuleWireframe } from './ModuleWireframe'
 import { useModuleInsertionContext } from './useModuleInsertionContext'
@@ -92,18 +95,13 @@ type InserterZone = 'search' | 'grid' | 'rail'
 
 const EMPTY_COMPONENTS: VisualComponent[] = []
 const EMPTY_LAYOUTS: SavedLayout[] = []
-const SECTIONS: readonly SectionDefinition[] = [
-  { id: 'modules', name: 'Modules', accent: 'lilac', icon: AppGridPlusGlyphIcon },
-  { id: 'layouts', name: 'Layouts', accent: 'sky', icon: LayoutSolidIcon },
-  { id: 'components', name: 'Components', accent: 'mint', icon: BoxStackSolidIcon },
-  { id: 'recent', name: 'Recent', accent: 'rose', icon: CalendarSolidIcon },
-]
 
 export function ModuleInserterDialog({
   triggerRef,
   onClose: closeDialog,
   onInsertItem,
 }: ModuleInserterDialogProps) {
+  const t = useT()
   const { phone, backdropRef, closeRef } = useModuleInserterViewport()
   const [prefs, setPrefs] = useState(readModuleInserterPrefs)
   const [query, setQuery] = useState('')
@@ -432,7 +430,7 @@ export function ModuleInserterDialog({
       canvasPage,
       clientX,
       clientY,
-      label: 'Drop',
+      label: translateNow('site.canvas.drop'),
     })
   }
 
@@ -468,23 +466,24 @@ export function ModuleInserterDialog({
         className={styles.panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Add to canvas"
+        aria-label={t('site.modulePicker.dialogLabel')}
       >
         <aside className={styles.rail}>
           <div className={styles.brand}>
             <AppGridPlusGlyphIcon size={18} aria-hidden="true" />
-            <span>Add to canvas</span>
+            <span>{t('site.modulePicker.dialogLabel')}</span>
             {phone && (
-              <Button ref={closeRef} variant="secondary" size="lg" iconOnly aria-label="Close block picker" onClick={onClose}>
+              <Button ref={closeRef} variant="secondary" size="lg" iconOnly aria-label={t('site.modulePicker.closeLabel')} onClick={onClose}>
                 <CloseIcon size={16} aria-hidden="true" />
               </Button>
             )}
           </div>
 
-          <nav className={styles.sectionList} aria-label="Module categories">
+          <nav className={styles.sectionList} aria-label={t('site.modulePicker.categoriesAria')}>
             {SECTIONS.map((item) => {
               const Icon = item.icon
               const isActive = section === item.id
+              const sectionName = t(item.labelKey)
               return (
                 <Button
                   key={item.id}
@@ -505,13 +504,13 @@ export function ModuleInserterDialog({
                   data-accent={item.accent}
                   tabIndex={phone ? 0 : -1}
                   aria-current={isActive ? 'page' : undefined}
-                  aria-label={item.name}
+                  aria-label={sectionName}
                 >
                   <span className={styles.sectionLabel}>
                     <span className={styles.sectionIcon} aria-hidden="true">
                       <Icon size={16} />
                     </span>
-                    <span className={styles.sectionName}>{item.name}</span>
+                    <span className={styles.sectionName}>{sectionName}</span>
                   </span>
                   <span className={styles.sectionCount}>
                     {sectionCounts[item.id]}
@@ -523,7 +522,7 @@ export function ModuleInserterDialog({
 
           {selectedItem ? (
             <div className={styles.detail} data-accent={selectedItem.accent}>
-              <span className={styles.detailKind}>{selectedItem.kind}</span>
+              <span className={styles.detailKind}>{t(ITEM_KIND_KEYS[selectedItem.kind])}</span>
               <span className={styles.detailName}>
                 <span className={styles.tintDot} aria-hidden="true" />
                 {selectedItem.name}
@@ -545,8 +544,16 @@ export function ModuleInserterDialog({
               value={query}
               onValueChange={setQuery}
               onFocus={() => setZone('search')}
-              placeholder={phone ? `Search ${selectedSection.name.toLowerCase()}…` : 'Search every module, layout & component...'}
-              aria-label={phone ? `Search ${selectedSection.name.toLowerCase()}` : 'Search modules'}
+              placeholder={phone
+                ? t('site.modulePicker.searchSectionPlaceholder', {
+                  section: t(selectedSection.searchKey),
+                })
+                : t('site.modulePicker.searchAllPlaceholder')}
+              aria-label={phone
+                ? t('site.modulePicker.searchAriaSection', {
+                  section: t(selectedSection.searchKey),
+                })
+                : t('site.modulePicker.searchAriaAll')}
               className={styles.searchField}
             />
             {!phone && <Kbd className={styles.escHint}>Esc</Kbd>}
@@ -554,25 +561,27 @@ export function ModuleInserterDialog({
 
           <div className={styles.sectionHeader} data-accent={selectedSection.accent}>
             <span className={styles.sectionBar} aria-hidden="true" />
-            <span className={styles.sectionTitle}>{selectedSection.name}</span>
-            <span className={styles.headerCount}>{items.length} {items.length === 1 ? 'item' : 'items'}</span>
+            <span className={styles.sectionTitle}>{t(selectedSection.labelKey)}</span>
+            <span className={styles.headerCount}>
+              {t('site.modulePicker.itemCount', { count: items.length })}
+            </span>
             <SegmentedControl<InserterView>
               value={view}
               onChange={updateView}
-              aria-label="Module inserter view"
+              aria-label={t('site.modulePicker.viewAria')}
               className={styles.viewToggle}
               options={[
                 {
                   value: 'grid',
                   icon: <Grid2x22SolidIcon size={13} aria-hidden="true" />,
-                  ariaLabel: 'Grid view',
-                  tooltip: 'Grid view',
+                  ariaLabel: t('site.modulePicker.gridView'),
+                  tooltip: t('site.modulePicker.gridView'),
                 },
                 {
                   value: 'list',
                   icon: <ListBoxSolidIcon size={13} aria-hidden="true" />,
-                  ariaLabel: 'List view',
-                  tooltip: 'List view',
+                  ariaLabel: t('site.modulePicker.listView'),
+                  tooltip: t('site.modulePicker.listView'),
                 },
               ]}
             />
@@ -584,8 +593,10 @@ export function ModuleInserterDialog({
                 variant="centered"
                 plain
                 icon={<PackageSolidIcon size={22} />}
-                title={query ? 'No matches' : emptyTitleForSection(section)}
-                description={query ? 'Try a different search.' : emptyDescriptionForSection(section)}
+                title={query ? t('shared.ui.noMatches') : t(emptyTitleKeyForSection(section))}
+                description={query
+                  ? t('site.modulePicker.tryDifferentSearch')
+                  : t(emptyDescriptionKeyForSection(section))}
                 className={styles.empty}
               />
             ) : (
@@ -663,16 +674,4 @@ export function ModuleInserterDialog({
 
   if (typeof document === 'undefined') return null
   return createPortal(dialog, document.body)
-}
-
-function emptyTitleForSection(section: ModuleInserterSectionId): string {
-  if (section === 'components') return 'No components yet'
-  if (section === 'recent') return 'No recent inserts'
-  return 'Nothing to insert'
-}
-
-function emptyDescriptionForSection(section: ModuleInserterSectionId): string {
-  if (section === 'components') return 'Create a Visual Component to insert it from here.'
-  if (section === 'recent') return 'Inserted modules and layouts will appear here.'
-  return 'This section has no available items.'
 }

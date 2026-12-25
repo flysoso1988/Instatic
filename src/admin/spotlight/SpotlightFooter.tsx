@@ -6,6 +6,7 @@
 
 import type { ReactNode } from 'react'
 import { Kbd } from '@ui/components/Kbd'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './Spotlight.module.css'
 
 interface SpotlightFooterProps {
@@ -15,31 +16,33 @@ interface SpotlightFooterProps {
 
 interface FooterHint {
   keys: string
-  label: string
+  keysKey?: TranslationKey
+  labelKey: TranslationKey
 }
 
 const ROOT_HINTS: FooterHint[] = [
-  { keys: '↑↓', label: 'Navigate' },
-  { keys: '⏎', label: 'Run' },
-  { keys: 'Tab', label: 'Enter' },
-  { keys: '⌫', label: 'Back' },
-  { keys: 'esc', label: 'Close' },
+  { keys: '↑↓', labelKey: 'spotlight.footer.navigate' },
+  { keys: '⏎', labelKey: 'spotlight.footer.run' },
+  { keys: 'Tab', labelKey: 'spotlight.footer.enter' },
+  { keys: '⌫', labelKey: 'spotlight.footer.back' },
+  { keys: 'esc', labelKey: 'spotlight.footer.close' },
 ]
 
 const SCOPE_HINTS: FooterHint[] = [
-  { keys: '↑↓', label: 'Navigate' },
-  { keys: '⏎', label: 'Run' },
-  { keys: '⌫', label: 'Back' },
-  { keys: 'esc', label: 'Close' },
+  { keys: '↑↓', labelKey: 'spotlight.footer.navigate' },
+  { keys: '⏎', labelKey: 'spotlight.footer.run' },
+  { keys: '⌫', labelKey: 'spotlight.footer.back' },
+  { keys: 'esc', labelKey: 'spotlight.footer.close' },
 ]
 
 const ARG_HINTS: FooterHint[] = [
-  { keys: '⏎', label: 'Next' },
-  { keys: '⌫ empty', label: 'Back' },
-  { keys: 'esc', label: 'Cancel' },
+  { keys: '⏎', labelKey: 'spotlight.footer.next' },
+  { keys: '⌫', keysKey: 'spotlight.footer.backEmptyKey', labelKey: 'spotlight.footer.back' },
+  { keys: 'esc', labelKey: 'spotlight.footer.cancel' },
 ]
 
 export function SpotlightFooter({ isArgMode, hasScopeStack }: SpotlightFooterProps): ReactNode {
+  const t = useT()
   const hints = isArgMode ? ARG_HINTS : hasScopeStack ? SCOPE_HINTS : ROOT_HINTS
 
   return (
@@ -47,8 +50,8 @@ export function SpotlightFooter({ isArgMode, hasScopeStack }: SpotlightFooterPro
       {hints.map((hint, i) => (
         <span key={hint.keys} className={styles.footerHint}>
           {i > 0 && <span className={styles.footerSeparator}>·</span>}
-          <Kbd>{hint.keys}</Kbd>
-          <span>{hint.label}</span>
+          <Kbd>{hint.keysKey ? t(hint.keysKey) : hint.keys}</Kbd>
+          <span>{t(hint.labelKey)}</span>
         </span>
       ))}
     </footer>

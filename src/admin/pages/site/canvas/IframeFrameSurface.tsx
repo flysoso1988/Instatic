@@ -72,6 +72,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { ClassStyleInjector } from './ClassStyleInjector'
 import { UserStylesheetInjector } from './UserStylesheetInjector'
@@ -204,6 +205,7 @@ export const IframeFrameSurface = forwardRef<IframeFrameSurfaceHandle, IframeFra
     },
     ref,
     ) {
+      const t = useT()
       const isLive = interaction === 'live'
       const iframeRef = useRef<HTMLIFrameElement | null>(null)
       const [iframeDoc, setIframeDoc] = useState<Document | null>(null)
@@ -655,7 +657,7 @@ export const IframeFrameSurface = forwardRef<IframeFrameSurfaceHandle, IframeFra
           // height. Live frames fill the surface-controlled wrapper and scroll
           // internally, so they take 100% in both axes.
           style={isLive ? { ...style, width: '100%', height: '100%' } : { ...style, width: `${width}px` }}
-          title={`Canvas frame for ${breakpointId}`}
+          title={t('site.canvas.frame.title', { breakpoint: breakpointId })}
           {...dataAttrSpread}
           // Allow the same-origin policy so the parent can read/write the
           // iframe's document. `allow-scripts` so authored script modules

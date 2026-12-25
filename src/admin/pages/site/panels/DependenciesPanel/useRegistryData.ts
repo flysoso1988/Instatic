@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { isAbortError } from '@core/http'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 import {
   getCmsRegistryLatestVersion,
   getCmsRegistryPackage,
@@ -41,7 +42,7 @@ export function useRegistryProfile() {
   return useAsyncResource<RegistryProfile>(
     (signal) => getCmsRegistryProfile({ signal }),
     [],
-    { fallbackError: 'Could not read the registry configuration' },
+    { fallbackError: translateNow('site.dependencies.errors.profile') },
   )
 }
 
@@ -115,7 +116,7 @@ export function useRegistrySearch(query: string, sort: RegistrySearchSort) {
         if (cancelled || isAbortError(err)) return
         setResult((previous) => ({
           ...(previous.key === key ? previous : { ...EMPTY_RESULT, key }),
-          error: getErrorMessage(err, 'Registry search failed'),
+          error: getErrorMessage(err, translateNow('site.dependencies.errors.search')),
         }))
       })
     return () => {
@@ -148,7 +149,7 @@ export function usePackageDetails(name: string | null) {
   return useAsyncResource<RegistryPackageDetails | null>(
     (signal) => (name ? getCmsRegistryPackage(name, { signal }) : Promise.resolve(null)),
     [name],
-    { fallbackError: 'Could not load the package' },
+    { fallbackError: translateNow('site.dependencies.errors.package') },
   )
 }
 
@@ -185,7 +186,7 @@ export function usePackageAdvisories(name: string | null, version: string | null
       return (await getCmsRegistryPackageAdvisories(name, version, { signal })).advisories
     },
     [name, version],
-    { fallbackError: 'Could not load security advisories' },
+    { fallbackError: translateNow('site.dependencies.errors.advisories') },
   )
 }
 

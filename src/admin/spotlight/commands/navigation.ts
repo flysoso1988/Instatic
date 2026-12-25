@@ -9,6 +9,7 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 /** Mirrors `canAccessContent` in access.ts. */
 const CONTENT_ACCESS_CAPABILITIES = [
@@ -54,10 +55,10 @@ const AI_ACCESS_CAPABILITIES = [
 
 export function getNavigationCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'navigation.goToSite',
-      title: 'Go to Site editor',
-      subtitle: 'Open the visual editor',
+      titleKey: 'spotlight.commands.navigation.goToSite.title',
+      subtitleKey: 'spotlight.commands.navigation.goToSite.subtitle',
       group: 'navigation',
       iconName: 'layout-solid',
       keywords: ['site', 'editor', 'pages', 'builder', 'visual'],
@@ -67,11 +68,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/site')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToContent',
-      title: 'Go to Content',
-      subtitle: 'Manage content documents',
+      titleKey: 'spotlight.commands.navigation.goToContent.title',
+      subtitleKey: 'spotlight.commands.navigation.goToContent.subtitle',
       group: 'navigation',
       iconName: 'file-text-solid',
       keywords: ['content', 'documents', 'articles', 'cms'],
@@ -81,11 +82,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/content')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToData',
-      title: 'Go to Data',
-      subtitle: 'Manage structured data tables',
+      titleKey: 'spotlight.commands.navigation.goToData.title',
+      subtitleKey: 'spotlight.commands.navigation.goToData.subtitle',
       group: 'navigation',
       iconName: 'database-solid',
       keywords: ['data', 'tables', 'fields', 'database', 'structured'],
@@ -95,11 +96,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/data')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToMedia',
-      title: 'Go to Media',
-      subtitle: 'Manage uploaded media files',
+      titleKey: 'spotlight.commands.navigation.goToMedia.title',
+      subtitleKey: 'spotlight.commands.navigation.goToMedia.subtitle',
       group: 'navigation',
       iconName: 'image-solid',
       keywords: ['media', 'files', 'images', 'uploads', 'assets'],
@@ -109,11 +110,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/media')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToPlugins',
-      title: 'Go to Plugins',
-      subtitle: 'Manage installed plugins',
+      titleKey: 'spotlight.commands.navigation.goToPlugins.title',
+      subtitleKey: 'spotlight.commands.navigation.goToPlugins.subtitle',
       group: 'navigation',
       iconName: 'package-solid',
       keywords: ['plugins', 'extensions', 'addons', 'install'],
@@ -123,11 +124,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/plugins')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToAi',
-      title: 'Go to AI settings',
-      subtitle: 'Manage providers, defaults, connections, and usage',
+      titleKey: 'spotlight.commands.navigation.goToAi.title',
+      subtitleKey: 'spotlight.commands.navigation.goToAi.subtitle',
       group: 'navigation',
       iconName: 'ai-box-solid',
       keywords: ['ai', 'models', 'providers', 'openai', 'anthropic', 'ollama', 'mcp'],
@@ -137,11 +138,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/ai')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToEmail',
-      title: 'Go to Email',
-      subtitle: 'Manage connectors, the sender, templates, and delivery activity',
+      titleKey: 'spotlight.commands.navigation.goToEmail.title',
+      subtitleKey: 'spotlight.commands.navigation.goToEmail.subtitle',
       group: 'navigation',
       iconName: 'mail-solid',
       keywords: ['email', 'mail', 'smtp', 'ses', 'templates', 'sender', 'delivery'],
@@ -151,11 +152,11 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/email')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'navigation.goToUsers',
-      title: 'Go to Users',
-      subtitle: 'Manage users and roles',
+      titleKey: 'spotlight.commands.navigation.goToUsers.title',
+      subtitleKey: 'spotlight.commands.navigation.goToUsers.subtitle',
       group: 'navigation',
       iconName: 'cursor-minimal-solid',
       keywords: ['users', 'roles', 'team', 'members', 'permissions', 'audit'],
@@ -165,15 +166,15 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/users')
         ctx.closeSpotlight()
       },
-    },
-    {
+    }),
+    defineCommand({
       // Account is reachable by every authenticated user. No capability gate —
       // the surrounding admin route is itself behind a session, so simply not
       // declaring `capability` here matches `canAccessWorkspace('account')`'s
       // `user !== null` check.
       id: 'navigation.goToAccount',
-      title: 'Go to Account',
-      subtitle: 'Manage your profile and security',
+      titleKey: 'spotlight.commands.navigation.goToAccount.title',
+      subtitleKey: 'spotlight.commands.navigation.goToAccount.subtitle',
       group: 'navigation',
       iconName: 'settings-cog-solid',
       keywords: ['account', 'profile', 'security', 'password', 'mfa', 'sessions'],
@@ -182,6 +183,6 @@ export function getNavigationCommands(): Command[] {
         ctx.navigate('/admin/account')
         ctx.closeSpotlight()
       },
-    },
+    }),
   ]
 }

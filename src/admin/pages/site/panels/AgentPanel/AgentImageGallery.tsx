@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import {
   isContextMenuKey,
@@ -22,6 +23,7 @@ export function AgentImageGallery({
   onOpenImage,
   onOpenImageMenu,
 }: AgentImageGalleryProps) {
+  const t = useT()
   if (images.length === 0) return null
 
   function openPointerMenu(image: AgentPreviewImage, event: MouseEvent<HTMLButtonElement>): void {
@@ -60,7 +62,7 @@ export function AgentImageGallery({
           variant="ghost"
           size="sm"
           shape="flush"
-          aria-label={`Open image preview: ${image.alt}`}
+          aria-label={t('site.agentPanel.openImagePreview', { alt: image.alt })}
           aria-haspopup="dialog"
           className={styles.thumbnailButton}
           onClick={() => onOpenImage(image)}

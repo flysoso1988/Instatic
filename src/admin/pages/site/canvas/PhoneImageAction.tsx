@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { primeCmsMediaAssetCache } from '@admin/pages/media/hooks/useCmsMediaAssetByPath'
 import type { PageNode } from '@core/page-tree'
 import { useEditorStore } from '@site/store/store'
@@ -10,12 +11,13 @@ const MediaPickerModal = lazy(() =>
 )
 
 export function PhoneImageAction({ node }: { node: PageNode }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const src = typeof node.props.src === 'string' ? node.props.src : ''
   return (
     <>
       <Button variant="primary" size="md" onClick={() => setOpen(true)}>
-        {src ? 'Replace image' : 'Choose image'}
+        {src ? t('site.canvas.phoneImage.replace') : t('site.canvas.phoneImage.choose')}
       </Button>
       {open && (
         <Suspense fallback={null}>

@@ -3,6 +3,7 @@ import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import type { ControlProps } from './shared'
 import { Select } from '@ui/components/Select'
 import { ControlRow } from '@ui/components/ControlRow'
+import { useT } from '@admin/i18n'
 import styles from './controls.module.css'
 
 interface DataTableControlProps extends ControlProps<string> {
@@ -25,6 +26,7 @@ export function DataTableControl({
   layout,
   includeSystem = false,
 }: DataTableControlProps) {
+  const t = useT()
   const {
     data: tables,
     loading,
@@ -41,7 +43,7 @@ export function DataTableControl({
         }))
     },
     [includeSystem],
-    { fallbackError: 'Failed to load data tables.' },
+    { fallbackError: t('site.propertyControls.dataTable.loadFailed') },
   )
 
   return (
@@ -58,11 +60,15 @@ export function DataTableControl({
           value={value ?? ''}
           disabled={disabled || loading}
           fieldSize="sm"
-          placeholder={loading ? 'Loading tables...' : 'Choose table'}
+          placeholder={loading
+            ? t('site.propertyControls.dataTable.loading')
+            : t('site.propertyControls.dataTable.choose')}
           onChange={(event) => onChange(propKey, event.target.value)}
         >
           <option value="">
-            {loading ? 'Loading tables...' : 'Choose table'}
+            {loading
+              ? t('site.propertyControls.dataTable.loading')
+              : t('site.propertyControls.dataTable.choose')}
           </option>
           {(tables ?? []).map((table) => (
             <option key={table.id} value={table.id}>

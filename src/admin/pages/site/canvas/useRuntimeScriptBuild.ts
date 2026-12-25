@@ -25,6 +25,7 @@
  */
 
 import { useEffect, useEffectEvent, useState } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import type { Page, SiteDocument } from '@core/page-tree'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import { useEditorStore } from '@site/store/store'
@@ -175,7 +176,7 @@ export function useRuntimeScriptBuild({
               {
                 code: 'runtime-script-client-error',
                 severity: 'error',
-                message: getErrorMessage(error, 'Runtime script build failed'),
+                message: getErrorMessage(error, translateNow('site.canvas.runtimeScript.buildFailed')),
               },
             ],
             status: 'error',

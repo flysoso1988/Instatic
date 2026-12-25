@@ -19,7 +19,9 @@
  * Ties broken by group order then alphabetical title.
  */
 
+import type { Locale } from '@admin/i18n'
 import type { Command, CommandContext, CommandGroup } from './types'
+import { commandSubtitle, commandTitle, translateForLocale, type Translate } from './localize'
 
 // Group display order — earlier index = sorted first on tie.
 const GROUP_ORDER: CommandGroup[] = [
@@ -102,10 +104,12 @@ function scoreCommand(
   query: string,
   ctx: CommandContext,
   recentIds: ReadonlyArray<string>,
+  translate: Translate,
 ): ScoredCommand | null {
   const q = query.trim().toLowerCase()
-  const title = command.title.toLowerCase()
-  const subtitle = command.subtitle?.toLowerCase() ?? ''
+  const titleText = commandTitle(command, translate)
+  const title = titleText.toLowerCase()
+  const subtitle = commandSubtitle(command, translate)?.toLowerCase() ?? ''
   const keywords = command.keywords?.map((k) => k.toLowerCase()) ?? []
   const allMatchRanges: Array<[number, number]> = []
 
@@ -125,9 +129,8 @@ function scoreCommand(
       if (token.length === 0) continue
 
       // +500 per word-start in title
-      const titleLower = command.title.toLowerCase()
-      for (let i = 0; i <= titleLower.length - token.length; i++) {
-        if (titleLower.slice(i, i + token.length) === token && isWordStart(titleLower, i)) {
+      for (let i = 0; i <= title.length - token.length; i++) {
+        if (title.slice(i, i + token.length) === token && isWordStart(title, i)) {
           score += 500
           allMatchRanges.push([i, i + token.length])
           break  // only count once per token for word-start
@@ -135,7 +138,7 @@ function scoreCommand(
       }
 
       // +200 per token in title (substring)
-      const titleRanges = findTokenRanges(command.title, token)
+      const titleRanges = findTokenRanges(titleText, token)
       if (titleRanges.length > 0) {
         score += 200
         allMatchRanges.push(...titleRanges)
@@ -201,14 +204,14 @@ function groupOrder(group: CommandGroup): number {
   return idx === -1 ? 999 : idx
 }
 
-function compareScored(a: ScoredCommand, b: ScoredCommand): number {
+function compareScored(a: ScoredCommand, b: ScoredCommand, translate: Translate): number {
   // Higher score first
   if (b.score !== a.score) return b.score - a.score
   // Then by group order
   const gDiff = groupOrder(a.command.group) - groupOrder(b.command.group)
   if (gDiff !== 0) return gDiff
   // Then alphabetical
-  return a.command.title.localeCompare(b.command.title)
+  return commandTitle(a.command, translate).localeCompare(commandTitle(b.command, translate))
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -225,17 +228,19 @@ export function rankCommands(
   query: string,
   ctx: CommandContext,
   recentIds: ReadonlyArray<string>,
+  locale?: Locale,
 ): ScoredCommand[] {
+  const translate = translateForLocale(locale)
   const scored: ScoredCommand[] = []
 
   for (const cmd of commands) {
-    const result = scoreCommand(cmd, query, ctx, recentIds)
+    const result = scoreCommand(cmd, query, ctx, recentIds, translate)
     if (result !== null) {
       scored.push(result)
     }
   }
 
-  scored.sort(compareScored)
+  scored.sort((a, b) => compareScored(a, b, translate))
   return scored.slice(0, MAX_RESULTS)
 }
 

@@ -8,7 +8,8 @@ import type { resolveFrameworkPreferences } from '@core/framework'
 import type { FrameworkScaleMode } from '@core/framework-schema'
 import { FluidEditor } from './FluidEditor'
 import { ManualEditor } from './ManualEditor'
-import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
+import { scalePanelKey, type GeneratorShape, type GroupShape, type ScaleAdapter } from './adapter'
+import { useT } from '@admin/i18n'
 import styles from './ScalesEditor.module.css'
 
 interface ScalesEditorProps<G extends GroupShape, C extends GeneratorShape> {
@@ -38,6 +39,7 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
   onAddGroup,
   onDeleteGroup,
 }: ScalesEditorProps<G, C>) {
+  const t = useT()
   return (
     <>
       <FilterBar<string>
@@ -47,15 +49,15 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
         }))}
         value={group.id}
         onValueChange={onActivateGroup}
-        groupLabel={`${adapter.title} scales`}
+        groupLabel={t(scalePanelKey(adapter.panelId, 'scalesGroup'))}
         inlineActions={
           <Button
             variant="secondary"
             size="xs"
-            aria-label={`Add ${adapter.title.toLowerCase()} scale`}
+            aria-label={t(scalePanelKey(adapter.panelId, 'addScale'))}
             onClick={onAddGroup}
           >
-            Add scale
+            {t('site.framework.scale.addScaleButton')}
           </Button>
         }
       />
@@ -64,7 +66,7 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
         <div className={styles.tabHeadingName}>
           <Input
             fieldSize="sm"
-            aria-label="Scale name"
+            aria-label={t('site.framework.scale.scaleName')}
             value={group.name}
             onChange={(event) => adapter.onUpdateGroup(group.id, { name: event.target.value })}
           />
@@ -73,8 +75,8 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
             size="sm"
             iconOnly
             tone="danger"
-            aria-label="Remove scale"
-            tooltip="Remove scale"
+            aria-label={t('site.framework.scale.removeScale')}
+            tooltip={t('site.framework.scale.removeScale')}
             onClick={onDeleteGroup}
           >
             <TrashSolidIcon size={13} aria-hidden="true" />
@@ -83,7 +85,7 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
         <div className={styles.tabHeadingMeta}>
           <Input
             fieldSize="sm"
-            aria-label="Variable prefix"
+            aria-label={t('site.framework.scale.variablePrefix')}
             value={group.namingConvention}
             prefix="--"
             onChange={(event) =>
@@ -93,11 +95,11 @@ export function ScalesEditor<G extends GroupShape, C extends GeneratorShape>({
           />
           <Select
             fieldSize="sm"
-            aria-label="Scale mode"
+            aria-label={t('site.framework.scale.scaleMode')}
             value={group.mode}
             options={[
-              { value: 'fluid', label: 'Automatic' },
-              { value: 'fluid_manual', label: 'Manual' },
+              { value: 'fluid', label: t('site.framework.scale.modeAutomatic') },
+              { value: 'fluid_manual', label: t('site.framework.scale.modeManual') },
             ]}
             onChange={(event) =>
               adapter.onUpdateGroup(group.id, {

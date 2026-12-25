@@ -8,6 +8,13 @@ import { enMedia } from './media'
 import { enContent } from './content'
 import { enData } from './data'
 import { enShared } from './shared'
+import { enSiteChrome } from './siteChrome'
+import { enSiteProperties } from './siteProperties'
+import { enSitePropertyControls } from './sitePropertyControls'
+import { enSiteCanvas } from './siteCanvas'
+import { enSiteShell } from './siteShell'
+import { enSiteAgent } from './siteAgent'
+import { enSpotlight } from './spotlight'
 
 export const en = {
   ...enBranches,
@@ -19,6 +26,15 @@ export const en = {
   ...enContent,
   ...enData,
   ...enShared,
+  ...enSpotlight,
+  site: {
+    ...enSiteChrome.site,
+    ...enSiteProperties.site,
+    ...enSitePropertyControls.site,
+    ...enSiteCanvas.site,
+    ...enSiteShell.site,
+    ...enSiteAgent.site,
+  },
   common: {
     save: 'Save',
     cancel: 'Cancel',

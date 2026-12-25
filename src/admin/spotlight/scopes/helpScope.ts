@@ -7,7 +7,7 @@ import type { Scope } from '../types'
 
 export const helpScope: Scope = {
   id: 'help',
-  title: 'Keyboard shortcuts',
-  placeholder: 'Search shortcuts…',
+  titleKey: 'spotlight.scopes.help.title',
+  placeholderKey: 'spotlight.scopes.help.placeholder',
   commands: () => [],  // Phase 5
 }

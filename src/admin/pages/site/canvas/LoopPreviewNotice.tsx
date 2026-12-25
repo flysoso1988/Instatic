@@ -3,6 +3,7 @@
  * none and the author needs to know why (see `useLoopPreviewNotice`). Editor
  * chrome only: the published loop renders nothing in the same situation.
  */
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { CanvasModulePlaceholder } from '@ui/components/CanvasModulePlaceholder'
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
@@ -10,9 +11,10 @@ import type { LoopPreviewNotice as LoopPreviewNoticeInfo } from './useLoopPrevie
 
 /** The "Try again" control of a notice that offers one. */
 export function LoopPreviewRetry({ onRetry }: { onRetry: () => void }) {
+  const t = useT()
   return (
     <Button variant="secondary" size="sm" onClick={onRetry}>
-      Try again
+      {t('site.canvas.tryAgain')}
     </Button>
   )
 }
