@@ -31,16 +31,22 @@ import { LayoutSolidIcon } from 'pixel-art-icons/icons/layout-solid'
 import { UsersSolidIcon } from 'pixel-art-icons/icons/users-solid'
 import { ZapSolidIcon } from 'pixel-art-icons/icons/zap-solid'
 import { getToolCallDisplay, extractColorSwatches, type ToolCallIcon, type ToolCallTone } from './toolCallDisplay'
+import { useT } from '@admin/i18n'
 import styles from './AgentPanel.module.css'
 
 export function ToolCallRow({ toolCall }: { toolCall: AgentToolCall }) {
+  const t = useT()
   const isPending = toolCall.status === 'pending'
   const isSuccess = toolCall.status === 'success'
   const isError = toolCall.status === 'error'
 
   const display = getToolCallDisplay(toolCall.actionType, toolCall.params)
   const swatches = extractColorSwatches(toolCall.actionType, toolCall.params)
-  const accessibleStatus = isPending ? 'Running' : isSuccess ? 'Completed' : 'Failed'
+  const accessibleStatus = isPending
+    ? t('site.agentPanel.toolStatus.running')
+    : isSuccess
+      ? t('site.agentPanel.toolStatus.completed')
+      : t('site.agentPanel.toolStatus.failed')
   const statusLabel = `${accessibleStatus} ${display.title}${display.detail ? ` — ${display.detail}` : ''}`
   const statusClass = isPending
     ? styles.toolCallStatusPending
@@ -51,7 +57,9 @@ export function ToolCallRow({ toolCall }: { toolCall: AgentToolCall }) {
   // Surface the tool's error message directly in the row stream so the user
   // sees WHY a tool failed without digging through devtools. The toolResult
   // handler in the agent store already populates `result.error`.
-  const errorMessage = isError ? toolCall.result?.error ?? 'Tool call failed.' : null
+  const errorMessage = isError
+    ? toolCall.result?.error ?? t('site.agentPanel.toolCallFailed')
+    : null
 
   return (
     <>

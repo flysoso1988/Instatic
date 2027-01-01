@@ -23,6 +23,7 @@
  */
 
 import { lazy, Suspense, useContext, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import { useT } from '@admin/i18n'
 import { hasPluginLivePreview, subscribePluginLivePreview } from '@core/plugins/livePreview'
 import { useEditorStore, selectActiveCanvasPage, selectPropertiesPanelVisible, selectRightSidebarExpanded } from '@site/store/store'
 import type { Breakpoint, PageNode } from '@core/page-tree'
@@ -98,6 +99,7 @@ function phoneContentAction(node: PageNode | undefined, canBrowseImages: boolean
 }
 
 export function CanvasRoot({ editable = true }: CanvasRootProps) {
+  const t = useT()
   useCanvasHistoryShortcuts(editable)
   const transformLayerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -470,7 +472,7 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
         <div
           ref={canvasRef}
           role="region"
-          aria-label="Canvas — infinite editing surface"
+          aria-label={t('site.canvas.rootAria')}
           tabIndex={0}
           data-testid="canvas-root"
           data-instatic-canvas-root="true"
@@ -533,7 +535,9 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
               className={styles.phoneContentActions}
               data-editing={phoneEditing}
               role="group"
-              aria-label={action === 'image' ? 'Image editing' : 'Text editing'}
+              aria-label={action === 'image'
+                ? t('site.canvas.phoneActionsImageAria')
+                : t('site.canvas.phoneActionsTextAria')}
               onClick={(event) => event.stopPropagation()}
             >
               {phoneEditing ? (
@@ -549,7 +553,7 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
                     canvasRef.current?.focus({ preventScroll: true })
                   }}
                 >
-                  Done
+                  {t('common.done')}
                 </Button>
               ) : selectedNodeId && (
                 <>
@@ -560,18 +564,18 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
                       setLayerActionsFor(null)
                       startInlineEdit(selectedNodeId, activeBreakpointId)
                     }}>
-                      Edit text
+                      {t('site.canvas.editText')}
                     </Button>
                   )}
                   <Button variant="ghost" size="md" onClick={() => setPropertiesPanel({ collapsed: false })}>
-                    Properties
+                    {t('site.canvas.properties')}
                   </Button>
                   {permissions.canEditStructure && (
                     <Button
                       variant="ghost"
                       size="md"
                       iconOnly
-                      aria-label="Layer actions"
+                      aria-label={t('site.canvas.layerActions')}
                       aria-expanded={showLayerActions}
                       onClick={() => setLayerActionsFor(showLayerActions ? null : selectedNodeId)}
                     >

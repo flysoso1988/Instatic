@@ -1,5 +1,6 @@
 import { Button } from '@ui/components/Button'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
+import { useT } from '@admin/i18n'
 import styles from './RatioModeToggle.module.css'
 
 /**
@@ -16,6 +17,7 @@ export function RatioModeToggle({
   ariaLabel: string
   onToggle: () => void
 }) {
+  const t = useT()
   return (
     <Button
       variant="ghost"
@@ -23,7 +25,7 @@ export function RatioModeToggle({
       iconOnly
       className={styles.ratioToggle}
       aria-label={ariaLabel}
-      tooltip={isCustom ? 'Choose preset ratio' : 'Enter custom ratio'}
+      tooltip={isCustom ? t('site.framework.scale.choosePresetRatio') : t('site.framework.scale.enterCustomRatio')}
       pressed={isCustom}
       onClick={onToggle}
     >

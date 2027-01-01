@@ -12,6 +12,7 @@
  *     must be told; the routine out-of-relay reseed (`rewritten`) is silent.
  */
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, type TranslationKey } from '@admin/i18n'
 import { parseCollabDocId, type ResetReason } from '@core/collab'
 import type { CollabProvider } from '@site/collab/collabProvider'
 
@@ -39,18 +40,18 @@ export function transportBlockReason(provider: CollabProvider | null): BlockedRe
   return provider.status() === 'offline' ? 'offline' : 'connecting'
 }
 
-const BLOCK_COPY: Record<BlockedReason, string> = {
-  offline: 'You are offline, so that change was not applied. It will work again as soon as the connection is back.',
-  connecting: 'Still connecting to the server — that change was not applied. Try again in a moment.',
-  syncing: 'This document is still loading — that change was not applied. Try again in a moment.',
+const BLOCK_COPY: Record<BlockedReason, TranslationKey> = {
+  offline: 'site.notices.collab.block.offline',
+  connecting: 'site.notices.collab.block.connecting',
+  syncing: 'site.notices.collab.block.syncing',
 }
 
-const RESET_REASON_COPY: Record<ResetReason, string> = {
-  rewritten: '',
-  gone: '',
-  stale: 'This document was rebuilt while you were disconnected, so unsent changes were discarded. The latest version is now loaded.',
-  refused: 'Your role does not allow that change, so it was undone.',
-  oversize: 'That change was too large to sync in one step and was undone. Try making it in smaller pieces.',
+const RESET_REASON_COPY: Record<ResetReason, TranslationKey | null> = {
+  rewritten: null,
+  gone: null,
+  stale: 'site.notices.collab.reset.stale',
+  refused: 'site.notices.collab.reset.refused',
+  oversize: 'site.notices.collab.reset.oversize',
 }
 
 /**
@@ -69,7 +70,11 @@ let blockToastShown = false
 export function collabBlockToast(reason: BlockedReason): boolean {
   if (blockToastShown) return false
   blockToastShown = true
-  pushToast({ kind: 'error', title: 'Change not applied', body: BLOCK_COPY[reason] })
+  pushToast({
+    kind: 'error',
+    title: translateNow('site.notices.collab.changeNotApplied'),
+    body: translateNow(BLOCK_COPY[reason]),
+  })
   return true
 }
 
@@ -86,8 +91,13 @@ export function clearCollabBlockNotice(): void {
  */
 export function collabResetToast(reason: ResetReason): void {
   // `gone` is handled by the branch fallback (a toast of its own).
-  if (reason === 'rewritten' || reason === 'gone') return
-  pushToast({ kind: 'error', title: 'A change was reverted', body: RESET_REASON_COPY[reason] })
+  const bodyKey = RESET_REASON_COPY[reason]
+  if (!bodyKey) return
+  pushToast({
+    kind: 'error',
+    title: translateNow('site.notices.collab.changeReverted'),
+    body: translateNow(bodyKey),
+  })
 }
 
 type ActiveEditorDocument =

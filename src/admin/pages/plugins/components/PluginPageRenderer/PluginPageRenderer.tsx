@@ -30,6 +30,7 @@ import { SkeletonBlock, SkeletonRows } from '@ui/components/Skeleton'
 import styles from '../../PluginsPage.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { pushToast } from '@ui/components/Toast'
+import { useT, t as translateNow, type TFunction } from '@admin/i18n'
 
 // ---------------------------------------------------------------------------
 // Module-level helpers — extracted so the React Compiler can auto-memoize
@@ -61,7 +62,7 @@ async function loadPluginResource(
     setRecords(payload.records)
     setFormData(emptyForm(payload.resource))
   } catch (err) {
-    if (!isCancelled()) setError(getErrorMessage(err, 'Could not load plugin records'))
+    if (!isCancelled()) setError(getErrorMessage(err, translateNow('plugins.resource.loadFailed')))
   } finally {
     if (!isCancelled()) setLoading(false)
   }
@@ -88,8 +89,8 @@ async function createPluginRecord(
     // an operation result, so it goes to the toast bus, not inline.
     pushToast({
       kind: 'error',
-      title: 'Could not create record',
-      body: getErrorMessage(err, 'Unknown plugin record error'),
+      title: translateNow('plugins.resource.errors.createFailedTitle'),
+      body: getErrorMessage(err, translateNow('plugins.resource.errors.unknown')),
     })
   } finally {
     setSaving(false)
@@ -111,8 +112,8 @@ async function deletePluginRecord(
     console.error('[PluginResourcePage] delete record failed:', err)
     pushToast({
       kind: 'error',
-      title: 'Could not delete record',
-      body: getErrorMessage(err, 'Unknown plugin record error'),
+      title: translateNow('plugins.resource.errors.deleteFailedTitle'),
+      body: getErrorMessage(err, translateNow('plugins.resource.errors.unknown')),
     })
   }
 }
@@ -223,6 +224,7 @@ function PluginAppPage({
   page: AppPluginPageRoute
   importModule?: PluginAdminAppImport
 }) {
+  const t = useT()
   // Track the page identity that produced the current `loadState`. When
   // the page changes (different plugin or different page id), the next
   // render emits `loading` immediately while the effect below imports
@@ -259,7 +261,7 @@ function PluginAppPage({
         if (cancelled) return
         setLoadState({
           kind: 'error',
-          message: getErrorMessage(err, 'Could not load plugin app'),
+          message: getErrorMessage(err, translateNow('plugins.app.loadFailed')),
           key: pageKey,
         })
       })
@@ -273,7 +275,7 @@ function PluginAppPage({
         // loading region in the editor (dashboard widgets, dialogs,
         // page bodies). Plugin apps that take longer to load read
         // identically to the host's own loading surfaces.
-        <SkeletonBlock minHeight={240} ariaLabel="Loading plugin app" />
+        <SkeletonBlock minHeight={240} ariaLabel={t('plugins.app.loading')} />
       )}
       {visibleState.kind === 'error' && (
         <p className={styles.error} role="alert">{visibleState.message}</p>
@@ -293,14 +295,15 @@ function emptyForm(resource: PluginResource | null): Record<string, string | boo
   ]))
 }
 
-function recordValue(record: PluginRecord, field: PluginResourceField): string {
+function recordValue(record: PluginRecord, field: PluginResourceField, t: TFunction): string {
   const value = record.data[field.id]
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') return value ? t('plugins.resource.yes') : t('plugins.resource.no')
   if (value === undefined || value === null) return ''
   return String(value)
 }
 
 function PluginResourcePage({ page }: { page: ResourcePluginPageRoute }) {
+  const t = useT()
   const [resource, setResource] = useState<PluginResource | null>(null)
   const [records, setRecords] = useState<PluginRecord[]>([])
   const [formData, setFormData] = useState<Record<string, string | boolean>>({})
@@ -368,7 +371,7 @@ function PluginResourcePage({ page }: { page: ResourcePluginPageRoute }) {
         <div
           className={styles.resourceLayout}
           aria-busy="true"
-          aria-label="Loading records"
+          aria-label={t('plugins.resource.loading')}
         >
           <div className={styles.resourceForm}>
             <SkeletonBlock minHeight={200} />
@@ -388,7 +391,11 @@ function PluginResourcePage({ page }: { page: ResourcePluginPageRoute }) {
               void createRecord()
             }}
           >
-            <h2>New {resource.singularLabel ?? resource.title}</h2>
+            <h2>
+              {t('plugins.resource.newHeading', {
+                label: resource.singularLabel ?? resource.title,
+              })}
+            </h2>
             {resource.fields.map((field) => (
               <label key={field.id} className={styles.resourceField}>
                 <span>{field.label}</span>
@@ -423,25 +430,34 @@ function PluginResourcePage({ page }: { page: ResourcePluginPageRoute }) {
               </label>
             ))}
             <Button variant="primary" size="sm" type="submit" disabled={saving}>
-              <span>{saving ? 'Creating' : `Create ${resource.singularLabel ?? resource.title}`}</span>
+              <span>
+                {saving
+                  ? t('plugins.resource.creating')
+                  : t('plugins.resource.createButton', {
+                      label: resource.singularLabel ?? resource.title,
+                    })}
+              </span>
             </Button>
           </form>
 
-          <div className={styles.resourceRecords} aria-label={`${resource.title} records`}>
+          <div
+            className={styles.resourceRecords}
+            aria-label={t('plugins.resource.recordsLabel', { title: resource.title })}
+          >
             {records.length === 0 ? (
-              <p className={styles.emptyState}>No records yet.</p>
+              <p className={styles.emptyState}>{t('plugins.resource.emptyRecords')}</p>
             ) : records.map((record) => (
               <article key={record.id} className={styles.resourceRecord}>
                 {record.unreadable ? (
                   <p className={styles.resourceRecordUnreadable} role="status">
-                    This record could not be read: its stored data is not valid. It can be deleted, not edited.
+                    {t('plugins.resource.unreadableRecord')}
                   </p>
                 ) : (
                   <dl>
                     {resource.fields.map((field) => (
                       <div key={field.id}>
                         <dt>{field.label}</dt>
-                        <dd>{recordValue(record, field) || '-'}</dd>
+                        <dd>{recordValue(record, field, t) || '-'}</dd>
                       </div>
                     ))}
                   </dl>
@@ -450,16 +466,18 @@ function PluginResourcePage({ page }: { page: ResourcePluginPageRoute }) {
                   variant="secondary"
                   size="sm"
                   onClick={() => void deleteRecord(record)}
-                  aria-label={`Delete ${recordValue(record, resource.fields[0]) || record.id}`}
+                  aria-label={t('plugins.resource.deleteRecordAria', {
+                    label: recordValue(record, resource.fields[0], t) || record.id,
+                  })}
                 >
-                  <span>Delete</span>
+                  <span>{t('common.delete')}</span>
                 </Button>
               </article>
             ))}
           </div>
         </div>
       ) : (
-        <p className={styles.emptyState}>Plugin resource unavailable.</p>
+        <p className={styles.emptyState}>{t('plugins.resource.unavailable')}</p>
       )}
     </>
   )

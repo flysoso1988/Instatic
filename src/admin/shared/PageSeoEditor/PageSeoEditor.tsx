@@ -14,6 +14,7 @@ import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
  */
 import { interpolateTokens } from '@core/templates/tokenInterpolation'
 import { useId, type ReactNode } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import {
   PAGE_HEAD_LINK_RELS,
   PAGE_HEAD_PRELOAD_AS,
@@ -70,6 +71,7 @@ type SetField = <K extends keyof PageSeo>(key: K, next: PageSeo[K]) => void
 type Inheritance = { inherited: PageSeo; preview: (value?: string) => string | undefined }
 
 function SearchSection({ value, inherited, preview, set, pageTitle }: Inheritance & { value: PageSeo; set: SetField; pageTitle: string }) {
+  const t = useT()
   const og = value.openGraph ?? {}
   const twitter = value.twitter ?? {}
   const setOg = (key: keyof PageOpenGraph, next: string) => set('openGraph', { ...og, [key]: next })
@@ -78,30 +80,30 @@ function SearchSection({ value, inherited, preview, set, pageTitle }: Inheritanc
   return (
     <div className={styles.root}>
       <section className={styles.section}>
-        <h3 className={styles.heading}>Search</h3>
-        <TextRow label="Title" value={value.title} maxLength={512} inherited={preview(inherited.title)} placeholder={pageTitle} onChange={(next) => set('title', next)}
-          hint="Shown in the browser tab and search results. Use {page.title} | {site.name} for a title with a suffix." />
-        <TextRow label="Description" inherited={preview(inherited.description)} value={value.description} maxLength={2048} multiline onChange={(next) => set('description', next)}
-          hint="Shown in search results." />
-        <TextRow label="Canonical URL" maxLength={2048} value={value.canonical} inherited={preview(inherited.canonical)} placeholder={'https://example.com/page'} onChange={(next) => set('canonical', next)} />
-        <TextRow label="Robots" maxLength={256} value={value.robots} inherited={preview(inherited.robots)} placeholder={'index, follow'} onChange={(next) => set('robots', next)} />
+        <h3 className={styles.heading}>{t('shared.pageSeo.search')}</h3>
+        <TextRow label={t('shared.fields.title')} value={value.title} maxLength={512} inherited={preview(inherited.title)} placeholder={pageTitle} onChange={(next) => set('title', next)}
+          hint={t('shared.pageSeo.titleHint')} />
+        <TextRow label={t('shared.fields.description')} inherited={preview(inherited.description)} value={value.description} maxLength={2048} multiline onChange={(next) => set('description', next)}
+          hint={t('shared.pageSeo.descriptionHint')} />
+        <TextRow label={t('shared.pageSeo.canonicalUrl')} maxLength={2048} value={value.canonical} inherited={preview(inherited.canonical)} placeholder={'https://example.com/page'} onChange={(next) => set('canonical', next)} />
+        <TextRow label={t('shared.pageSeo.robots')} maxLength={256} value={value.robots} inherited={preview(inherited.robots)} placeholder={'index, follow'} onChange={(next) => set('robots', next)} />
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.heading}>Social card</h3>
-        <TextRow label="Title" inherited={preview(inherited.openGraph?.title)} value={og.title} maxLength={512} onChange={(next) => setOg('title', next)} />
-        <TextRow label="Description" inherited={preview(inherited.openGraph?.description)} value={og.description} maxLength={2048} multiline onChange={(next) => setOg('description', next)} />
-        <SeoImageField label="Social card image" inherited={preview(inherited.openGraph?.image)} value={og.image} onChange={(next) => setOg('image', next)} />
-        <TextRow label="Image alt text" maxLength={512} inherited={preview(inherited.openGraph?.imageAlt)} value={og.imageAlt} onChange={(next) => setOg('imageAlt', next)} />
-        <TextRow label="Type" value={og.type} maxLength={64} inherited={preview(inherited.openGraph?.type)} placeholder={'website'} onChange={(next) => setOg('type', next)} />
-        <TextRow label="Site name" maxLength={256} inherited={preview(inherited.openGraph?.siteName)} value={og.siteName} onChange={(next) => setOg('siteName', next)} />
-        <TextRow label="URL" inherited={preview(inherited.openGraph?.url)} value={og.url} maxLength={2048} onChange={(next) => setOg('url', next)} />
+        <h3 className={styles.heading}>{t('shared.pageSeo.socialCard')}</h3>
+        <TextRow label={t('shared.fields.title')} inherited={preview(inherited.openGraph?.title)} value={og.title} maxLength={512} onChange={(next) => setOg('title', next)} />
+        <TextRow label={t('shared.fields.description')} inherited={preview(inherited.openGraph?.description)} value={og.description} maxLength={2048} multiline onChange={(next) => setOg('description', next)} />
+        <SeoImageField label={t('shared.pageSeo.socialCardImage')} inherited={preview(inherited.openGraph?.image)} value={og.image} onChange={(next) => setOg('image', next)} />
+        <TextRow label={t('shared.pageSeo.imageAltText')} maxLength={512} inherited={preview(inherited.openGraph?.imageAlt)} value={og.imageAlt} onChange={(next) => setOg('imageAlt', next)} />
+        <TextRow label={t('shared.pageSeo.type')} value={og.type} maxLength={64} inherited={preview(inherited.openGraph?.type)} placeholder={'website'} onChange={(next) => setOg('type', next)} />
+        <TextRow label={t('shared.pageSeo.siteName')} maxLength={256} inherited={preview(inherited.openGraph?.siteName)} value={og.siteName} onChange={(next) => setOg('siteName', next)} />
+        <TextRow label={t('shared.fields.url')} inherited={preview(inherited.openGraph?.url)} value={og.url} maxLength={2048} onChange={(next) => setOg('url', next)} />
       </section>
 
       <section className={styles.section}>
         <h3 className={styles.heading}>X / Twitter</h3>
-        <p className={styles.sectionHint}>X uses the social card when no X-specific value is set at any level.</p>
-        <Row label="Card">
+        <p className={styles.sectionHint}>{t('shared.pageSeo.xUsesSocialCard')}</p>
+        <Row label={t('shared.pageSeo.card')}>
           {(id) => (
             <Select
               id={id}
@@ -109,9 +111,9 @@ function SearchSection({ value, inherited, preview, set, pageTitle }: Inheritanc
               value={twitter.card ?? ''}
               onChange={(event) => setTwitter('card', event.target.value)}
               options={[
-                { value: '', label: inherited.twitter?.card ? `Inherited · ${preview(inherited.twitter.card)}` : 'Not set' },
-                { value: 'summary', label: 'Summary' },
-                { value: 'summary_large_image', label: 'Summary, large image' },
+                { value: '', label: inherited.twitter?.card ? t('shared.pageSeo.inheritedOption', { value: preview(inherited.twitter.card) ?? '' }) : t('shared.pageSeo.notSet') },
+                { value: 'summary', label: t('shared.pageSeo.summary') },
+                { value: 'summary_large_image', label: t('shared.pageSeo.summaryLargeImage') },
                 ...(twitter.card && twitter.card !== 'summary' && twitter.card !== 'summary_large_image'
                   ? [{ value: twitter.card, label: twitter.card }]
                   : []),
@@ -119,11 +121,11 @@ function SearchSection({ value, inherited, preview, set, pageTitle }: Inheritanc
             />
           )}
         </Row>
-        <TextRow label="Site account" maxLength={128} value={twitter.site} inherited={preview(inherited.twitter?.site)} placeholder={'@account'} onChange={(next) => setTwitter('site', next)} />
-        <TextRow label="Creator" maxLength={128} value={twitter.creator} inherited={preview(inherited.twitter?.creator)} placeholder={'@author'} onChange={(next) => setTwitter('creator', next)} />
-        <TextRow label="Title" inherited={preview(inherited.twitter?.title)} value={twitter.title} maxLength={512} onChange={(next) => setTwitter('title', next)} />
-        <TextRow label="Description" inherited={preview(inherited.twitter?.description)} value={twitter.description} maxLength={2048} multiline onChange={(next) => setTwitter('description', next)} />
-        <SeoImageField label="X / Twitter image" inherited={preview(inherited.twitter?.image)} value={twitter.image} onChange={(next) => setTwitter('image', next)} />
+        <TextRow label={t('shared.pageSeo.siteAccount')} maxLength={128} value={twitter.site} inherited={preview(inherited.twitter?.site)} placeholder={'@account'} onChange={(next) => setTwitter('site', next)} />
+        <TextRow label={t('shared.pageSeo.creator')} maxLength={128} value={twitter.creator} inherited={preview(inherited.twitter?.creator)} placeholder={'@author'} onChange={(next) => setTwitter('creator', next)} />
+        <TextRow label={t('shared.fields.title')} inherited={preview(inherited.twitter?.title)} value={twitter.title} maxLength={512} onChange={(next) => setTwitter('title', next)} />
+        <TextRow label={t('shared.fields.description')} inherited={preview(inherited.twitter?.description)} value={twitter.description} maxLength={2048} multiline onChange={(next) => setTwitter('description', next)} />
+        <SeoImageField label={t('shared.pageSeo.twitterImage')} inherited={preview(inherited.twitter?.image)} value={twitter.image} onChange={(next) => setTwitter('image', next)} />
       </section>
     </div>
   )
@@ -134,6 +136,7 @@ function SearchSection({ value, inherited, preview, set, pageTitle }: Inheritanc
 // ---------------------------------------------------------------------------
 
 function HeadSection({ value, inherited, preview, set }: Inheritance & { value: PageSeo; set: SetField }) {
+  const t = useT()
   const themeColors = value.themeColors ?? []
   const links = value.links ?? []
   const meta = value.meta ?? []
@@ -145,28 +148,28 @@ function HeadSection({ value, inherited, preview, set }: Inheritance & { value: 
   return (
     <div className={styles.root}>
       <section className={styles.section}>
-        <h3 className={styles.heading}>Browser</h3>
+        <h3 className={styles.heading}>{t('shared.pageSeo.browser')}</h3>
         <SeoImageField
-          label="Favicon"
+          label={t('shared.pageSeo.favicon')}
           inherited={preview(inherited.favicon?.href)} value={value.favicon?.href}
-          hint="Empty uses the inherited favicon."
+          hint={t('shared.pageSeo.faviconHint')}
           onChange={(next) => set('favicon', next ? { href: next } : undefined)}
         />
-        <TextRow label="Color scheme" maxLength={64} value={value.colorScheme} inherited={preview(inherited.colorScheme)} placeholder={'light dark'} onChange={(next) => set('colorScheme', next)} />
-        <Row label="Theme colors">
+        <TextRow label={t('shared.pageSeo.colorScheme')} maxLength={64} value={value.colorScheme} inherited={preview(inherited.colorScheme)} placeholder={'light dark'} onChange={(next) => set('colorScheme', next)} />
+        <Row label={t('shared.pageSeo.themeColors')}>
           {() => (
             <div className={styles.list}>
               {!themeColors.length && <InheritedList values={inherited.themeColors?.map((item) => [preview(item.color), preview(item.media)].filter(Boolean).join(' · '))} />}
-          {themeColors.map((theme, index) => (
+              {themeColors.map((theme, index) => (
                 <div key={index} className={styles.listRow}>
-                  <Input fieldSize="sm" aria-label="Theme color" placeholder="#ffffff" maxLength={64} value={theme.color}
+                  <Input fieldSize="sm" aria-label={t('shared.pageSeo.themeColor')} placeholder="#ffffff" maxLength={64} value={theme.color}
                     onChange={(event) => set('themeColors', updateAt<PageThemeColor>(themeColors, index, { ...theme, color: event.target.value }))} />
-                  <Input fieldSize="sm" aria-label="Theme color media query" placeholder="(prefers-color-scheme: dark)" maxLength={256} value={theme.media ?? ''}
+                  <Input fieldSize="sm" aria-label={t('shared.pageSeo.themeColorMediaQuery')} placeholder="(prefers-color-scheme: dark)" maxLength={256} value={theme.media ?? ''}
                     onChange={(event) => set('themeColors', updateAt<PageThemeColor>(themeColors, index, { ...theme, media: event.target.value }))} />
-                  <RemoveButton label="Remove theme color" onClick={() => set('themeColors', removeAt(themeColors, index))} />
+                  <RemoveButton label={t('shared.pageSeo.removeThemeColor')} onClick={() => set('themeColors', removeAt(themeColors, index))} />
                 </div>
               ))}
-              <AddButton label="Add theme color" disabled={themeColors.length >= 8}
+              <AddButton label={t('shared.pageSeo.addThemeColor')} disabled={themeColors.length >= 8}
                 onClick={() => set('themeColors', [...themeColors, { color: '' }])} />
             </div>
           )}
@@ -174,8 +177,8 @@ function HeadSection({ value, inherited, preview, set }: Inheritance & { value: 
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.heading}>Links</h3>
-        <p className={styles.sectionHint}>Alternate versions, preloaded fonts and images, touch icons, a web manifest.</p>
+        <h3 className={styles.heading}>{t('shared.pageSeo.links')}</h3>
+        <p className={styles.sectionHint}>{t('shared.pageSeo.linksHint')}</p>
         <div className={styles.list}>
           {!links.length && <InheritedList values={inherited.links?.map((item) => [item.rel, preview(item.href), item.as, item.type, item.sizes, item.hreflang, item.title, item.media, item.crossorigin].filter(Boolean).join(' · '))} />}
           {links.map((link, index) => (
@@ -183,14 +186,14 @@ function HeadSection({ value, inherited, preview, set }: Inheritance & { value: 
               onChange={(next) => set('links', updateAt(links, index, next))}
               onRemove={() => set('links', removeAt(links, index))} />
           ))}
-          <AddButton label="Add link" disabled={links.length >= 64}
+          <AddButton label={t('shared.pageSeo.addLink')} disabled={links.length >= 64}
             onClick={() => set('links', [...links, { rel: 'alternate', href: '' }])} />
         </div>
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.heading}>Meta tags</h3>
-        <p className={styles.sectionHint}>Extra tags such as og:image:width or a site verification code.</p>
+        <h3 className={styles.heading}>{t('shared.pageSeo.metaTags')}</h3>
+        <p className={styles.sectionHint}>{t('shared.pageSeo.metaTagsHint')}</p>
         <div className={styles.list}>
           {!meta.length && <InheritedList values={inherited.meta?.map((item) => `${item.name}: ${preview(item.content)}`)} />}
           {meta.map((entry, index) => {
@@ -198,27 +201,27 @@ function HeadSection({ value, inherited, preview, set }: Inheritance & { value: 
             return (
               <div key={index} className={styles.stack}>
                 <div className={styles.listRow}>
-                  <Select fieldSize="sm" aria-label="Meta attribute" value={entry.attribute}
+                  <Select fieldSize="sm" aria-label={t('shared.pageSeo.metaAttribute')} value={entry.attribute}
                     onChange={(event) => set('meta', updateAt(meta, index, { ...entry, attribute: event.target.value === 'property' ? 'property' : 'name' }))}
                     options={[{ value: 'name', label: 'name' }, { value: 'property', label: 'property' }]} />
-                  <Input fieldSize="sm" aria-label="Meta name" placeholder="og:image:width" maxLength={128} value={entry.name} invalid={Boolean(problem)}
+                  <Input fieldSize="sm" aria-label={t('shared.pageSeo.metaName')} placeholder="og:image:width" maxLength={128} value={entry.name} invalid={Boolean(problem)}
                     onChange={(event) => set('meta', updateAt(meta, index, { ...entry, name: event.target.value }))} />
-                  <Input fieldSize="sm" aria-label="Meta content" placeholder="Content" maxLength={2048} value={entry.content}
+                  <Input fieldSize="sm" aria-label={t('shared.pageSeo.metaContent')} placeholder={t('shared.pageSeo.contentPlaceholder')} maxLength={2048} value={entry.content}
                     onChange={(event) => set('meta', updateAt(meta, index, { ...entry, content: event.target.value }))} />
-                  <RemoveButton label="Remove meta tag" onClick={() => set('meta', removeAt(meta, index))} />
+                  <RemoveButton label={t('shared.pageSeo.removeMetaTag')} onClick={() => set('meta', removeAt(meta, index))} />
                 </div>
                 {problem && <p role="alert" className={styles.error}>{problem}</p>}
               </div>
             )
           })}
-          <AddButton label="Add meta tag" disabled={meta.length >= 64}
+          <AddButton label={t('shared.pageSeo.addMetaTag')} disabled={meta.length >= 64}
             onClick={() => set('meta', [...meta, { attribute: 'name', name: '', content: '' }])} />
         </div>
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.heading}>Structured data</h3>
-        <p className={styles.sectionHint}>JSON-LD, published as script type=&quot;application/ld+json&quot;.</p>
+        <h3 className={styles.heading}>{t('shared.pageSeo.structuredData')}</h3>
+        <p className={styles.sectionHint}>{t('shared.pageSeo.structuredDataHint')}</p>
         <div className={styles.list}>
           {!jsonLd.length && <InheritedList values={inherited.jsonLd} />}
           {jsonLd.map((block, index) => {
@@ -226,16 +229,16 @@ function HeadSection({ value, inherited, preview, set }: Inheritance & { value: 
             return (
               <div key={index} className={styles.stack}>
                 <div className={styles.blockRow}>
-                  <Textarea fieldSize="sm" monospace rows={6} maxLength={65536} aria-label={`Structured data block ${index + 1}`} value={block}
+                  <Textarea fieldSize="sm" monospace rows={6} maxLength={65536} aria-label={t('shared.pageSeo.structuredDataBlock', { number: index + 1 })} value={block}
                     invalid={Boolean(problem)} placeholder={'{ "@context": "https://schema.org", "@type": "Organization" }'}
                     onChange={(event) => set('jsonLd', updateAt(jsonLd, index, event.target.value))} />
-                  <RemoveButton label="Remove structured data block" onClick={() => set('jsonLd', removeAt(jsonLd, index))} />
+                  <RemoveButton label={t('shared.pageSeo.removeStructuredDataBlock')} onClick={() => set('jsonLd', removeAt(jsonLd, index))} />
                 </div>
                 {problem && <p role="alert" className={styles.error}>{problem}</p>}
               </div>
             )
           })}
-          <AddButton label="Add structured data" disabled={jsonLd.length >= 16}
+          <AddButton label={t('shared.pageSeo.addStructuredData')} disabled={jsonLd.length >= 16}
             onClick={() => set('jsonLd', [...jsonLd, ''])} />
         </div>
       </section>
@@ -250,8 +253,9 @@ const REL_OPTIONS = PAGE_HEAD_LINK_RELS.map((rel) => ({ value: rel, label: rel }
 const AS_OPTIONS = PAGE_HEAD_PRELOAD_AS.map((as) => ({ value: as, label: as }))
 
 function InheritedList({ values }: { values?: string[] }) {
+  const t = useT()
   if (!values?.length) return null
-  return <div className={styles.inheritedList}><span>Inherited</span><ul>{values.map((value, i) => <li key={i}>{value}</li>)}</ul></div>
+  return <div className={styles.inheritedList}><span>{t('shared.pageSeo.inherited')}</span><ul>{values.map((value, i) => <li key={i}>{value}</li>)}</ul></div>
 }
 
 function LinkEditor({ link, onChange, onRemove }: {
@@ -259,45 +263,46 @@ function LinkEditor({ link, onChange, onRemove }: {
   onChange: (next: PageHeadLink) => void
   onRemove: () => void
 }) {
+  const t = useT()
   const imageLink = link.rel === 'icon' || link.rel === 'apple-touch-icon' || link.rel === 'mask-icon'
     || (link.rel === 'preload' && link.as === 'image')
-  const field = (key: 'type' | 'title' | 'hreflang' | 'media' | 'sizes', label: string, placeholder: string) => (
-    <Input fieldSize="sm" aria-label={`Link ${label}`} placeholder={placeholder} maxLength={LINK_LIMITS[key]} value={link[key] ?? ''}
+  const field = (key: 'type' | 'title' | 'hreflang' | 'media' | 'sizes', labelKey: TranslationKey, placeholderKey: TranslationKey) => (
+    <Input fieldSize="sm" aria-label={t('shared.pageSeo.linkFieldAria', { field: t(labelKey) })} placeholder={t(placeholderKey)} maxLength={LINK_LIMITS[key]} value={link[key] ?? ''}
       onChange={(event) => onChange({ ...link, [key]: event.target.value })} />
   )
   return (
     <div className={styles.linkCard}>
       <div className={styles.listRow}>
-        <Select fieldSize="sm" aria-label="Link rel" value={link.rel} options={REL_OPTIONS}
+        <Select fieldSize="sm" aria-label={t('shared.pageSeo.linkRel')} value={link.rel} options={REL_OPTIONS}
           onChange={(event) => {
             const rel = event.target.value as PageHeadLinkRel
             // A preload needs a destination; anything else must not carry one.
             const { as: _as, ...rest } = link
             onChange(rel === 'preload' ? { ...rest, rel, as: link.as ?? 'font' } : { ...rest, rel })
           }} />
-        {!imageLink && <Input fieldSize="sm" aria-label="Link URL" placeholder="URL" maxLength={2048} value={link.href}
+        {!imageLink && <Input fieldSize="sm" aria-label={t('shared.pageSeo.linkUrl')} placeholder="URL" maxLength={2048} value={link.href}
           onChange={(event) => onChange({ ...link, href: event.target.value })} />}
-        <RemoveButton label="Remove link" onClick={onRemove} />
+        <RemoveButton label={t('shared.pageSeo.removeLink')} onClick={onRemove} />
       </div>
-      {imageLink && <SeoImageField label="Link image" value={link.href} onChange={(href) => onChange({ ...link, href })} />}
+      {imageLink && <SeoImageField label={t('shared.pageSeo.linkImage')} value={link.href} onChange={(href) => onChange({ ...link, href })} />}
       <div className={styles.linkDetails}>
         {link.rel === 'preload' && (
-          <Select fieldSize="sm" aria-label="Link as" value={link.as} options={AS_OPTIONS}
+          <Select fieldSize="sm" aria-label={t('shared.pageSeo.linkAs')} value={link.as} options={AS_OPTIONS}
             onChange={(event) => onChange({ ...link, as: event.target.value as PageHeadPreloadAs })} />
         )}
-        {field('type', 'type', 'Type, e.g. font/woff2')}
-        {link.rel === 'alternate' && field('hreflang', 'language', 'Language, e.g. de')}
-        {field('title', 'title', 'Title')}
-        {field('media', 'media', 'Media query')}
-        {(link.rel === 'icon' || link.rel === 'apple-touch-icon') && field('sizes', 'sizes', 'Sizes, e.g. 180x180')}
-        <Select fieldSize="sm" aria-label="Link crossorigin" value={link.crossorigin ?? ''}
+        {field('type', 'shared.pageSeo.linkFieldType', 'shared.pageSeo.linkFieldTypePlaceholder')}
+        {link.rel === 'alternate' && field('hreflang', 'shared.pageSeo.linkFieldLanguage', 'shared.pageSeo.linkFieldLanguagePlaceholder')}
+        {field('title', 'shared.pageSeo.linkFieldTitle', 'shared.pageSeo.linkFieldTitlePlaceholder')}
+        {field('media', 'shared.pageSeo.linkFieldMedia', 'shared.pageSeo.linkFieldMediaPlaceholder')}
+        {(link.rel === 'icon' || link.rel === 'apple-touch-icon') && field('sizes', 'shared.pageSeo.linkFieldSizes', 'shared.pageSeo.linkFieldSizesPlaceholder')}
+        <Select fieldSize="sm" aria-label={t('shared.pageSeo.linkCrossorigin')} value={link.crossorigin ?? ''}
           onChange={(event) => {
             const value = event.target.value
             const { crossorigin: _drop, ...rest } = link
             onChange(value === 'anonymous' || value === 'use-credentials' ? { ...rest, crossorigin: value } : rest)
           }}
           options={[
-            { value: '', label: 'No crossorigin' },
+            { value: '', label: t('shared.pageSeo.noCrossorigin') },
             { value: 'anonymous', label: 'crossorigin' },
             { value: 'use-credentials', label: 'use-credentials' },
           ]} />
@@ -334,8 +339,9 @@ function TextRow({ label, value, maxLength, inherited, placeholder, hint, multil
   multiline?: boolean
   onChange: (next: string) => void
 }) {
+  const t = useT()
   return (
-    <Row label={label} hint={!value && inherited ? ['Inherited.', hint].filter(Boolean).join(' ') : hint}>
+    <Row label={label} hint={!value && inherited ? [t('shared.pageSeo.inheritedPrefix'), hint].filter(Boolean).join(' ') : hint}>
       {(id) => multiline
         ? <Textarea id={id} fieldSize="sm" rows={3} resize="vertical" maxLength={maxLength} value={value ?? ''} placeholder={inherited || placeholder}
             onChange={(event) => onChange(event.target.value)} />
@@ -346,10 +352,11 @@ function TextRow({ label, value, maxLength, inherited, placeholder, hint, multil
 }
 
 function AddButton({ label, disabled, onClick }: { label: string; disabled?: boolean; onClick: () => void }) {
+  const t = useT()
   return (
     <div>
       <Button variant="secondary" size="xs" type="button" disabled={disabled} onClick={onClick}
-        tooltip={disabled ? 'This list is full.' : undefined}>
+        tooltip={disabled ? t('shared.pageSeo.listFull') : undefined}>
         <PlusIcon size={12} aria-hidden="true" />
         {label}
       </Button>

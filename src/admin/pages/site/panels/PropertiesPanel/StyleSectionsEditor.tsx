@@ -38,6 +38,7 @@ import {
 } from './cssControlTypes'
 import { hasStyleValue } from './styleValueUtils'
 import { useEditorPreference } from '@site/preferences/editorPreferences'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import styles from './StyleRuleComposer.module.css'
 import sectionStyles from '@ui/components/Section/Section.module.css'
 
@@ -55,9 +56,14 @@ const BORDER_CONTROLS = new Set<keyof CSSPropertyBag>([
   'outline', 'outlineOffset',
 ])
 
-const ROW_LABELS: Partial<Record<keyof CSSPropertyBag, string>> = {
-  visibility: 'Visible', backgroundColor: 'Fill', backgroundImage: 'Image', borderRadius: 'Radius',
-  fontFamily: 'Font', fontWeight: 'Weight', letterSpacing: 'Spacing',
+const ROW_LABELS: Partial<Record<keyof CSSPropertyBag, TranslationKey>> = {
+  visibility: 'site.properties.rowLabels.visibility',
+  backgroundColor: 'site.properties.rowLabels.backgroundColor',
+  backgroundImage: 'site.properties.rowLabels.backgroundImage',
+  borderRadius: 'site.properties.rowLabels.borderRadius',
+  fontFamily: 'site.properties.rowLabels.fontFamily',
+  fontWeight: 'site.properties.rowLabels.fontWeight',
+  letterSpacing: 'site.properties.rowLabels.letterSpacing',
 }
 
 const STANDING_ROWS: Record<string, ReadonlyArray<keyof CSSPropertyBag>> = {
@@ -111,6 +117,7 @@ export function StyleSectionsEditor({
   onPreview,
   onClearPreview,
 }: StyleSectionsEditorProps) {
+  const t = useT()
   const visibleStyleSections = getVisibleStyleSections(styleQuery, textElement)
 
   // Default open/closed state for every section, from the user preference.
@@ -152,7 +159,7 @@ export function StyleSectionsEditor({
         </div>
       )}
       {visibleStyleSections.length === 0 && styleQuery.trim() && (
-        <div className={styles.noStyleMatches}>No matching styles.</div>
+        <div className={styles.noStyleMatches}>{t('site.properties.styleSections.noMatching')}</div>
       )}
     </div>
   )
@@ -194,6 +201,7 @@ function StyleSectionGroup({
   onPreview,
   onClearPreview,
 }: StyleSectionGroupProps) {
+  const t = useT()
   const [pending, setPending] = useState<keyof CSSPropertyBag>()
   const standing = STANDING_ROWS[section.id]
   const extras = section.id === LAYOUT_SECTION_ID ? EXTRA_LAYOUT_PROPERTIES
@@ -215,7 +223,8 @@ function StyleSectionGroup({
     <Section
       headerAction={extras.length > 0 ? (expand) => (
         <SectionPropertyMenu
-          sectionTitle={section.title}
+          sectionTitle={t(section.title)}
+          isEffects={section.id === 'effects'}
           properties={extras}
           storedStyles={storedStyles}
           currentStyles={currentStyles}
@@ -226,7 +235,7 @@ function StyleSectionGroup({
           }}
         />
       ) : undefined}
-      title={section.title}
+      title={t(section.title)}
       icon={section.icon}
       defaultOpen={defaultOpen}
       empty={!searching && standing?.length === 0 && rows.length === 0}
@@ -234,12 +243,12 @@ function StyleSectionGroup({
       flush
       indicator={setCount > 0}
       indicatorTestId={`class-style-section-dot-${section.id}`}
-      meta={setCount > 0 ? `${setCount} set` : undefined}
+      meta={setCount > 0 ? t('site.properties.styleSections.setCount', { count: setCount }) : undefined}
     >
       <div className={sectionStyles.sectionBody}>
         {section.id === SPACING_SECTION_ID ? (
           <div className={styles.spacingGroup}>
-            <span className={styles.spacingLabel}>Spacing</span>
+            <span className={styles.spacingLabel}>{t('site.properties.sections.spacing')}</span>
             <SpacingBoxControl
               key={activeTab}
               storedStyles={storedStyles}
@@ -314,11 +323,17 @@ function StyleSectionGroup({
           if (prop === 'visibility') {
             const visibility = currentStyles.visibility
             return (
-              <LabeledControl key={prop} label="Visible" isSet={hasStyleValue(storedStyles.visibility)}>
+              <LabeledControl key={prop} label={t('site.properties.rowLabels.visibility')} isSet={hasStyleValue(storedStyles.visibility)}>
                 <SegmentedControl
-                  fullWidth aria-label="Visible"
+                  fullWidth aria-label={t('site.properties.rowLabels.visibility')}
                   value={String(visibility ?? 'visible')}
-                  options={[{ value: 'visible', label: 'Yes' }, { value: 'hidden', label: 'No' },
+                  options={[{
+                    value: 'visible',
+                    label: t('site.properties.styleSections.yes'),
+                  }, {
+                    value: 'hidden',
+                    label: t('site.properties.styleSections.no'),
+                  },
                     ...(hasStyleValue(visibility) && visibility !== 'visible' && visibility !== 'hidden'
                       ? [{ value: String(visibility), label: String(visibility) }] : [])]}
                   onChange={(value) => onChange('visibility', value)}
@@ -338,7 +353,7 @@ function StyleSectionGroup({
             <ClassPropertyRow
               key={`${activeTab}-${String(prop)}`}
               property={prop}
-              labelText={ROW_LABELS[prop]}
+              labelText={ROW_LABELS[prop] ? t(ROW_LABELS[prop]) : undefined}
               value={isSet ? storedValue : undefined}
               placeholder={!isSet ? fallbackValue : undefined}
               fontFamilyValue={currentStyles.fontFamily}
@@ -354,7 +369,7 @@ function StyleSectionGroup({
           )
         })}
         {borderVisible && (
-          <LabeledControl label="Border" isSet={section.properties.some((prop) => BORDER_CONTROLS.has(prop) && hasStyleValue(storedStyles[prop]))}>
+          <LabeledControl label={t('site.properties.styleSections.border')} isSet={section.properties.some((prop) => BORDER_CONTROLS.has(prop) && hasStyleValue(storedStyles[prop]))}>
             <BorderPopoutRow activeTab={activeTab} storedStyles={storedStyles} currentStyles={currentStyles}
               onChangeMany={onChangeMany} onChange={onChange}
               onPreview={onPreview} onClearPreview={onClearPreview} />
@@ -384,12 +399,14 @@ function getVisibleStyleSections(query: string, textElement: boolean): ReadonlyA
 }
 
 function sectionMatchesQuery(section: ClassStyleSectionDefinition, query: string): boolean {
-  return section.id.toLowerCase().includes(query) || section.title.toLowerCase().includes(query)
+  return section.id.toLowerCase().includes(query)
+    || translateNow(section.title).toLowerCase().includes(query)
 }
 
 function propertyMatchesQuery(prop: keyof CSSPropertyBag, query: string): boolean {
   const raw = String(prop).toLowerCase()
   const label = cssPropertyLabel(String(prop)).toLowerCase()
-  const visibleLabel = ROW_LABELS[prop]?.toLowerCase()
+  const rowLabel = ROW_LABELS[prop]
+  const visibleLabel = rowLabel ? translateNow(rowLabel).toLowerCase() : undefined
   return raw.includes(query) || label.includes(query) || Boolean(visibleLabel?.includes(query))
 }

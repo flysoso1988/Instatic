@@ -26,6 +26,7 @@ import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { useEditorPreference } from '@site/preferences/editorPreferences'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
+import { useT } from '@admin/i18n'
 import styles from './LayoutSection.module.css'
 
 interface PrimarySegment {
@@ -68,6 +69,7 @@ export function DropdownSwitcher({
   onPreview,
   onClearPreview,
 }: DropdownSwitcherProps) {
+  const t = useT()
   const [menuOpen, setMenuOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -105,7 +107,7 @@ export function DropdownSwitcher({
       align="end"
       side="bottom"
       offset={6}
-      ariaLabel={`${capitalized} values`}
+      ariaLabel={t('site.properties.dropdown.valuesAria', { property: capitalized })}
       onClose={closeMenu}
       onMouseLeave={previewActive ? onClearPreview : undefined}
     >
@@ -145,7 +147,7 @@ export function DropdownSwitcher({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label={`${capitalized}: ${value}`}
-            tooltip={`Change ${property} value`}
+            tooltip={t('site.properties.dropdown.changeValueTooltip', { property })}
             className={styles.displayChip}
             onClick={toggleMenu}
           >
@@ -156,8 +158,8 @@ export function DropdownSwitcher({
             variant="secondary"
             size="sm"
             iconOnly
-            aria-label={`Clear ${property} (${value})`}
-            tooltip={`Clear ${property}`}
+            aria-label={t('site.properties.dropdown.clearValueAria', { property, value })}
+            tooltip={t('site.properties.dropdown.clearTooltip', { property })}
             className={styles.displayChipClear}
             onClick={onClear}
           >
@@ -198,8 +200,8 @@ export function DropdownSwitcher({
             iconOnly
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label={`More ${property} values`}
-            tooltip={`More ${property} values`}
+            aria-label={t('site.properties.dropdown.moreValues', { property })}
+            tooltip={t('site.properties.dropdown.moreValues', { property })}
             className={trailingClassName}
             onClick={toggleMenu}
           >

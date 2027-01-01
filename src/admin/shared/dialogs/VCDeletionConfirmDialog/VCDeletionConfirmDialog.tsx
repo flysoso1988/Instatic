@@ -11,6 +11,7 @@
  */
 
 import { useRef } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import type { VCDeletionImpact, VCRefUsage } from '@core/visualComponents'
@@ -27,6 +28,7 @@ export function VCDeletionConfirmDialog({
   onCancel,
   onConfirm,
 }: VCDeletionConfirmDialogProps) {
+  const t = useT()
   const confirmRef = useRef<HTMLButtonElement>(null)
 
   const pageUsages = impact.usages.filter(
@@ -42,13 +44,13 @@ export function VCDeletionConfirmDialog({
       open
       onClose={onCancel}
       tone="danger"
-      title="Delete component?"
+      title={t('shared.vcDeletion.title')}
       size="lg"
       initialFocusRef={confirmRef}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             ref={confirmRef}
@@ -57,28 +59,23 @@ export function VCDeletionConfirmDialog({
             type="button"
             onClick={onConfirm}
           >
-            Delete component
+            {t('shared.vcDeletion.confirm')}
           </Button>
         </>
       }
     >
       <p className={styles.summary}>
-        <span className={styles.summaryStrong}>{impact.vc.name}</span>{' '}
-        is used in {buildUsageSummary(impact.pageCount, impact.vcCount)}{' '}
-        (
+        <span className={styles.summaryStrong}>{impact.vc.name}</span>
+        {t('shared.vcDeletion.isUsedIn', { summary: buildUsageSummary(impact.pageCount, impact.vcCount) })}
         <span className={styles.summaryStrong}>{impact.usages.length}</span>
-        {' '}
-        {impact.usages.length === 1 ? 'instance' : 'instances'}
-        ).
+        {t('shared.vcDeletion.instancesSuffix', { count: impact.usages.length })}
       </p>
-      <p className={styles.subline}>
-        Proceeding will delete the component and remove every reference from the site.
-      </p>
+      <p className={styles.subline}>{t('shared.vcDeletion.subline')}</p>
 
       {pageUsages.length > 0 && (
         <div className={styles.usageGroup}>
-          <div className={styles.groupHeader}>In pages</div>
-          <ul className={styles.usageList} aria-label="Pages using this component">
+          <div className={styles.groupHeader}>{t('shared.vcDeletion.inPages')}</div>
+          <ul className={styles.usageList} aria-label={t('shared.vcDeletion.pagesAria')}>
             {pageUsages.map((usage) => (
               <li key={`page:${usage.source.pageId}:${usage.source.nodeId}`} className={styles.usageItem}>
                 <span className={styles.usageScope}>{usage.source.pageTitle}</span>
@@ -93,8 +90,8 @@ export function VCDeletionConfirmDialog({
 
       {vcUsages.length > 0 && (
         <div className={styles.usageGroup}>
-          <div className={styles.groupHeader}>In other components</div>
-          <ul className={styles.usageList} aria-label="Other components using this component">
+          <div className={styles.groupHeader}>{t('shared.vcDeletion.inOtherComponents')}</div>
+          <ul className={styles.usageList} aria-label={t('shared.vcDeletion.otherComponentsAria')}>
             {vcUsages.map((usage) => (
               <li key={`vc:${usage.source.vcId}:${usage.source.nodeId}`} className={styles.usageItem}>
                 <span className={styles.usageScope}>{usage.source.vcName}</span>
@@ -123,10 +120,15 @@ export function VCDeletionConfirmDialog({
 function buildUsageSummary(pageCount: number, vcCount: number): string {
   const parts: string[] = []
   if (pageCount > 0) {
-    parts.push(`${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`)
+    parts.push(translateNow('shared.vcDeletion.pageCount', { count: pageCount }))
   }
   if (vcCount > 0) {
-    parts.push(`${vcCount} ${vcCount === 1 ? 'component' : 'components'}`)
+    parts.push(translateNow('shared.vcDeletion.componentCount', { count: vcCount }))
   }
-  return parts.join(' and ')
+  return parts.length === 2
+    ? translateNow('shared.vcDeletion.pagesAndComponents', {
+        pages: parts[0] ?? '',
+        components: parts[1] ?? '',
+      })
+    : (parts[0] ?? '')
 }

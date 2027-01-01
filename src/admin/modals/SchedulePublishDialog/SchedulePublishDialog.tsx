@@ -20,6 +20,7 @@ import {
   cancelCmsDataRowSchedule,
 } from '@core/persistence'
 import type { DataRow } from '@core/data/schemas'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Dialog } from '@ui/components/Dialog'
 import { Button } from '@ui/components/Button'
 import { DateTimePicker } from '@ui/components/DateTimePicker'
@@ -64,7 +65,7 @@ async function schedulePublish(
     onClose()
   } catch (err) {
     console.error('[schedule-dialog] Schedule failed:', err)
-    const message = getErrorMessage(err, 'Failed to schedule publish')
+    const message = getErrorMessage(err, translateNow('content.schedule.failed'))
     setError(message)
   } finally {
     setBusy(false)
@@ -86,7 +87,7 @@ async function cancelSchedule(
     onClose()
   } catch (err) {
     console.error('[schedule-dialog] Cancel schedule failed:', err)
-    const message = getErrorMessage(err, 'Failed to cancel schedule')
+    const message = getErrorMessage(err, translateNow('content.schedule.cancelFailed'))
     setError(message)
   } finally {
     setBusy(false)
@@ -101,6 +102,7 @@ export function SchedulePublishDialog({
   entityLabel,
   onScheduled,
 }: SchedulePublishDialogProps) {
+  const t = useT()
   const initialValue = currentScheduledAt ? new Date(currentScheduledAt) : null
 
   const [error, setError] = useState<string | null>(null)
@@ -110,7 +112,7 @@ export function SchedulePublishDialog({
 
   async function handleConfirm(next: Date) {
     if (next.getTime() <= Date.now()) {
-      setError('Scheduled time must be in the future.')
+      setError(t('content.schedule.mustBeFuture'))
       return
     }
     await schedulePublish(rowId, next, setBusy, setError, onScheduled, onClose)
@@ -124,8 +126,8 @@ export function SchedulePublishDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={isAlreadyScheduled ? `Reschedule this ${entityLabel}` : `Schedule this ${entityLabel}`}
-      eyebrow="Publish later"
+      title={t(isAlreadyScheduled ? 'content.schedule.reschedule' : 'content.schedule.schedule', { label: entityLabel })}
+      eyebrow={t('content.schedule.eyebrow')}
       // The picker has its own internal Cancel / Confirm buttons + an
       // optional "Cancel schedule" action for already-scheduled rows.
       // We don't render a separate Dialog footer to avoid two button
@@ -136,7 +138,7 @@ export function SchedulePublishDialog({
         onCancel={onClose}
         onConfirm={handleConfirm}
         minDate={new Date()}
-        ariaLabel={`Schedule when to publish this ${entityLabel}`}
+        ariaLabel={t('content.schedule.pickerAria', { label: entityLabel })}
       />
       {isAlreadyScheduled && (
         <div className={styles.cancelRow}>
@@ -146,7 +148,7 @@ export function SchedulePublishDialog({
             disabled={busy}
             onClick={handleCancelSchedule}
           >
-            Cancel current schedule
+            {t('content.schedule.cancelCurrent')}
           </Button>
         </div>
       )}

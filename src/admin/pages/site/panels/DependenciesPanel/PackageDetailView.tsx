@@ -20,6 +20,7 @@ import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
 import { formatBytes } from '@core/utils/formatBytes'
 import type { RegistryPackageDetails, RegistrySearchHit, RegistryVersionInfo } from '@core/registry'
+import { t as translateNow, useT } from '@admin/i18n'
 import { formatCount, formatDate, timeAgo } from './format'
 import { InstallControl } from './InstallControl'
 import { PackageDetailSkeleton } from './PackageSkeletons'
@@ -49,7 +50,7 @@ type DetailTab = 'readme' | 'versions' | 'deps' | 'security'
 /** One rule for every stat tile: a number renders, a pending read shows "…", anything else is unknown. */
 function statValue(value: number | null | undefined, loading: boolean, format: (value: number) => string): string {
   if (typeof value === 'number') return format(value)
-  return loading ? '…' : 'unknown'
+  return loading ? '…' : translateNow('common.unknown')
 }
 
 interface PackageDetailViewProps {
@@ -63,6 +64,7 @@ interface PackageDetailViewProps {
 }
 
 export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack }: PackageDetailViewProps) {
+  const t = useT()
   const details = usePackageDetails(name)
   const hit = usePackageHit(name, knownHit)
   const downloads = usePackageDownloads(name)
@@ -79,7 +81,15 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
   return (
     <div className={styles.detail} style={tintStyle(name)} data-testid={`package-detail-${name}`}>
       <div className={styles.bar}>
-        <Button variant="ghost" size="xs" iconOnly onClick={onBack} aria-label="Back" tooltip="Back" data-testid="package-detail-back">
+        <Button
+          variant="ghost"
+          size="xs"
+          iconOnly
+          onClick={onBack}
+          aria-label={t('site.dependencies.back')}
+          tooltip={t('site.dependencies.back')}
+          data-testid="package-detail-back"
+        >
           <ArrowLeftIcon size={11} aria-hidden="true" />
         </Button>
         <span className={styles.barTitle}>{name}</span>
@@ -89,7 +99,7 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
             href={`https://www.npmjs.com/package/${name}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Open on npmjs.com"
+            aria-label={t('site.dependencies.openOnNpm')}
           >
             <ExternalLinkSolidIcon size={11} aria-hidden="true" />
           </a>
@@ -102,7 +112,7 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
           <div className={styles.pad}>
             <StaticTile className={tileStyles.errorTile} role="alert">
               <span>{details.error}</span>
-              <Button variant="secondary" size="xs" onClick={details.refresh}>Retry</Button>
+              <Button variant="secondary" size="xs" onClick={details.refresh}>{t('common.retry')}</Button>
             </StaticTile>
           </div>
         )}
@@ -130,16 +140,20 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
 
             <div className={styles.stats}>
               <TileGrid columns={2}>
-                <StatTile label="Weekly downloads" value={statValue(weekly, downloads.loading || hit.loading, formatCount)}>
+                <StatTile label={t('site.dependencies.stats.weeklyDownloads')} value={statValue(weekly, downloads.loading || hit.loading, formatCount)}>
                   <DownloadsSparkline daily={downloads.data?.daily ?? null} />
                 </StatTile>
-                <StatTile label="Dependents" value={statValue(hit.data?.dependents, hit.loading, formatCount)} sub="packages rely on it" />
                 <StatTile
-                  label="Unpacked size"
-                  value={statValue(latestInfo?.unpackedSize, false, formatBytes)}
-                  sub={latestInfo?.fileCount ? `${latestInfo.fileCount} files` : undefined}
+                  label={t('site.dependencies.stats.dependents')}
+                  value={statValue(hit.data?.dependents, hit.loading, formatCount)}
+                  sub={t('site.dependencies.stats.dependentsSub')}
                 />
-                <StatTile label="Last publish" value={timeAgo(published)} sub={formatDate(published)} />
+                <StatTile
+                  label={t('site.dependencies.stats.unpackedSize')}
+                  value={statValue(latestInfo?.unpackedSize, false, formatBytes)}
+                  sub={latestInfo?.fileCount ? t('site.dependencies.stats.fileCount', { count: latestInfo.fileCount }) : undefined}
+                />
+                <StatTile label={t('site.dependencies.stats.lastPublish')} value={timeAgo(published)} sub={formatDate(published)} />
               </TileGrid>
             </div>
 
@@ -150,10 +164,10 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
                 value={tab}
                 onChange={setTab}
                 options={[
-                  { value: 'readme', label: 'Readme', icon: <BookOpenSolidIcon size={10} aria-hidden="true" /> },
-                  { value: 'versions', label: 'Versions', icon: <FilesStack2SolidIcon size={10} aria-hidden="true" /> },
-                  { value: 'deps', label: 'Deps', icon: <PlugSolidIcon size={10} aria-hidden="true" /> },
-                  { value: 'security', label: 'Security', icon: <LockSolidIcon size={10} aria-hidden="true" /> },
+                  { value: 'readme', label: t('site.dependencies.tabs.readme'), icon: <BookOpenSolidIcon size={10} aria-hidden="true" /> },
+                  { value: 'versions', label: t('site.dependencies.tabs.versions'), icon: <FilesStack2SolidIcon size={10} aria-hidden="true" /> },
+                  { value: 'deps', label: t('site.dependencies.tabs.deps'), icon: <PlugSolidIcon size={10} aria-hidden="true" /> },
+                  { value: 'security', label: t('site.dependencies.tabs.security'), icon: <LockSolidIcon size={10} aria-hidden="true" /> },
                 ]}
               />
             </div>
@@ -184,6 +198,7 @@ export function PackageDetailView({ name, hit: knownHit, publicNpm, deps, onBack
 }
 
 function VersionsList({ details }: { details: RegistryPackageDetails }) {
+  const t = useT()
   const [showAll, setShowAll] = useState(false)
   const tagByVersion = new Map<string, string>()
   for (const [tag, version] of Object.entries(details.distTags)) tagByVersion.set(version, tag)
@@ -195,30 +210,36 @@ function VersionsList({ details }: { details: RegistryPackageDetails }) {
         <div key={info.version} className={styles.versionRow} data-deprecated={info.deprecated ? 'true' : undefined}>
           <span className={styles.mono}>{info.version}</span>
           {tagByVersion.has(info.version) && <StatusBadge label={tagByVersion.get(info.version) ?? ''} />}
-          {info.deprecated && <StatusBadge label="deprecated" tone="danger" />}
+          {info.deprecated && <StatusBadge label={t('site.dependencies.deprecated')} tone="danger" />}
           <span className={styles.versionMeta}>{info.unpackedSize === null ? '' : formatBytes(info.unpackedSize)}</span>
           <span className={styles.versionMeta}>{formatDate(info.date)}</span>
         </div>
       ))}
       {!showAll && details.versions.length > limit && (
         <Button variant="ghost" size="xs" onClick={() => setShowAll(true)}>
-          Show all {details.versionCount} versions
+          {t('site.dependencies.showAllVersions', { count: details.versionCount })}
         </Button>
       )}
       {showAll && details.versionCount > details.versions.length && (
-        <span className={styles.versionNote}>Showing the newest {details.versions.length} of {details.versionCount} versions.</span>
+        <span className={styles.versionNote}>
+          {t('site.dependencies.showingNewest', {
+            shown: details.versions.length,
+            total: details.versionCount,
+          })}
+        </span>
       )}
     </div>
   )
 }
 
 function DependencyList({ info }: { info: RegistryVersionInfo | null }) {
+  const t = useT()
   const groups: Array<[label: string, entries: Array<[string, string]>]> = [
     ['dependencies', Object.entries(info?.dependencies ?? {})],
     ['peerDependencies', Object.entries(info?.peerDependencies ?? {})],
   ].filter((group): group is [string, Array<[string, string]>] => group[1].length > 0)
   if (groups.length === 0) {
-    return <p className={styles.note}>No dependencies. This package is self-contained.</p>
+    return <p className={styles.note}>{t('site.dependencies.noDependencies')}</p>
   }
   return (
     <div className={styles.depGroups}>
@@ -238,15 +259,20 @@ function DependencyList({ info }: { info: RegistryVersionInfo | null }) {
 }
 
 function AdvisoryList({ name, version, publicNpm }: { name: string; version: string; publicNpm: boolean }) {
+  const t = useT()
   const advisories = usePackageAdvisories(publicNpm ? name : null, version)
-  if (!publicNpm) return <p className={styles.note}>Security advisories are only looked up for the public npm registry.</p>
+  if (!publicNpm) {
+    return <p className={styles.note}>{t('site.dependencies.advisories.publicOnly')}</p>
+  }
   if (advisories.error) return <p className={styles.note}>{advisories.error}</p>
-  if (advisories.loading || !advisories.data) return <p className={styles.note}>Checking OSV…</p>
+  if (advisories.loading || !advisories.data) {
+    return <p className={styles.note}>{t('site.dependencies.advisories.checking')}</p>
+  }
   if (advisories.data.length === 0) {
     return (
       <div className={styles.secureNote}>
         <CheckIcon size={11} aria-hidden="true" />
-        No known vulnerabilities for {name}@{version} (OSV).
+        {t('site.dependencies.advisories.none', { package: `${name}@${version}` })}
       </div>
     )
   }

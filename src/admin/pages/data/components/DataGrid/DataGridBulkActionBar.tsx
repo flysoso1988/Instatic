@@ -4,6 +4,7 @@
  * export, and delete actions over the current selection.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { FloatingActionBar } from '@ui/components/FloatingActionBar'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
@@ -30,16 +31,17 @@ export function DataGridBulkActionBar({
   onExport,
   onDelete,
 }: DataGridBulkActionBarProps): ReactElement {
+  const t = useT()
   // Publishing only exists on main — the bulk publish stays visible but
   // disabled with the reason while a branch is active.
   const branchGate = useBranchPublishGate()
   return (
     <FloatingActionBar
       open={selectedCount > 0}
-      ariaLabel="Bulk row actions"
-      label={<><strong>{selectedCount}</strong> selected</>}
+      ariaLabel={t('data.bulk.ariaLabel')}
+      label={<><strong>{selectedCount}</strong> {t('data.bulk.selected')}</>}
       onClose={onClearSelection}
-      closeLabel="Clear selection"
+      closeLabel={t('data.bulk.clearSelection')}
     >
       {hasPublishWorkflow && onSetStatus != null && (
         <>
@@ -52,7 +54,7 @@ export function DataGridBulkActionBar({
             tooltip={branchGate.reason ?? undefined}
             onClick={() => onSetStatus('published')}
           >
-            Publish
+            {t('data.actions.publish')}
           </Button>
           <Button
             variant="ghost"
@@ -61,7 +63,7 @@ export function DataGridBulkActionBar({
             className={styles.bulkBarBtn}
             onClick={() => onSetStatus('draft')}
           >
-            Move to draft
+            {t('data.actions.moveToDraft')}
           </Button>
         </>
       )}
@@ -74,7 +76,7 @@ export function DataGridBulkActionBar({
           onClick={onExport}
         >
           <ArrowDownIcon size={11} aria-hidden="true" />
-          Export
+          {t('data.actions.export')}
         </Button>
       )}
       {onDelete != null && (
@@ -88,7 +90,7 @@ export function DataGridBulkActionBar({
           onClick={onDelete}
         >
           <TrashSolidIcon size={11} aria-hidden="true" />
-          Delete
+          {t('common.delete')}
         </Button>
       )}
     </FloatingActionBar>

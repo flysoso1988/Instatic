@@ -24,6 +24,7 @@ import { useNarrowEditorChrome } from '@site/layout/responsiveChrome'
 import { Dialog } from '@ui/components/Dialog'
 import { Button } from '@ui/components/Button'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import styles from './AdminCanvasLayout.module.css'
 import type { RuntimeScriptValidationState } from '@admin/pages/site/hooks/useRuntimeScriptDiagnostics'
 
@@ -163,13 +164,14 @@ export function AdminCanvasEditorBody({
 }
 
 function ImportHtmlModalLoading() {
+  const t = useT()
   const closeModal = useEditorStore((s) => s.closeImportHtmlModal)
 
   return (
     <Dialog
       open={true}
       onClose={closeModal}
-      title="Import HTML"
+      title={t('site.layout.importHtmlTitle')}
       eyebrow="Instatic"
       size="lg"
       className={styles.importHtmlLoadingDialog}
@@ -177,18 +179,18 @@ function ImportHtmlModalLoading() {
       footer={
         <>
           <Button variant="secondary" type="button" onClick={closeModal}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="button" disabled>
-            Insert
+            {t('site.layout.insert')}
           </Button>
         </>
       }
     >
       <div className={styles.importHtmlLoadingColumns}>
-        <section className={styles.importHtmlLoadingPreviewColumn} aria-label="Tree preview">
+        <section className={styles.importHtmlLoadingPreviewColumn} aria-label={t('site.layout.treePreview')}>
           <div className={styles.importHtmlLoadingColumnHeader}>
-            <h3 className={styles.importHtmlLoadingColumnTitle}>Tree preview</h3>
+            <h3 className={styles.importHtmlLoadingColumnTitle}>{t('site.layout.treePreview')}</h3>
           </div>
           <div className={styles.importHtmlPreviewSkeleton} aria-hidden="true">
             <span className={styles.importHtmlPreviewSkeletonSummary} />
@@ -198,9 +200,9 @@ function ImportHtmlModalLoading() {
           </div>
         </section>
 
-        <section className={styles.importHtmlLoadingEditorColumn} aria-label="HTML source">
+        <section className={styles.importHtmlLoadingEditorColumn} aria-label={t('site.layout.htmlSource')}>
           <div className={styles.importHtmlLoadingColumnHeader}>
-            <h3 className={styles.importHtmlLoadingColumnTitle}>HTML</h3>
+            <h3 className={styles.importHtmlLoadingColumnTitle}>{t('site.layout.html')}</h3>
           </div>
           <div className={styles.importHtmlEditorSkeleton}>
             <CodeEditorSkeleton />
@@ -212,9 +214,10 @@ function ImportHtmlModalLoading() {
 }
 
 function SiteEditorLoadError({ message }: { message: string }) {
+  const t = useT()
   return (
     <section className={styles.canvasBootstrapError} role="alert">
-      <h1>Could not load CMS site</h1>
+      <h1>{t('site.layout.loadCmsSiteFailed')}</h1>
       <p>{message}</p>
     </section>
   )

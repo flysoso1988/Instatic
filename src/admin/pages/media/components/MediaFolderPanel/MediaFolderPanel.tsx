@@ -13,6 +13,7 @@
  *   - Rename / delete via the existing ExplorerItemContextMenu.
  */
 import { useState, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
 import { EmptyState } from '@ui/components/EmptyState'
@@ -65,41 +66,47 @@ import styles from './MediaFolderPanel.module.css'
 
 interface SmartFolderDescriptor {
   id: SmartFolderId
-  label: string
+  labelKey: TranslationKey
   icon: IconComponent
-  description: string
+  descriptionKey: TranslationKey
+  testId: string
 }
 
 const SMART_FOLDERS: SmartFolderDescriptor[] = [
   {
     id: SMART_MISSING_ALT,
-    label: 'Missing alt text',
+    labelKey: 'media.smartFolders.missingAlt',
     icon: WarningDiamondSolidIcon,
-    description: 'Image assets without a written alt text.',
+    descriptionKey: 'media.smartFolders.missingAltDescription',
+    testId: 'missing-alt-text',
   },
   {
     id: SMART_MISSING_TITLE,
-    label: 'Missing title',
+    labelKey: 'media.smartFolders.missingTitle',
     icon: CircleAlertSolidIcon,
-    description: 'Image assets with no title — the filename leaks into the UI.',
+    descriptionKey: 'media.smartFolders.missingTitleDescription',
+    testId: 'missing-title',
   },
   {
     id: SMART_UNTAGGED,
-    label: 'Untagged',
+    labelKey: 'media.smartFolders.untagged',
     icon: EraserSolidIcon,
-    description: 'Assets with no tags assigned.',
+    descriptionKey: 'media.smartFolders.untaggedDescription',
+    testId: 'untagged',
   },
   {
     id: SMART_LARGE_FILES,
-    label: 'Large files',
+    labelKey: 'media.smartFolders.largeFiles',
     icon: BoxStackSolidIcon,
-    description: 'Assets larger than 1 MiB — likely page-weight offenders.',
+    descriptionKey: 'media.smartFolders.largeFilesDescription',
+    testId: 'large-files',
   },
   {
     id: SMART_RECENTLY_REPLACED,
-    label: 'Recently replaced',
+    labelKey: 'media.smartFolders.recentlyReplaced',
     icon: ReloadIcon,
-    description: 'Assets whose binary has been swapped via "Replace file".',
+    descriptionKey: 'media.smartFolders.recentlyReplacedDescription',
+    testId: 'recently-replaced',
   },
 ]
 
@@ -119,6 +126,7 @@ interface RenameState {
 }
 
 export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
+  const t = useT()
   const currentUser = useCurrentAdminUser()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
@@ -214,11 +222,12 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
   return (
     <div className={styles.root} data-testid="media-folder-panel">
       <div className={styles.sectionHeader}>
-        <span className={styles.sectionLabel}>Library</span>
+        <span className={styles.sectionLabel}>{t('media.sidebar.sectionLibrary')}</span>
       </div>
-      <TreeContainer ariaLabel="Media library" className={styles.tree}>
+      <TreeContainer ariaLabel={t('media.library')} className={styles.tree}>
         <SentinelRow
-          label="All files"
+          label={t('media.canvas.allFiles')}
+          testId="all-files"
           icon={ImagesSolidIcon}
           selected={isSelected(FOLDER_ALL)}
           onSelect={() => workspace.setFolderSelection(FOLDER_ALL)}
@@ -233,11 +242,12 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
           return (
             <SentinelRow
               key={descriptor.id}
-              label={descriptor.label}
+              label={t(descriptor.labelKey)}
+              testId={descriptor.testId}
               icon={descriptor.icon}
               selected={isSelected(descriptor.id)}
               onSelect={() => workspace.setFolderSelection(descriptor.id)}
-              title={descriptor.description}
+              title={t(descriptor.descriptionKey)}
               meta={count}
             />
           )
@@ -245,14 +255,14 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
       </TreeContainer>
 
       <div className={styles.sectionHeader}>
-        <span className={styles.sectionLabel}>Folders</span>
+        <span className={styles.sectionLabel}>{t('media.sidebar.folders')}</span>
         {canWrite && (
           <Button
             variant="ghost"
             size="xs"
             iconOnly
-            tooltip="New folder"
-            aria-label="New root folder"
+            tooltip={t('media.folderPanel.newFolder')}
+            aria-label={t('media.folderPanel.newRootFolder')}
             onClick={() => startCreate(null)}
           >
             <PlusIcon size={13} />
@@ -274,11 +284,11 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
         <EmptyState
           compact
           plain
-          title="No folders yet"
-          description={canWrite ? 'Click + to create your first folder.' : 'No folders have been created yet.'}
+          title={t('media.folderPanel.noFoldersTitle')}
+          description={canWrite ? t('media.folderPanel.noFoldersHint') : t('media.folderPanel.noFoldersDescription')}
         />
       ) : (
-        <TreeContainer ariaLabel="Folder tree" className={styles.tree}>
+        <TreeContainer ariaLabel={t('media.folderTree')} className={styles.tree}>
           {rows.map((node) => (
             <FolderRowItem
               key={node.folder.id}
@@ -309,11 +319,12 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
       )}
 
       <div className={styles.sectionHeader}>
-        <span className={styles.sectionLabel}>System</span>
+        <span className={styles.sectionLabel}>{t('media.sidebar.sectionSystem')}</span>
       </div>
-      <TreeContainer ariaLabel="System folders" className={styles.tree}>
+      <TreeContainer ariaLabel={t('media.systemFolders')} className={styles.tree}>
         <SentinelRow
-          label="Trash"
+          label={t('media.trash')}
+          testId="trash"
           icon={TrashSolidIcon}
           selected={isSelected(FOLDER_TRASH)}
           onSelect={() => workspace.setFolderSelection(FOLDER_TRASH)}
@@ -324,7 +335,7 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
         <ExplorerItemContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          ariaLabel="Folder options"
+          ariaLabel={t('media.folderPanel.folderOptions')}
           onClose={() => setContextMenu(null)}
           onRename={() => {
             if (!canWrite) return
@@ -342,7 +353,7 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
           showDelete={canDelete}
           extraItems={canWrite ? [
             {
-              label: 'New subfolder',
+              label: t('media.folderPanel.newSubfolder'),
               icon: <PlusIcon size={13} />,
               action: () => {
                 const folderId = contextMenu.folderId
@@ -356,8 +367,8 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
 
       {renameFolder && renameState && (
         <ExplorerRenameDialog
-          title="Rename folder"
-          fieldLabel="Name"
+          title={t('media.folderPanel.renameFolder')}
+          fieldLabel={t('media.field.name')}
           initialValue={renameState.initialValue}
           onCancel={() => setRenameState(null)}
           onRename={async (payload) => {
@@ -373,6 +384,7 @@ export function MediaFolderPanel({ workspace }: MediaFolderPanelProps) {
 
 interface SentinelRowProps {
   label: string
+  testId: string
   icon: IconComponent
   selected: boolean
   onSelect: () => void
@@ -388,6 +400,7 @@ interface SentinelRowProps {
 
 function SentinelRow({
   label,
+  testId,
   icon,
   selected,
   onSelect,
@@ -398,8 +411,9 @@ function SentinelRow({
   onDragLeave,
   onDrop,
 }: SentinelRowProps) {
+  const t = useT()
   const ariaLabel = meta !== undefined
-    ? `${label} — ${meta} ${meta === 1 ? 'asset' : 'assets'}`
+    ? t('media.folderPanel.rowAria', { label, count: meta })
     : label
   return (
     <TreeRow
@@ -421,7 +435,7 @@ function SentinelRow({
           onSelect()
         }
       }}
-      data-testid={`media-folder-row-${label.toLowerCase().replace(/\s+/g, '-')}`}
+      data-testid={`media-folder-row-${testId}`}
     >
       <TreeChevron visible={false} />
       <TreeIconSlot icon={icon} />
@@ -554,6 +568,7 @@ interface CreateRowProps {
 }
 
 function CreateRow({ depth, value, onValueChange, onSubmit, onCancel }: CreateRowProps) {
+  const t = useT()
   return (
     <form
       className={styles.createRow}
@@ -564,9 +579,9 @@ function CreateRow({ depth, value, onValueChange, onSubmit, onCancel }: CreateRo
       <Input
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        placeholder="Folder name"
+        placeholder={t('media.folderPanel.folderNamePlaceholder')}
         autoFocus
-        aria-label="New folder name"
+        aria-label={t('media.folderPanel.newFolderName')}
         onKeyDown={(event) => { if (event.key === 'Escape') onCancel() }}
       />
     </form>

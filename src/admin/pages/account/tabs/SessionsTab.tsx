@@ -47,22 +47,22 @@ import styles from '../AccountPage.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { EmptyState } from '@ui/components/EmptyState'
 import { MonitorSolidIcon } from 'pixel-art-icons/icons/monitor-solid'
+import { t as translateNow, useFormat, useT } from '@admin/i18n'
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString()
-}
+type TranslateFn = ReturnType<typeof useT>
+type FormatFn = ReturnType<typeof useFormat>
 
-function formatLastSeen(value: string): string {
+function formatLastSeen(value: string, t: TranslateFn, format: FormatFn): string {
   const ms = Date.now() - new Date(value).getTime()
-  if (Number.isNaN(ms) || ms < 0) return formatDateTime(value)
+  if (Number.isNaN(ms) || ms < 0) return format.date(value)
   const minutes = Math.floor(ms / 60_000)
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return t('account.sessions.justNow')
+  if (minutes < 60) return t('account.sessions.minutesAgo', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  if (hours < 24) return t('account.sessions.hoursAgo', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
-  return formatDateTime(value)
+  if (days < 30) return t('account.sessions.daysAgo', { count: days })
+  return format.date(value)
 }
 
 async function revokeSessionHelper(
@@ -75,11 +75,11 @@ async function revokeSessionHelper(
 ): Promise<void> {
   try {
     await runStepUp(() => revokeCmsSession(session.id))
-    setStatus(`Signed out ${session.deviceLabel || 'device'}.`)
+    setStatus(translateNow('account.sessions.signedOutDevice', { device: session.deviceLabel || translateNow('account.sessions.deviceFallback') }))
     refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setActionError(getErrorMessage(err, 'Could not sign out device'))
+    setActionError(getErrorMessage(err, translateNow('account.sessions.couldNotSignOutDevice')))
   } finally {
     setBusy(null)
   }
@@ -96,26 +96,28 @@ async function revokeAllOthersHelper(
     const revokedCount = await runStepUp(() => logoutAllOtherCmsSessions())
     setStatus(
       revokedCount === 0
-        ? 'No other devices were signed in.'
-        : `Signed out ${revokedCount} other ${revokedCount === 1 ? 'device' : 'devices'}.`,
+        ? translateNow('account.sessions.noOtherDevices')
+        : translateNow('account.sessions.signedOutOthers', { count: revokedCount }),
     )
     refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setActionError(getErrorMessage(err, 'Could not sign out other devices'))
+    setActionError(getErrorMessage(err, translateNow('account.sessions.couldNotSignOutOthers')))
   } finally {
     setBusy(null)
   }
 }
 
 export function SessionsTab() {
+  const t = useT()
+  const format = useFormat()
   const { runStepUp } = useStepUp()
   const {
     data,
     loading,
     error: loadError,
     refresh,
-  } = useAsyncResource(() => listCmsSessions(), [], { fallbackError: 'Could not load sessions' })
+  } = useAsyncResource(() => listCmsSessions(), [], { fallbackError: t('account.sessions.loadFailed') })
   const sessions: CmsSession[] = data ?? []
   const [busy, setBusy] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
@@ -144,7 +146,7 @@ export function SessionsTab() {
   const otherCount = sessions.filter((s) => !s.isCurrent).length
 
   return (
-    <WorkspaceSection title="Active devices" actions={
+    <WorkspaceSection title={t('account.sessions.title')} actions={
       <Button
         type="button"
         variant="secondary"
@@ -153,14 +155,14 @@ export function SessionsTab() {
         onClick={() => void handleRevokeAllOthers()}
         data-testid="account-sessions-sign-out-others"
       >
-        <span>{busy === 'all' ? 'Signing out…' : 'Sign out everywhere else'}</span>
+        <span>{busy === 'all' ? t('account.sessions.signingOut') : t('account.sessions.signOutOthers')}</span>
       </Button>
     }>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {status && <p className={styles.cardStatus} role="status">{status}</p>}
 
       {loading ? (
-        <SkeletonRows count={4} rowHeight={36} ariaLabel="Loading sessions" />
+        <SkeletonRows count={4} rowHeight={36} ariaLabel={t('account.sessions.loading')} />
       ) : sessions.length === 0 ? (
         // The current session is always present, so this branch is only
         // reached on transient empty responses (e.g. the list raced with a
@@ -169,32 +171,32 @@ export function SessionsTab() {
         <EmptyState
           variant="centered"
           icon={<MonitorSolidIcon size={28} />}
-          title="No active sessions"
-          description="Devices signed in to your account appear here."
+          title={t('account.sessions.emptyTitle')}
+          description={t('account.sessions.emptyDescription')}
         />
       ) : (
-        <DataTable className={cn(auditTable.table, styles.recordTable)} aria-label="Active sessions" density="compact">
+        <DataTable className={cn(auditTable.table, styles.recordTable)} aria-label={t('account.sessions.tableLabel')} density="compact">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">Device</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.wideColumn}>IP</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.wideColumn}>Last active</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.actionsHeader}>Actions</DataTableHeader>
+              <DataTableHeader scope="col">{t('account.sessions.colDevice')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.wideColumn}>{t('account.sessions.colIp')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.wideColumn}>{t('account.sessions.colLastActive')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.actionsHeader}>{t('account.sessions.colActions')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
             {sessions.map((session) => {
-              const labelText = session.deviceLabel || 'Unknown device'
-              const ip = session.ipAddress ?? 'unknown'
-              const lastActive = session.isCurrent ? 'This device' : formatLastSeen(session.lastSeenAt)
+              const labelText = session.deviceLabel || t('common.unknownDevice')
+              const ip = session.ipAddress ?? t('common.unknown')
+              const lastActive = session.isCurrent ? t('account.sessions.thisDevice') : formatLastSeen(session.lastSeenAt, t, format)
               return (
-                <DataTableRow key={session.id} aria-label={`Session ${labelText}`}>
+                <DataTableRow key={session.id} aria-label={t('account.sessions.sessionLabel', { label: labelText })}>
                   <DataTableCell>
                     <div className={styles.deviceLabel}>
                       <strong>{labelText}</strong>
-                      <span>Signed in {formatDateTime(session.createdAt)}</span>
-                      <span className={styles.mobileMeta}>IP {ip}</span>
-                      {!session.isCurrent && <span className={styles.mobileMeta}>Last active {lastActive}</span>}
+                      <span>{t('account.sessions.signedInAt', { date: format.date(session.createdAt) })}</span>
+                      <span className={styles.mobileMeta}>{t('account.sessions.ipLabel', { ip })}</span>
+                      {!session.isCurrent && <span className={styles.mobileMeta}>{t('account.sessions.lastActiveLabel', { value: lastActive })}</span>}
                     </div>
                   </DataTableCell>
                   <DataTableCell className={styles.wideColumn}>
@@ -207,7 +209,7 @@ export function SessionsTab() {
                   </DataTableCell>
                   <DataTableCell className={styles.actionsCell}>
                     {session.isCurrent ? (
-                      <span className={styles.badgeMuted}>Current</span>
+                      <span className={styles.badgeMuted}>{t('account.sessions.current')}</span>
                     ) : (
                       <Button
                         type="button"
@@ -217,7 +219,7 @@ export function SessionsTab() {
                         onClick={() => void handleRevoke(session)}
                         data-testid={`account-sessions-sign-out-${session.id}`}
                       >
-                        <span>{busy === session.id ? 'Signing out…' : 'Sign out'}</span>
+                        <span>{busy === session.id ? t('account.sessions.signingOut') : t('account.sessions.signOut')}</span>
                       </Button>
                     )}
                   </DataTableCell>

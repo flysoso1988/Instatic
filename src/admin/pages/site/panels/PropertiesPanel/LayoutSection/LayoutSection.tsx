@@ -13,6 +13,7 @@ import { AlignmentControl } from './AlignmentControl'
 import { GapInput } from './GapInput'
 import { GridTrackControl } from './GridTrackControl'
 import { GridAxisControl } from './GridAxisControl'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from '../LayoutSection.module.css'
 
 // ---------------------------------------------------------------------------
@@ -77,22 +78,28 @@ const DISPLAY_DEPENDENT_PROPS: ReadonlyArray<keyof CSSPropertyBag> = [
 // ---------------------------------------------------------------------------
 
 
-const DISPLAY_PRIMARY_SEGMENTS = [
+const DISPLAY_PRIMARY_SEGMENTS: ReadonlyArray<{
+  value: 'flex' | 'grid'
+  labelKey: TranslationKey
+  icon: React.ReactNode
+  ariaLabelKey: TranslationKey
+  tooltip: string
+}> = [
   {
     value: 'flex',
-    label: 'Flex',
+    labelKey: 'site.properties.layout.flexLabel',
     icon: <LayoutSolidIcon size={14} />,
-    ariaLabel: 'Flex layout',
+    ariaLabelKey: 'site.properties.layout.flexLayout',
     tooltip: 'display: flex',
   },
   {
     value: 'grid',
-    label: 'Grid',
+    labelKey: 'site.properties.layout.gridLabel',
     icon: <Grid2x22SolidIcon size={14} />,
-    ariaLabel: 'Grid layout',
+    ariaLabelKey: 'site.properties.layout.gridLayout',
     tooltip: 'display: grid',
   },
-] as const
+]
 
 // ---------------------------------------------------------------------------
 // LayoutSection
@@ -110,6 +117,7 @@ export function LayoutSection({
   onPreview,
   onClearPreview,
 }: LayoutSectionProps) {
+  const t = useT()
   const display = readString(currentStyles, 'display')
 
   // Clearing display prunes the flex/grid container properties it governed, in
@@ -129,11 +137,17 @@ export function LayoutSection({
 
   return (
     <div className={styles.layoutSection}>
-      <LabeledControl label="Type" isSet={hasStyleValue(storedStyles.display)}>
+      <LabeledControl label={t('site.properties.layout.type')} isSet={hasStyleValue(storedStyles.display)}>
         <DropdownSwitcher
           property="display"
           value={display}
-          primarySegments={DISPLAY_PRIMARY_SEGMENTS}
+          primarySegments={DISPLAY_PRIMARY_SEGMENTS.map((segment) => ({
+            value: segment.value,
+            label: t(segment.labelKey),
+            icon: segment.icon,
+            ariaLabel: t(segment.ariaLabelKey),
+            tooltip: segment.tooltip,
+          }))}
           allOptions={DISPLAY_OPTIONS}
           onChange={(v) => onChange('display', v)}
           onClear={clearDisplayAndDeps}
@@ -164,7 +178,7 @@ export function LayoutSection({
             isSet={hasStyleValue(storedStyles.alignItems)}
             onChange={(v) => onChange('alignItems', v)}
             onClear={() => onClearProperty('alignItems')}
-            label="Align"
+            label={t('site.properties.layout.align')}
           />
           <AlignmentControl
             axis="main"
@@ -173,7 +187,7 @@ export function LayoutSection({
             isSet={hasStyleValue(storedStyles.justifyContent)}
             onChange={(v) => onChange('justifyContent', v)}
             onClear={() => onClearProperty('justifyContent')}
-            label="Justify"
+            label={t('site.properties.layout.justify')}
           />
           <GapInput
             value={readString(currentStyles, 'gap')}
@@ -189,23 +203,23 @@ export function LayoutSection({
       {display === 'grid' && (
         <div className={styles.flexBlock}>
           <GridTrackControl
-            label="Columns"
-            ariaLabel="Grid template columns"
+            label={t('site.properties.layout.columns')}
+            ariaLabel={t('site.properties.layout.gridTemplateColumns')}
             value={readString(currentStyles, 'gridTemplateColumns')}
             isSet={hasStyleValue(storedStyles.gridTemplateColumns)}
             onChange={(v) => onChange('gridTemplateColumns', v)}
             onClear={() => onClearProperty('gridTemplateColumns')}
           />
           <GridTrackControl
-            label="Rows"
-            ariaLabel="Grid template rows"
+            label={t('site.properties.layout.rows')}
+            ariaLabel={t('site.properties.layout.gridTemplateRows')}
             value={readString(currentStyles, 'gridTemplateRows')}
             isSet={hasStyleValue(storedStyles.gridTemplateRows)}
             onChange={(v) => onChange('gridTemplateRows', v)}
             onClear={() => onClearProperty('gridTemplateRows')}
           />
           <GridAxisControl
-            label="Align"
+            label={t('site.properties.layout.align')}
             axis="block"
             value={alignItems}
             isSet={hasStyleValue(storedStyles.alignItems)}
@@ -213,7 +227,7 @@ export function LayoutSection({
             onClear={() => onClearProperty('alignItems')}
           />
           <GridAxisControl
-            label="Justify"
+            label={t('site.properties.layout.justify')}
             axis="inline"
             value={readString(currentStyles, 'justifyItems')}
             isSet={hasStyleValue(storedStyles.justifyItems)}

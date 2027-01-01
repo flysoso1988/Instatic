@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useT, useFormat } from '@admin/i18n'
 import { DIRECTORY_PAGE_SIZE } from '@core/users/directoryPagination'
 import { DirectoryInspector } from '@admin/shared/Directory/DirectoryInspector'
 import { Button } from '@ui/components/Button'
@@ -32,7 +33,13 @@ function Identity({ account, heading = false }: { account: DirectoryAccount; hea
 }
 
 function Status({ value }: { value: DirectoryAccount['status'] }) {
-  return <span className={styles.status} data-status={value}>{value[0].toUpperCase() + value.slice(1)}</span>
+  const t = useT()
+  const labelKey = value === 'active'
+    ? 'users.status.active'
+    : value === 'pending'
+      ? 'users.status.pending'
+      : 'users.status.suspended'
+  return <span className={styles.status} data-status={value}>{t(labelKey)}</span>
 }
 
 interface DirectoryProps {
@@ -48,6 +55,8 @@ interface DirectoryProps {
 }
 
 export function AccountDirectory({ kind, accounts, selectedId, onSelect, toolbar, empty, loading, pagination, children }: DirectoryProps) {
+  const t = useT()
+  const format = useFormat()
   const selected = accounts.find((account) => account.id === selectedId)
   const panelId = useId()
   const listStart = useRef<HTMLDivElement>(null)
@@ -79,17 +88,25 @@ export function AccountDirectory({ kind, accounts, selectedId, onSelect, toolbar
     <div className={styles.directory} data-split={Boolean(selected)}>
       <div className={styles.list} ref={listStart}>
         <div className={styles.toolbar}>{toolbar}</div>
-        {loading ? <SkeletonRows ariaLabel="Loading accounts" count={3} rowHeight={48} /> : accounts.length === 0 ? empty : (
-          <DataTable aria-label={staff ? 'Users' : 'Site members'} className={styles.table} density="compact">
+        {loading ? <SkeletonRows ariaLabel={t('users.directory.loadingAccounts')} count={3} rowHeight={48} /> : accounts.length === 0 ? empty : (
+          <DataTable aria-label={staff ? t('users.directory.usersTableLabel') : t('users.directory.membersTableLabel')} className={styles.table} density="compact">
             <DataTableHead><DataTableRow>
-              <DataTableHeader>{kind}</DataTableHeader>
-              <DataTableHeader className={styles.accessColumn}>{staff ? 'Role' : 'Access tags'}</DataTableHeader>
-              <DataTableHeader className={styles.statusColumn}>Status</DataTableHeader>
-              {staff && <DataTableHeader className={styles.loginColumn}>Last login</DataTableHeader>}
+              <DataTableHeader>{staff ? t('users.directory.columnUser') : t('users.directory.columnMember')}</DataTableHeader>
+              <DataTableHeader className={styles.accessColumn}>{staff ? t('users.directory.roleColumn') : t('users.directory.accessTagsColumn')}</DataTableHeader>
+              <DataTableHeader className={styles.statusColumn}>{t('users.directory.statusColumn')}</DataTableHeader>
+              {staff && <DataTableHeader className={styles.loginColumn}>{t('users.directory.lastLoginColumn')}</DataTableHeader>}
             </DataTableRow></DataTableHead>
             <DataTableBody>
               {accounts.map((account) => (
-                <DataTableRow key={account.id} aria-label={`${kind} ${account.email}`} aria-current={account.id === selectedId || undefined}>
+                <DataTableRow
+                  key={account.id}
+                  aria-label={
+                    staff
+                      ? t('users.directory.rowUserLabel', { email: account.email })
+                      : t('users.directory.rowMemberLabel', { email: account.email })
+                  }
+                  aria-current={account.id === selectedId || undefined}
+                >
                   <DataTableCell>
                     <Button variant="ghost" align="start" className={styles.select} aria-expanded={account.id === selectedId}
                       aria-controls={account.id === selectedId ? panelId : undefined}
@@ -108,23 +125,31 @@ export function AccountDirectory({ kind, accounts, selectedId, onSelect, toolbar
           </DataTable>
         )}
         {pagination && pagination.matching > 0 && (
-          <nav className={styles.pagination} aria-label={staff ? 'Admin users pagination' : 'Site members pagination'}>
+          <nav className={styles.pagination} aria-label={staff ? t('users.directory.userPaginationLabel') : t('users.directory.memberPaginationLabel')}>
             <Button variant="secondary" size="sm" disabled={pagination.busy || pagination.offset === 0}
               onClick={() => turnPage(pagination.offset - DIRECTORY_PAGE_SIZE)}>
-              Previous
+              {t('users.directory.previous')}
             </Button>
             <output>
-              {(pagination.offset + 1).toLocaleString()}–{(pagination.offset + accounts.length).toLocaleString()} of {pagination.matching.toLocaleString()}
+              {t('users.directory.pageRange', {
+                from: format.number(pagination.offset + 1),
+                to: format.number(pagination.offset + accounts.length),
+                total: format.number(pagination.matching),
+              })}
             </output>
             <Button variant="secondary" size="sm" disabled={pagination.busy || pagination.offset + accounts.length >= pagination.matching}
               onClick={() => turnPage(pagination.offset + DIRECTORY_PAGE_SIZE)}>
-              Next
+              {t('users.directory.next')}
             </Button>
           </nav>
         )}
       </div>
       {selected && (
-        <DirectoryInspector key={selected.id} id={panelId} label={`${kind} details`} onClose={close}
+        <DirectoryInspector
+          key={selected.id}
+          id={panelId}
+          label={staff ? t('users.directory.userDetailsLabel') : t('users.directory.memberDetailsLabel')}
+          onClose={close}
           heading={<Identity account={selected} heading />}
           status={<Status value={selected.status} />}
         >

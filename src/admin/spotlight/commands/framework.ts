@@ -10,6 +10,7 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 const FRAMEWORK_CAPABILITY = 'site.style.edit'
 
@@ -28,10 +29,10 @@ async function openFrameworkTab(tab: FrameworkPanelTab): Promise<void> {
 
 export function getFrameworkCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'framework.open',
-      title: 'Open Framework panel',
-      subtitle: 'Design tokens overview — colors, typography, spacing',
+      titleKey: 'spotlight.commands.framework.open.title',
+      subtitleKey: 'spotlight.commands.framework.open.subtitle',
       group: 'framework',
       iconName: 'colors-swatch-solid',
       keywords: ['framework', 'design', 'tokens', 'overview', 'home', 'open'],
@@ -45,12 +46,12 @@ export function getFrameworkCommands(): Command[] {
           console.error('[spotlight] openFramework failed:', err)
         }
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'framework.openColors',
-      title: 'Open Colors',
-      subtitle: 'Browse and manage color design tokens',
+      titleKey: 'spotlight.commands.framework.openColors.title',
+      subtitleKey: 'spotlight.commands.framework.openColors.subtitle',
       group: 'framework',
       iconName: 'colors-swatch-solid',
       keywords: ['colors', 'tokens', 'palette', 'design', 'framework', 'open'],
@@ -64,12 +65,12 @@ export function getFrameworkCommands(): Command[] {
           console.error('[spotlight] openColors failed:', err)
         }
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'framework.openTypography',
-      title: 'Open Typography',
-      subtitle: 'Browse and manage typography design tokens',
+      titleKey: 'spotlight.commands.framework.openTypography.title',
+      subtitleKey: 'spotlight.commands.framework.openTypography.subtitle',
       group: 'framework',
       iconName: 'braces',
       keywords: ['typography', 'fonts', 'type', 'tokens', 'design', 'framework', 'open'],
@@ -83,12 +84,12 @@ export function getFrameworkCommands(): Command[] {
           console.error('[spotlight] openTypography failed:', err)
         }
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'framework.openSpacing',
-      title: 'Open Spacing',
-      subtitle: 'Browse and manage spacing design tokens',
+      titleKey: 'spotlight.commands.framework.openSpacing.title',
+      subtitleKey: 'spotlight.commands.framework.openSpacing.subtitle',
       group: 'framework',
       iconName: 'proportions-solid',
       keywords: ['spacing', 'gaps', 'padding', 'margin', 'tokens', 'design', 'framework', 'open'],
@@ -102,12 +103,12 @@ export function getFrameworkCommands(): Command[] {
           console.error('[spotlight] openSpacing failed:', err)
         }
       },
-    },
+    }),
 
-    {
+    defineCommand({
       id: 'framework.manage',
-      title: 'Manage Core Framework',
-      subtitle: 'Import, re-import, or remove the Core Framework preset',
+      titleKey: 'spotlight.commands.framework.manage.title',
+      subtitleKey: 'spotlight.commands.framework.manage.subtitle',
       group: 'framework',
       iconName: 'sliders-horizontal',
       keywords: ['framework', 'core', 'import', 'remove', 'prune', 'manage', 'preset', 'tokens'],
@@ -124,6 +125,6 @@ export function getFrameworkCommands(): Command[] {
           console.error('[spotlight] manageFramework failed:', err)
         }
       },
-    },
+    }),
   ]
 }

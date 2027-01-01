@@ -9,6 +9,7 @@ import { ImageSolidIcon } from 'pixel-art-icons/icons/image-solid'
 import type { BundleImportSelection, BundlePreview, ImportStrategy } from '@core/data/bundleSchema'
 import type { CmsBundleState } from '../shared/useCmsBundleImport'
 import { ImportStepper } from '../shared/ImportStepper'
+import { formatDate, t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import styles from './AnalyzeStep.module.css'
 
 type CmsReviewCategoryKind = 'mode' | 'site' | 'table' | 'media' | 'mediaFolders' | 'redirects'
@@ -17,7 +18,8 @@ interface CmsReviewCategory {
   id: string
   testId: string
   kind: CmsReviewCategoryKind
-  label: string
+  labelKey?: TranslationKey
+  label?: string
   count: number
   included: boolean
   accent: RailAccent
@@ -35,23 +37,23 @@ interface CmsBundleAnalyzeStepProps {
 
 const STRATEGY_OPTIONS: ReadonlyArray<{
   value: ImportStrategy
-  title: string
-  description: string
+  titleKey: TranslationKey
+  descriptionKey: TranslationKey
 }> = [
   {
     value: 'replace',
-    title: 'Replace everything',
-    description: 'Wipe the local site and replace it with the bundle. Best for full restores.',
+    titleKey: 'site.import.cmsReview.strategies.replaceTitle',
+    descriptionKey: 'site.import.cmsReview.strategies.replaceDescription',
   },
   {
     value: 'merge-add',
-    title: 'Merge: add only',
-    description: "Insert bundle rows that do not exist locally. Existing rows stay untouched.",
+    titleKey: 'site.import.cmsReview.strategies.mergeAddTitle',
+    descriptionKey: 'site.import.cmsReview.strategies.mergeAddDescription',
   },
   {
     value: 'merge-overwrite',
-    title: 'Merge: overwrite',
-    description: 'Upsert bundle rows. Local rows that are not in the bundle stay untouched.',
+    titleKey: 'site.import.cmsReview.strategies.mergeOverwriteTitle',
+    descriptionKey: 'site.import.cmsReview.strategies.mergeOverwriteDescription',
   },
 ]
 
@@ -62,6 +64,7 @@ export function CmsBundleAnalyzeStep({
   onStrategyChange,
   onChooseDifferentFile,
 }: CmsBundleAnalyzeStepProps) {
+  const t = useT()
   const [active, setActive] = useState('mode')
   const categories = buildCmsReviewCategories(state)
   const activeCategory = categories.find((category) => category.id === active) ?? categories[0]
@@ -73,7 +76,7 @@ export function CmsBundleAnalyzeStep({
         <div className={styles.statusBlock}>
           {state.previewLoading && (
             <p className={styles.statusText} aria-live="polite">
-              Checking bundle against current site&hellip;
+              {t('site.import.cmsReview.previewChecking')}
             </p>
           )}
           {state.previewError && (
@@ -82,7 +85,7 @@ export function CmsBundleAnalyzeStep({
                 {state.previewError}
               </p>
               <button type="button" className={styles.link} onClick={onChooseDifferentFile}>
-                Choose a different file
+                {t('site.import.cmsReview.chooseDifferentFile')}
               </button>
             </>
           )}
@@ -169,8 +172,8 @@ export function CmsBundleAnalyzeStep({
         return renderCmsMedia(state, selectAllMedia, selectNoMedia, toggleMedia)
       case 'mediaFolders':
         return renderCmsToggleCategory({
-          title: 'Media folders',
-          sub: 'Restore the media library folder tree',
+          title: translateNow('site.import.step.categories.mediaFolders'),
+          sub: translateNow('site.import.cmsReview.mediaFoldersSub'),
           count: state.selection.includeMediaFolders ? state.bundle.mediaFolders?.length ?? 0 : 0,
           total: state.bundle.mediaFolders?.length ?? 0,
           checked: state.selection.includeMediaFolders,
@@ -178,8 +181,8 @@ export function CmsBundleAnalyzeStep({
         })
       case 'redirects':
         return renderCmsToggleCategory({
-          title: 'Redirects',
-          sub: 'Restore published URL redirects that target selected rows',
+          title: translateNow('site.import.step.categories.redirects'),
+          sub: translateNow('site.import.cmsReview.redirectsSub'),
           count: state.selection.includeRedirects ? state.bundle.redirects?.length ?? 0 : 0,
           total: state.bundle.redirects?.length ?? 0,
           checked: state.selection.includeRedirects,
@@ -195,9 +198,11 @@ export function CmsBundleAnalyzeStep({
       <div className={styles.layout}>
         <aside className={styles.nav}>
           <p className={styles.navLead}>
-            Importing into <strong>{siteName}</strong>
+            {t('site.import.analyze.importingInto')} <strong>{siteName}</strong>
             <span className={styles.navLeadLine}>
-              {preview.meta.sourceSiteName ? `From ${preview.meta.sourceSiteName}` : state.filename}
+              {preview.meta.sourceSiteName
+                ? t('site.import.cmsReview.fromSite', { siteName: preview.meta.sourceSiteName })
+                : state.filename}
             </span>
           </p>
           <div className={styles.navList}>
@@ -212,7 +217,9 @@ export function CmsBundleAnalyzeStep({
                 onClick={() => setActive(category.id)}
               >
                 <span className={styles.navDot} style={{ '--tint': category.tint } as CSSProperties} />
-                <span className={styles.navLabel}>{category.label}</span>
+                <span className={styles.navLabel}>
+                  {category.labelKey ? t(category.labelKey) : category.label}
+                </span>
                 <span className={styles.navCount}>{category.count}</span>
                 <span className={styles.navState} data-on={category.included ? 'true' : undefined} />
               </button>
@@ -224,8 +231,8 @@ export function CmsBundleAnalyzeStep({
                 <DragAndDropSolidIcon size={15} />
               </span>
               <span className={styles.addFilesText}>
-                <span className={styles.addFilesTitle}>Choose different file</span>
-                <span className={styles.addFilesSub}>Drop another bundle, HTML, media, or browse</span>
+                <span className={styles.addFilesTitle}>{t('site.import.cmsReview.chooseDifferentFileTitle')}</span>
+                <span className={styles.addFilesSub}>{t('site.import.cmsReview.chooseDifferentFileSub')}</span>
               </span>
             </button>
           </div>
@@ -246,7 +253,7 @@ function buildCmsReviewCategories(state: CmsBundleState): CmsReviewCategory[] {
       id: 'mode',
       testId: 'mode',
       kind: 'mode',
-      label: 'Import mode',
+      labelKey: 'site.import.cmsReview.categories.mode',
       count: 1,
       included: true,
     },
@@ -257,7 +264,7 @@ function buildCmsReviewCategories(state: CmsBundleState): CmsReviewCategory[] {
       id: 'site',
       testId: 'site',
       kind: 'site',
-      label: 'Theme & settings',
+      labelKey: 'site.import.step.categories.themeSettings',
       count: 1,
       included: state.selection.includeSite,
     })
@@ -285,7 +292,7 @@ function buildCmsReviewCategories(state: CmsBundleState): CmsReviewCategory[] {
       id: 'media',
       testId: 'media',
       kind: 'media',
-      label: 'Media',
+      labelKey: 'site.import.analyze.categories.media',
       count: state.bundle.media?.length ?? selectedMedia,
       included: selectedMedia > 0,
     })
@@ -296,7 +303,7 @@ function buildCmsReviewCategories(state: CmsBundleState): CmsReviewCategory[] {
       id: 'mediaFolders',
       testId: 'media-folders',
       kind: 'mediaFolders',
-      label: 'Media folders',
+      labelKey: 'site.import.step.categories.mediaFolders',
       count: state.bundle.mediaFolders?.length ?? 0,
       included: state.selection.includeMediaFolders,
     })
@@ -307,13 +314,16 @@ function buildCmsReviewCategories(state: CmsBundleState): CmsReviewCategory[] {
       id: 'redirects',
       testId: 'redirects',
       kind: 'redirects',
-      label: 'Redirects',
+      labelKey: 'site.import.step.categories.redirects',
       count: state.bundle.redirects?.length ?? 0,
       included: state.selection.includeRedirects,
     })
   }
 
-  const accents = assignRailAccents(baseCategories, (category) => `cms-import:${category.id}:${category.label}`)
+  const accents = assignRailAccents(
+    baseCategories,
+    (category) => `cms-import:${category.id}:${category.labelKey ?? category.label ?? ''}`,
+  )
   return baseCategories.map((category, index) => {
     const accent = accents[index] ?? 'mint'
     return {
@@ -330,7 +340,7 @@ function renderCmsMode(
   strategy: ImportStrategy,
   onStrategyChange: (strategy: ImportStrategy) => void,
 ) {
-  const exportedAt = new Date(preview.meta.exportedAt).toLocaleString(undefined, {
+  const exportedAt = formatDate(new Date(preview.meta.exportedAt), {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
@@ -343,30 +353,30 @@ function renderCmsMode(
   return (
     <>
       <DetailHead
-        title="Import mode"
-        sub="Choose how this bundle lands in the current site"
+        title={translateNow('site.import.cmsReview.categories.mode')}
+        sub={translateNow('site.import.cmsReview.modeSub')}
         count={1}
         total={1}
         hideBulk
       />
       <div className={styles.cmsMetaRows}>
         <p className={styles.cmsMetaRow}>
-          <span className={styles.cmsMetaLabel}>Bundle</span>
+          <span className={styles.cmsMetaLabel}>{translateNow('site.import.cmsReview.metaBundle')}</span>
           <span className={styles.cmsMetaValue}>{filename}</span>
         </p>
         <p className={styles.cmsMetaRow}>
-          <span className={styles.cmsMetaLabel}>Exported</span>
+          <span className={styles.cmsMetaLabel}>{translateNow('site.import.cmsReview.metaExported')}</span>
           <span className={styles.cmsMetaValue}>{exportedAt}</span>
         </p>
         {preview.meta.sourceSiteName && (
           <p className={styles.cmsMetaRow}>
-            <span className={styles.cmsMetaLabel}>From site</span>
+            <span className={styles.cmsMetaLabel}>{translateNow('site.import.cmsReview.metaFromSite')}</span>
             <span className={styles.cmsMetaValue}>{preview.meta.sourceSiteName}</span>
           </p>
         )}
       </div>
       {!hasContent && (
-        <p className={styles.empty}>No content in this bundle.</p>
+        <p className={styles.empty}>{translateNow('site.import.cmsReview.noContent')}</p>
       )}
       <fieldset className={styles.strategyFieldset}>
         {STRATEGY_OPTIONS.map((option) => (
@@ -384,9 +394,9 @@ function renderCmsMode(
               className={styles.strategyRadio}
             />
             <span className={styles.strategyContent}>
-              <span className={styles.strategyTitle}>{option.title}</span>
+              <span className={styles.strategyTitle}>{translateNow(option.titleKey)}</span>
               <span className={styles.strategyDescription} data-tone={option.value === 'replace' ? 'danger' : undefined}>
-                {option.description}
+                {translateNow(option.descriptionKey)}
               </span>
             </span>
           </label>
@@ -401,8 +411,8 @@ function renderCmsSiteShell(
   patch: (next: Partial<BundleImportSelection>) => void,
 ) {
   return renderCmsToggleCategory({
-    title: 'Theme & settings',
-    sub: 'Site shell, breakpoints, classes, files, and runtime settings',
+    title: translateNow('site.import.step.categories.themeSettings'),
+    sub: translateNow('site.import.cmsReview.siteShellSub'),
     count: state.selection.includeSite ? 1 : 0,
     total: 1,
     checked: state.selection.includeSite,
@@ -431,14 +441,16 @@ function renderCmsTable(
     <>
       <DetailHead
         title={table.name}
-        sub={table.kind === 'page' ? 'Pages from the exported site' : 'Rows from this exported table'}
+        sub={table.kind === 'page'
+          ? translateNow('site.import.cmsReview.table.subPage')
+          : translateNow('site.import.cmsReview.table.subOther')}
         count={selectedRows}
         total={rows.length}
         onAll={() => selectTableAll(tableId)}
         onNone={() => selectTableNone(tableId)}
       />
       {rows.length === 0 ? (
-        <p className={styles.empty}>No rows in this table.</p>
+        <p className={styles.empty}>{translateNow('site.import.cmsReview.table.noRows')}</p>
       ) : (
         <div className={styles.rows}>
           {rows.map((row) => {
@@ -451,7 +463,9 @@ function renderCmsTable(
                   checked={on}
                   boxSize="sm"
                   onCheckedChange={() => toggleTableRow(tableId, row.id)}
-                  aria-label={`Include ${rowTitle(row, table.primaryFieldId)}`}
+                  aria-label={translateNow('site.import.cmsReview.table.includeRowAria', {
+                    title: rowTitle(row, table.primaryFieldId),
+                  })}
                 />
                 <div className={styles.info}>
                   <span className={styles.title}>{rowTitle(row, table.primaryFieldId)}</span>
@@ -481,15 +495,15 @@ function renderCmsMedia(
   return (
     <>
       <DetailHead
-        title="Media"
-        sub="Imported into the Media library"
+        title={translateNow('site.import.analyze.categories.media')}
+        sub={translateNow('site.import.cmsReview.mediaSub')}
         count={selectedMedia.size}
         total={media.length}
         onAll={selectAllMedia}
         onNone={selectNoMedia}
       />
       {media.length === 0 ? (
-        <p className={styles.empty}>No media files in this bundle.</p>
+        <p className={styles.empty}>{translateNow('site.import.cmsReview.noMedia')}</p>
       ) : (
         <div className={styles.tileGrid}>
           {media.map((asset) => {
@@ -505,7 +519,9 @@ function renderCmsMedia(
                   checked={on}
                   switchSize="sm"
                   onCheckedChange={() => toggleMedia(asset.id)}
-                  aria-label={`Include ${asset.filename}`}
+                  aria-label={translateNow('site.import.cmsReview.includeMediaAria', {
+                    name: asset.filename,
+                  })}
                 />
               </div>
             )
@@ -537,13 +553,17 @@ function renderCmsToggleCategory(input: {
         <div className={styles.cmsToggleRow}>
           <div className={styles.info}>
             <span className={styles.title}>{input.title}</span>
-            <span className={styles.meta}>{input.total} in bundle</span>
+            <span className={styles.meta}>
+              {translateNow('site.import.cmsReview.inBundle', { count: input.total })}
+            </span>
           </div>
           <Switch
             checked={input.checked}
             switchSize="sm"
             onCheckedChange={input.onCheckedChange}
-            aria-label={`Include ${input.title}`}
+            aria-label={translateNow('site.import.cmsReview.includeToggleAria', {
+              title: input.title,
+            })}
           />
         </div>
       </div>
@@ -589,6 +609,7 @@ interface DetailHeadProps {
 }
 
 function DetailHead({ title, sub, count, total, hideBulk, onAll, onNone }: DetailHeadProps) {
+  const t = useT()
   return (
     <div className={styles.detHead}>
       <div className={styles.detHeadText}>
@@ -598,14 +619,14 @@ function DetailHead({ title, sub, count, total, hideBulk, onAll, onNone }: Detai
       {!hideBulk && (
         <div className={styles.detHeadBulk}>
           <span className={styles.detHeadCount}>
-            {count} of {total}
+            {t('site.import.detailHead.countOf', { count, total })}
           </span>
           <button type="button" className={styles.link} onClick={onAll}>
-            All
+            {t('site.import.detailHead.all')}
           </button>
           <span className={styles.bulkSep}>·</span>
           <button type="button" className={styles.link} onClick={onNone}>
-            None
+            {t('site.import.detailHead.none')}
           </button>
         </div>
       )}

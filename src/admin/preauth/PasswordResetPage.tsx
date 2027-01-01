@@ -11,6 +11,7 @@ import {
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { MIN_PASSWORD_LENGTH } from '@core/utils/passwordPolicy'
 import { useNavigate } from '../lib/routing'
+import { t as translateNow, useT } from '@admin/i18n'
 import panelStyles from '../AdminEntry.module.css'
 import styles from './AdminPreAuthForm.module.css'
 import { PreAuthPanel } from './PreAuthPanel'
@@ -38,6 +39,7 @@ type LinkState = 'checking' | 'valid' | 'invalid' | 'done'
  * Shown whether or not the browser is signed in: the link is the proof.
  */
 export default function PasswordResetPage() {
+  const t = useT()
   const navigate = useNavigate()
   const [token] = useState(takeTokenFromLocation)
   const [publicSite, setPublicSite] = useState(DEFAULT_PUBLIC_SITE)
@@ -70,11 +72,11 @@ export default function PasswordResetPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+      setError(t('preauth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }))
       return
     }
     if (password !== repeat) {
-      setError('The two passwords do not match')
+      setError(t('preauth.passwordsMismatch'))
       return
     }
     setSubmitting(true)
@@ -83,7 +85,7 @@ export default function PasswordResetPage() {
       await confirmCmsPasswordReset({ token, password })
       setLinkState('done')
     } catch (err) {
-      setError(getErrorMessage(err, 'The password could not be changed'))
+      setError(getErrorMessage(err, translateNow('preauth.passwordChangeFailed')))
     } finally {
       setSubmitting(false)
     }
@@ -91,19 +93,18 @@ export default function PasswordResetPage() {
 
   const toSignIn = (
     <Button variant="secondary" size="md" fullWidth onClick={() => navigate('/admin/dashboard')}>
-      Back to sign in
+      {t('preauth.backToSignIn')}
     </Button>
   )
 
   return (
-    <PreAuthPanel publicSite={publicSite} title="Reset Password">
-      {linkState === 'checking' && <p className={styles.note} role="status">Checking your link…</p>}
+    <PreAuthPanel publicSite={publicSite} title={t('preauth.forgotTitle')}>
+      {linkState === 'checking' && <p className={styles.note} role="status">{t('preauth.checkingLink')}</p>}
 
       {linkState === 'invalid' && (
         <div className={styles.form}>
           <p className={styles.note} role="alert" data-testid="admin-reset-invalid">
-            This reset link is no longer valid. Links work once and expire after 1 hour. Ask for a
-            new one from the sign-in page.
+            {t('preauth.resetInvalid')}
           </p>
           {toSignIn}
         </div>
@@ -112,11 +113,10 @@ export default function PasswordResetPage() {
       {linkState === 'done' && (
         <div className={styles.form}>
           <p className={styles.note} role="status" data-testid="admin-reset-done">
-            Your password is changed, and every device that was signed in has been signed out.
-            Sign in with your new password.
+            {t('preauth.resetDone')}
           </p>
           <Button variant="primary" size="md" fullWidth onClick={() => navigate('/admin/dashboard')}>
-            Sign in
+            {t('preauth.signIn')}
           </Button>
         </div>
       )}
@@ -124,7 +124,7 @@ export default function PasswordResetPage() {
       {linkState === 'valid' && (
         <form className={styles.form} onSubmit={handleSubmit}>
           <label className={styles.field} htmlFor={passwordId}>
-            <span>New password</span>
+            <span>{t('preauth.newPassword')}</span>
             <Input
               id={passwordId}
               value={password}
@@ -137,7 +137,7 @@ export default function PasswordResetPage() {
           </label>
 
           <label className={styles.field} htmlFor={repeatId}>
-            <span>Repeat new password</span>
+            <span>{t('preauth.repeatNewPassword')}</span>
             <Input
               id={repeatId}
               value={repeat}
@@ -155,7 +155,7 @@ export default function PasswordResetPage() {
           )}
 
           <Button variant="primary" size="md" type="submit" fullWidth busy={submitting}>
-            Change password
+            {t('preauth.changePassword')}
           </Button>
         </form>
       )}

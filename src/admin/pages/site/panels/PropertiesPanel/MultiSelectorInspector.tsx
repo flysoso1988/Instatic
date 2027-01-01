@@ -30,6 +30,7 @@ import { CopySolidIcon } from 'pixel-art-icons/icons/copy-solid'
 import { PaintBucketSolidIcon } from 'pixel-art-icons/icons/paint-bucket-solid'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './MultiSelectorInspector.module.css'
 
 interface MultiSelectorInspectorProps {
@@ -40,6 +41,7 @@ interface MultiSelectorInspectorProps {
 export function MultiSelectorInspector({
   selectedSelectorClassIds,
 }: MultiSelectorInspectorProps) {
+  const t = useT()
   const styleRules = useEditorStore((s) => s.site?.styleRules)
   const selectedNode = useEditorStore(selectSelectedNode)
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
@@ -56,7 +58,7 @@ export function MultiSelectorInspector({
     return {
       id,
       cls,
-      label: cls ? styleRuleSelector(cls) : '(missing)',
+      label: cls ? styleRuleSelector(cls) : translateNow('site.properties.multiSelector.missing'),
     }
   })
 
@@ -103,16 +105,16 @@ export function MultiSelectorInspector({
     const count = editableIds.length
     if (count === 0) return
     confirmDelete({
-      title: 'Delete selectors?',
-      description: `${count} ${count === 1 ? 'selector' : 'selectors'} will be removed from every element that uses them. This can be undone with Ctrl/Cmd+Z.`,
-      confirmLabel: 'Delete',
+      title: translateNow('site.properties.multiSelector.deleteTitle'),
+      description: translateNow('site.properties.multiSelector.deleteDescription', { count }),
+      confirmLabel: translateNow('common.delete'),
       commit: () => deleteClasses(editableIds),
     })
   }
 
   return (
     <div className={styles.root}>
-      <div className={styles.actionBar} role="group" aria-label="Multi-select selector actions">
+      <div className={styles.actionBar} role="group" aria-label={t('site.properties.multiSelector.actionsAria')}>
         <div className={styles.actionRow}>
           <Button
             variant="secondary"
@@ -121,12 +123,12 @@ export function MultiSelectorInspector({
             disabled={editableIds.length === 0}
             tooltip={
               editableIds.length === 0
-                ? 'Locked utility selectors can’t be duplicated'
-                : 'Duplicate selected selectors'
+                ? t('site.properties.multiSelector.lockedDuplicate')
+                : t('site.properties.multiSelector.duplicateTooltip')
             }
           >
             <CopySolidIcon size={13} aria-hidden="true" />
-            Duplicate
+            {t('site.properties.multiSelect.duplicate')}
           </Button>
           <Button
             variant="secondary"
@@ -135,12 +137,12 @@ export function MultiSelectorInspector({
             disabled={applicableToNode.length === 0}
             tooltip={
               selectedNodeId
-                ? 'Apply selected selectors to the selected element'
-                : 'Select an element on the canvas first'
+                ? t('site.properties.multiSelector.applyTooltip')
+                : t('site.properties.multiSelector.selectElementFirst')
             }
           >
             <PaintBucketSolidIcon size={13} aria-hidden="true" />
-            Apply
+            {t('site.properties.multiSelector.apply')}
           </Button>
           <Button
             variant="secondary"
@@ -149,18 +151,18 @@ export function MultiSelectorInspector({
             disabled={editableIds.length === 0}
             tooltip={
               editableIds.length === 0
-                ? 'Locked utility selectors can’t be deleted'
-                : 'Delete selected selectors'
+                ? t('site.properties.multiSelector.lockedDelete')
+                : t('site.properties.multiSelector.deleteTooltip')
             }
           >
             <TrashSolidIcon size={13} aria-hidden="true" />
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
       </div>
 
       <div className={styles.listHeader}>
-        Selected selectors ({selectedSelectorClassIds.length})
+        {t('site.properties.multiSelector.selectedHeading', { count: selectedSelectorClassIds.length })}
       </div>
       <div className={styles.list} role="list">
         {rows.map((row) => (
@@ -173,8 +175,8 @@ export function MultiSelectorInspector({
               size="xs"
               iconOnly
               onClick={() => toggleSelectorMultiSelect(row.id)}
-              aria-label={`Remove ${row.label} from selection`}
-              tooltip="Remove from selection"
+              aria-label={t('site.properties.multiSelect.removeAria', { label: row.label })}
+              tooltip={t('site.properties.multiSelect.removeTooltip')}
             >
               <CloseIcon size={11} aria-hidden="true" />
             </Button>
@@ -195,5 +197,6 @@ interface MultiSelectorHeaderProps {
 }
 
 export function MultiSelectorHeader({ count }: MultiSelectorHeaderProps) {
-  return <span>{count} {count === 1 ? 'selector' : 'selectors'} selected</span>
+  const t = useT()
+  return <span>{t('site.properties.multiSelector.selectedHeader', { count })}</span>
 }

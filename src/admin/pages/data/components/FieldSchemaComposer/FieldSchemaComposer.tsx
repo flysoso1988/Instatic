@@ -9,6 +9,7 @@
  * FORM: A dense blueprint list with modal detail editing.
  */
 import { useState, type DragEvent, type ReactElement } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import type { IconComponent } from 'pixel-art-icons/types'
 import { Button } from '@ui/components/Button'
 import { Section } from '@ui/components/Section'
@@ -52,14 +53,14 @@ export function FieldSchemaComposer({
   tables,
   onChange,
   canEdit = true,
-  title = 'Fields',
-  description = 'Define the shape and order of each record.',
+  title,
+  description,
   sectionTitle,
   sectionIcon,
   primaryFieldId,
   onPrimaryFieldChange,
-  addLabel = 'Add field',
-  emptyMessage = 'No fields yet. Add the first field to give each record a useful shape.',
+  addLabel,
+  emptyMessage,
   lockedFieldIds = [],
   undeletableFieldIds = [],
   builtInFieldIds = [],
@@ -67,6 +68,11 @@ export function FieldSchemaComposer({
   missingOptionalBuiltInIds,
   deleteValueWarning,
 }: FieldSchemaComposerProps): ReactElement {
+  const t = useT()
+  const resolvedTitle = title ?? t('data.schema.title')
+  const resolvedDescription = description === undefined ? t('data.schema.description') : description
+  const resolvedAddLabel = addLabel ?? t('data.schema.addField')
+  const resolvedEmptyMessage = emptyMessage ?? t('data.schema.empty')
   const confirmDelete = useConfirmDelete()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingField, setEditingField] = useState<DataField | null>(null)
@@ -82,8 +88,8 @@ export function FieldSchemaComposer({
       if (showToast) {
         pushToast({
           kind: 'error',
-          title: 'Schema update failed',
-          body: getErrorMessage(caught, 'Could not update fields'),
+          title: translateNow('data.schema.updateFailedTitle'),
+          body: getErrorMessage(caught, translateNow('data.schema.updateFailedFallback')),
           location: 'data-workspace',
         })
       }
@@ -111,7 +117,7 @@ export function FieldSchemaComposer({
 
   function requestDelete(field: DataField) {
     confirmDelete({
-      title: `Delete field "${field.label}"?`,
+      title: t('data.schema.deleteFieldTitle', { name: field.label }),
       description: deleteValueWarning,
       commit: () => {
         void persistInBackground(fields.filter((item) => item.id !== field.id))
@@ -163,19 +169,19 @@ export function FieldSchemaComposer({
   const addAction = canEdit ? (
     <Button variant="primary" size="sm" type="button" onClick={openNewField}>
       <PlusIcon size={12} aria-hidden="true" />
-      {addLabel}
+      {resolvedAddLabel}
     </Button>
   ) : null
 
   const composer = (
-    <section className={styles.composer} aria-label={sectionTitle ?? title}>
+    <section className={styles.composer} aria-label={sectionTitle ?? resolvedTitle}>
       {!sectionTitle && <div className={styles.heading}>
         <div className={styles.headingText}>
           <div className={styles.titleRow}>
-            <h3>{title}</h3>
+            <h3>{resolvedTitle}</h3>
             <span className={styles.count}>{fields.length}</span>
           </div>
-          {description && <p>{description}</p>}
+          {resolvedDescription && <p>{resolvedDescription}</p>}
         </div>
         {addAction}
       </div>}
@@ -207,7 +213,7 @@ export function FieldSchemaComposer({
                 primary={field.id === primaryFieldId}
                 canSetPrimary={canSetPrimary}
                 deletable={deletable}
-                deleteTooltip={deletable ? undefined : 'This field is required by the collection'}
+                deleteTooltip={deletable ? undefined : t('data.schema.deleteRequired')}
                 mandatory={locked}
                 optionalBuiltIn={builtInFieldIds.includes(field.id) && !locked}
                 isEditing={editingField?.id === field.id}
@@ -234,12 +240,12 @@ export function FieldSchemaComposer({
         </div>
       ) : (
         <div className={styles.empty}>
-          <span className={styles.emptyTitle}>Start with the record structure</span>
-          <span>{emptyMessage}</span>
+          <span className={styles.emptyTitle}>{t('data.schema.emptyTitle')}</span>
+          <span>{resolvedEmptyMessage}</span>
           {canEdit && (
             <Button variant="secondary" size="sm" type="button" onClick={openNewField}>
               <PlusIcon size={12} aria-hidden="true" />
-              {addLabel}
+              {resolvedAddLabel}
             </Button>
           )}
         </div>

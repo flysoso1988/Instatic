@@ -3,6 +3,7 @@
  * pages of the site the links in member emails open.
  */
 import { useId, useState, type FormEvent } from 'react'
+import { useT, t as translateNow, type TranslationKey } from '@admin/i18n'
 import dialogStyles from '@admin/shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 import {
   memberPageIsLive,
@@ -25,22 +26,22 @@ import styles from './Members.module.css'
 
 const FORM_ID = 'member-settings-form'
 
-const SIGNUP_OPTIONS: Array<{ value: MemberSignupMode; label: string }> = [
-  { value: 'open', label: 'Open: anyone can sign up' },
-  { value: 'invite', label: 'By invitation: only people you invite' },
-  { value: 'closed', label: 'Closed: nobody new can sign up' },
+const SIGNUP_OPTIONS: Array<{ value: MemberSignupMode; labelKey: TranslationKey }> = [
+  { value: 'open', labelKey: 'users.memberSettings.signupOptions.open' },
+  { value: 'invite', labelKey: 'users.memberSettings.signupOptions.invite' },
+  { value: 'closed', labelKey: 'users.memberSettings.signupOptions.closed' },
 ]
 
-const SIGNUP_HINT: Record<MemberSignupMode, string> = {
-  open: 'A sign-up form on the site creates an account, after the person confirms their email address.',
-  invite: 'A sign-up form tells people they need an invitation. Invitations you send from here work.',
-  closed: 'A sign-up form tells people sign-up is closed. Invitations you send from here still work.',
+const SIGNUP_HINT_KEYS: Record<MemberSignupMode, TranslationKey> = {
+  open: 'users.memberSettings.signupHints.open',
+  invite: 'users.memberSettings.signupHints.invite',
+  closed: 'users.memberSettings.signupHints.closed',
 }
 
-const FIELD_TYPE_OPTIONS: Array<{ value: MemberProfileField['type']; label: string }> = [
-  { value: 'text', label: 'Short text' },
-  { value: 'textarea', label: 'Long text' },
-  { value: 'checkbox', label: 'Checkbox' },
+const FIELD_TYPE_OPTIONS: Array<{ value: MemberProfileField['type']; labelKey: TranslationKey }> = [
+  { value: 'text', labelKey: 'users.memberSettings.fieldTypes.text' },
+  { value: 'textarea', labelKey: 'users.memberSettings.fieldTypes.textarea' },
+  { value: 'checkbox', labelKey: 'users.memberSettings.fieldTypes.checkbox' },
 ]
 
 /**
@@ -48,70 +49,75 @@ const FIELD_TYPE_OPTIONS: Array<{ value: MemberProfileField['type']; label: stri
  * `hint` says what the page is for, `off` what does not happen while no
  * page is chosen.
  */
-const PAGE_FIELDS: Array<{ key: MemberPageKey; label: string; hint: string; off: string }> = [
+const PAGE_FIELDS: Array<{
+  key: MemberPageKey
+  labelKey: TranslationKey
+  hintKey: TranslationKey
+  offKey: TranslationKey
+}> = [
   {
     key: 'login',
-    label: 'Sign-in page',
-    hint: 'Where a signed-out visitor is sent when a page is for members.',
-    off: 'Not set: a members page answers "not found" to a signed-out visitor.',
+    labelKey: 'users.memberSettings.pages.login.label',
+    hintKey: 'users.memberSettings.pages.login.hint',
+    offKey: 'users.memberSettings.pages.login.off',
   },
   {
     key: 'afterLogin',
-    label: 'After signing in',
-    hint: 'Where a member lands when nothing else says where to go.',
-    off: 'Not set: the home page.',
+    labelKey: 'users.memberSettings.pages.afterLogin.label',
+    hintKey: 'users.memberSettings.pages.afterLogin.hint',
+    offKey: 'users.memberSettings.pages.afterLogin.off',
   },
   {
     key: 'verify',
-    label: 'Confirm email',
-    hint: 'Opened by the link in the confirmation email. Sign-up needs it.',
-    off: 'Not set: sign-up is off.',
+    labelKey: 'users.memberSettings.pages.verify.label',
+    hintKey: 'users.memberSettings.pages.verify.hint',
+    offKey: 'users.memberSettings.pages.verify.off',
   },
   {
     key: 'reset',
-    label: 'Choose a new password',
-    hint: 'Opened by the link in the password reset email.',
-    off: 'Not set: password reset is off.',
+    labelKey: 'users.memberSettings.pages.reset.label',
+    hintKey: 'users.memberSettings.pages.reset.hint',
+    offKey: 'users.memberSettings.pages.reset.off',
   },
   {
     key: 'magic',
-    label: 'Sign-in link',
-    hint: 'Opened by the link in the sign-in email.',
-    off: 'Not set: signing in by emailed link is off.',
+    labelKey: 'users.memberSettings.pages.magic.label',
+    hintKey: 'users.memberSettings.pages.magic.hint',
+    offKey: 'users.memberSettings.pages.magic.off',
   },
   {
     key: 'invite',
-    label: 'Accept an invitation',
-    hint: 'Opened by an invitation link. Invitations need it.',
-    off: 'Not set: invitations are off.',
+    labelKey: 'users.memberSettings.pages.invite.label',
+    hintKey: 'users.memberSettings.pages.invite.hint',
+    offKey: 'users.memberSettings.pages.invite.off',
   },
   {
     key: 'emailChange',
-    label: 'Confirm a new email',
-    hint: 'Opened by the link sent to a new address.',
-    off: 'Not set: members cannot change their address.',
+    labelKey: 'users.memberSettings.pages.emailChange.label',
+    hintKey: 'users.memberSettings.pages.emailChange.hint',
+    offKey: 'users.memberSettings.pages.emailChange.off',
   },
   {
     key: 'appPair',
-    label: 'Connect an app by code',
-    hint: 'Choose a public page with a Connect an app by code form.',
-    off: 'Device approval is off until a page is assigned.',
+    labelKey: 'users.memberSettings.pages.appPair.label',
+    hintKey: 'users.memberSettings.pages.appPair.hint',
+    offKey: 'users.memberSettings.pages.appPair.off',
   },
   {
     key: 'appSignIn',
-    label: 'Approve an app',
-    hint: 'Where a member is sent when an app asks to sign them in.',
-    off: 'Not set: apps cannot sign members in.',
+    labelKey: 'users.memberSettings.pages.appSignIn.label',
+    hintKey: 'users.memberSettings.pages.appSignIn.hint',
+    offKey: 'users.memberSettings.pages.appSignIn.off',
   },
 ]
 
 /** Why sign-up does not work yet in a mode that needs a page, or null when it does. */
 function signupBlocker(mode: MemberSignupMode, pages: MemberPages, options: readonly MemberPageOption[]): string | null {
   if (mode === 'open' && !memberPageIsLive('verify', pages, options)) {
-    return 'Sign-up stays off until a published "Confirm email" page is chosen below.'
+    return translateNow('users.memberSettings.signupBlockerVerify')
   }
   if (mode === 'invite' && !memberPageIsLive('invite', pages, options)) {
-    return 'Nobody can be invited until a published "Accept an invitation" page is chosen below.'
+    return translateNow('users.memberSettings.signupBlockerInvite')
   }
   return null
 }
@@ -129,29 +135,46 @@ function pageNote(
   const state = memberPageState(key, pages, options)
   switch (state.kind) {
     case 'unset':
-      return { text: `${hint} ${off}`, problem: false }
+      return { text: translateNow('users.memberSettings.pageNotes.unset', { hint, off }), problem: false }
     case 'missing':
-      return { text: 'The page chosen here was deleted. Choose another.', problem: true }
+      return { text: translateNow('users.memberSettings.pageNotes.deleted'), problem: true }
     case 'unpublished':
-      return { text: `"${state.page.title}" is not published yet. This stays off until you publish the site.`, problem: true }
+      return {
+        text: translateNow('users.memberSettings.pageNotes.unpublished', { title: state.page.title }),
+        problem: true,
+      }
     case 'no_form':
       return {
-        text: `No "${state.formLabel}" form was found on "${state.page.title}". Add one in the editor, unless it sits in a component or layout the page uses.`,
+        text: translateNow('users.memberSettings.pageNotes.noForm', {
+          form: state.formLabel,
+          page: state.page.title,
+        }),
         problem: true,
       }
     case 'ready':
       // A signed-out visitor an app sends to an open page can do nothing
       // there; on a members page they are sent to sign in and come back.
       if (key === 'appPair' && state.page.membersOnly) {
-        return { text: 'Set this page to public so a member can open the approval email on another device.', problem: true }
-      }
-      if (key === 'appSignIn' && !state.page.membersOnly) {
         return {
-          text: `"${state.page.title}" is open to everyone. Set its Access to signed-in members in the page settings, so a signed-out visitor is sent to sign in first.`,
+          text: translateNow('users.memberSettings.pageNotes.appPairRequiresPublic'),
           problem: true,
         }
       }
-      return { text: `${hint} Opens ${state.page.publishedPath}.`, problem: false }
+      if (key === 'appSignIn' && !state.page.membersOnly) {
+        return {
+          text: translateNow('users.memberSettings.pageNotes.appSignInRequiresMembers', {
+            page: state.page.title,
+          }),
+          problem: true,
+        }
+      }
+      return {
+        text: translateNow('users.memberSettings.pageNotes.ready', {
+          hint,
+          path: state.page.publishedPath ?? '',
+        }),
+        problem: false,
+      }
   }
 }
 
@@ -168,10 +191,14 @@ function fieldIdFromLabel(label: string): string {
 }
 
 function fieldProblem(field: MemberProfileField, all: readonly MemberProfileField[]): string | null {
-  if (field.label.trim() === '') return 'Give the field a label.'
-  if (!FIELD_ID_RE.test(field.id)) return 'The id starts with a lower-case letter and uses letters, digits and _.'
-  if (RESERVED_FIELD_IDS.includes(field.id)) return `"${field.id}" is used by the member forms.`
-  if (all.filter((other) => other.id === field.id).length > 1) return 'Another field has this id.'
+  if (field.label.trim() === '') return translateNow('users.memberSettings.fieldProblems.labelRequired')
+  if (!FIELD_ID_RE.test(field.id)) return translateNow('users.memberSettings.fieldProblems.idInvalid')
+  if (RESERVED_FIELD_IDS.includes(field.id)) {
+    return translateNow('users.memberSettings.fieldProblems.idReserved', { id: field.id })
+  }
+  if (all.filter((other) => other.id === field.id).length > 1) {
+    return translateNow('users.memberSettings.fieldProblems.idDuplicate')
+  }
   return null
 }
 
@@ -190,20 +217,31 @@ export function MemberSettingsDialog({
   onClose: () => void
   onSave: (settings: MemberSettings) => void
 }) {
+  const t = useT()
   const [signupMode, setSignupMode] = useState<MemberSignupMode>(settings.signupMode)
   const [fields, setFields] = useState<MemberProfileField[]>(settings.profileFields)
   const [pages, setPages] = useState<MemberPages>(settings.pages)
   const signupId = useId()
   const idPrefix = useId()
 
+  const signupOptions = SIGNUP_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
+  const fieldTypeOptions = FIELD_TYPE_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
+
   const fieldProblems = fields.map((field) => fieldProblem(field, fields))
   const pageMissing = PAGE_FIELDS.some(({ key }) => memberPageState(key, pages, pageOptions).kind === 'missing')
   const valid = fieldProblems.every((problem) => problem === null) && !pageMissing
   const pageSelectOptions = [
-    { value: NOT_SET, label: 'Not set' },
+    { value: NOT_SET, label: t('users.memberSettings.notSet') },
     ...pageOptions.map((page) => ({ value: page.id, label: `${page.title} (${page.path})` })),
   ]
   const disabled = !canEdit || busy
+  const blocker = signupBlocker(signupMode, pages, pageOptions)
 
   function patchField(index: number, patch: Partial<MemberProfileField>) {
     setFields((current) => current.map((field, at) => (at === index ? { ...field, ...patch } : field)))
@@ -228,16 +266,16 @@ export function MemberSettingsDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Member settings"
+      title={t('users.memberSettings.title')}
       size="xl"
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={busy}>
-            {canEdit ? 'Cancel' : 'Close'}
+            {canEdit ? t('common.cancel') : t('common.close')}
           </Button>
           {canEdit && (
             <Button variant="primary" size="sm" type="submit" form={FORM_ID} disabled={!valid} busy={busy}>
-              Save settings
+              {t('users.memberSettings.save')}
             </Button>
           )}
         </>
@@ -245,39 +283,51 @@ export function MemberSettingsDialog({
     >
       <form id={FORM_ID} className={dialogStyles.form} onSubmit={handleSubmit}>
         {!canEdit && (
-          <p className={dialogStyles.hint}>You can see these settings but your role cannot change them.</p>
+          <p className={dialogStyles.hint}>{t('users.memberSettings.readOnlyHint')}</p>
         )}
 
         <div className={dialogStyles.field}>
-          <label htmlFor={signupId} className={dialogStyles.label}>Who can sign up</label>
+          <label htmlFor={signupId} className={dialogStyles.label}>
+            {t('users.memberSettings.whoCanSignUp')}
+          </label>
           <Select
             id={signupId}
             fieldSize="sm"
             value={signupMode}
-            options={SIGNUP_OPTIONS}
+            options={signupOptions}
             disabled={disabled}
             onChange={(event) => {
               const next = SIGNUP_OPTIONS.find((option) => option.value === event.currentTarget.value)
               if (next) setSignupMode(next.value)
             }}
           />
-          <p className={dialogStyles.hint}>{SIGNUP_HINT[signupMode]}</p>
-          {signupBlocker(signupMode, pages, pageOptions) && (
-            <p role="status" className={dialogStyles.errorText}>{signupBlocker(signupMode, pages, pageOptions)}</p>
+          <p className={dialogStyles.hint}>{t(SIGNUP_HINT_KEYS[signupMode])}</p>
+          {blocker && (
+            <p role="status" className={dialogStyles.errorText}>{blocker}</p>
           )}
         </div>
 
         <fieldset className={dialogStyles.group}>
-          <legend className={dialogStyles.groupTitle}>Profile fields</legend>
+          <legend className={dialogStyles.groupTitle}>{t('users.memberSettings.profileFields')}</legend>
           <p className={dialogStyles.hint}>
-            What a member can tell you about themselves. A form field named with the id fills it, and
-            {' '}<code>{'{member.profile.<id>}'}</code> shows it on a page.
+            {t('users.memberSettings.profileFieldsHintBefore')}
+            {' '}<code>{'{member.profile.<id>}'}</code>
+            {' '}{t('users.memberSettings.profileFieldsHintAfter')}
           </p>
-          {fields.length === 0 && <p className={dialogStyles.hint}>No profile fields. Members have only an email address.</p>}
+          {fields.length === 0 && (
+            <p className={dialogStyles.hint}>{t('users.memberSettings.noProfileFields')}</p>
+          )}
           {fields.map((field, index) => (
-            <div key={index} className={styles.fieldRow} role="group" aria-label={`Profile field ${index + 1}`}>
+            <div
+              key={index}
+              className={styles.fieldRow}
+              role="group"
+              aria-label={t('users.memberSettings.profileFieldGroup', { number: index + 1 })}
+            >
               <div className={dialogStyles.field}>
-                <label htmlFor={`${idPrefix}-label-${index}`} className={dialogStyles.label}>Label</label>
+                <label htmlFor={`${idPrefix}-label-${index}`} className={dialogStyles.label}>
+                  {t('users.memberSettings.fieldLabel')}
+                </label>
                 <Input
                   id={`${idPrefix}-label-${index}`}
                   fieldSize="sm"
@@ -292,7 +342,9 @@ export function MemberSettingsDialog({
                 />
               </div>
               <div className={dialogStyles.field}>
-                <label htmlFor={`${idPrefix}-id-${index}`} className={dialogStyles.label}>Id</label>
+                <label htmlFor={`${idPrefix}-id-${index}`} className={dialogStyles.label}>
+                  {t('users.memberSettings.fieldId')}
+                </label>
                 <Input
                   id={`${idPrefix}-id-${index}`}
                   fieldSize="sm"
@@ -305,12 +357,14 @@ export function MemberSettingsDialog({
                 />
               </div>
               <div className={dialogStyles.field}>
-                <label htmlFor={`${idPrefix}-type-${index}`} className={dialogStyles.label}>Type</label>
+                <label htmlFor={`${idPrefix}-type-${index}`} className={dialogStyles.label}>
+                  {t('users.memberSettings.fieldType')}
+                </label>
                 <Select
                   id={`${idPrefix}-type-${index}`}
                   fieldSize="sm"
                   value={field.type}
-                  options={FIELD_TYPE_OPTIONS}
+                  options={fieldTypeOptions}
                   disabled={disabled}
                   onChange={(event) => {
                     const next = FIELD_TYPE_OPTIONS.find((option) => option.value === event.currentTarget.value)
@@ -324,15 +378,15 @@ export function MemberSettingsDialog({
                   disabled={disabled}
                   onCheckedChange={(required) => patchField(index, { required })}
                 />
-                <span>Required</span>
+                <span>{t('users.memberSettings.required')}</span>
               </label>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 iconOnly
-                aria-label={`Remove field ${field.label || index + 1}`}
-                tooltip="Remove this field"
+                aria-label={t('users.memberSettings.removeFieldAria', { label: field.label || index + 1 })}
+                tooltip={t('users.memberSettings.removeFieldTooltip')}
                 disabled={disabled}
                 onClick={() => setFields((current) => current.filter((_, at) => at !== index))}
               >
@@ -353,34 +407,38 @@ export function MemberSettingsDialog({
                 onClick={() => setFields((current) => [...current, { id: '', label: '', type: 'text', required: false }])}
               >
                 <PlusIcon size={12} aria-hidden="true" />
-                Add a field
+                {t('users.memberSettings.addField')}
               </Button>
             </div>
           )}
         </fieldset>
 
         <fieldset className={dialogStyles.group}>
-          <legend className={dialogStyles.groupTitle}>Member pages</legend>
+          <legend className={dialogStyles.groupTitle}>{t('users.memberSettings.memberPages')}</legend>
           <p className={dialogStyles.hint}>
-            Member features run on pages you build in the editor. Choose the page for each one. A feature whose
-            page is not set, or not published, is switched off.
+            {t('users.memberSettings.memberPagesHint')}
           </p>
           {pageOptions.length === 0 && (
-            <p className={dialogStyles.hint}>This site has no pages yet. Build them in the Site editor first.</p>
+            <p className={dialogStyles.hint}>{t('users.memberSettings.noPagesYet')}</p>
           )}
           <div className={styles.pageGrid}>
-            {PAGE_FIELDS.map(({ key, label, hint, off }) => {
-              const note = pageNote(key, pages, pageOptions, hint, off)
+            {PAGE_FIELDS.map(({ key, labelKey, hintKey, offKey }) => {
+              const note = pageNote(key, pages, pageOptions, t(hintKey), t(offKey))
               const deleted = memberPageState(key, pages, pageOptions).kind === 'missing'
               return (
                 <div key={key} className={dialogStyles.field}>
-                  <label htmlFor={`${idPrefix}-page-${key}`} className={dialogStyles.label}>{label}</label>
+                  <label htmlFor={`${idPrefix}-page-${key}`} className={dialogStyles.label}>
+                    {t(labelKey)}
+                  </label>
                   <Select
                     id={`${idPrefix}-page-${key}`}
                     fieldSize="sm"
                     value={pages[key] ?? NOT_SET}
                     options={deleted
-                      ? [...pageSelectOptions, { value: pages[key] ?? NOT_SET, label: 'Deleted page' }]
+                      ? [
+                          ...pageSelectOptions,
+                          { value: pages[key] ?? NOT_SET, label: t('users.memberSettings.deletedPage') },
+                        ]
                       : pageSelectOptions}
                     disabled={disabled}
                     invalid={deleted}

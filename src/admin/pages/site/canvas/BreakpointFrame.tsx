@@ -18,6 +18,7 @@
  */
 
 import { useRef, useState, type CSSProperties } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import type { Page, Breakpoint } from '@core/page-tree'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import { CanvasComposedTree } from './CanvasComposedTree'
@@ -60,6 +61,7 @@ export function BreakpointFrame({
   templateContext,
   runtimeScripts,
 }: BreakpointFrameProps) {
+  const t = useT()
   // --bp-width drives both label width and viewport width via CSS (dynamic value)
   const bpStyle = { '--bp-width': `${breakpoint.width}px` } as CSSProperties
 
@@ -138,7 +140,12 @@ export function BreakpointFrame({
     const region = closestReadonlyRegion(event.target)
     const label = region?.getAttribute('data-instatic-readonly-label') ?? null
     setReadonlyHint(
-      label ? { text: `Part of ${label} — double-click to edit`, point: clientPointToEditorDoc(event) } : null,
+      label
+        ? {
+            text: translateNow('site.canvas.breakpoint.readonlyHint', { label }),
+            point: clientPointToEditorDoc(event),
+          }
+        : null,
     )
   }
 
@@ -167,7 +174,7 @@ export function BreakpointFrame({
             pressed={isActive}
             onClick={() => onActivate(breakpoint.id)}
             className={styles.labelBtn}
-            aria-label={`Switch to ${breakpoint.label} breakpoint`}
+            aria-label={t('site.canvas.breakpoint.switchTo', { label: breakpoint.label })}
             data-testid={`canvas-frame-activate-${breakpoint.id}`}
             aria-pressed={isActive}
           >
@@ -179,8 +186,8 @@ export function BreakpointFrame({
             size="sm"
             iconOnly
             onClick={handleOpenLive}
-            tooltip={`Open ${breakpoint.label} in live mode`}
-            aria-label={`Open ${breakpoint.label} breakpoint in live mode`}
+            tooltip={t('site.canvas.breakpoint.openLiveTooltip', { label: breakpoint.label })}
+            aria-label={t('site.canvas.breakpoint.openLiveAria', { label: breakpoint.label })}
             data-testid={`canvas-frame-live-${breakpoint.id}`}
           >
             <ArrowsScaleIcon size={14} aria-hidden="true" />
@@ -191,8 +198,12 @@ export function BreakpointFrame({
             iconOnly
             pressed={isCollapsed}
             onClick={handleToggleCollapsed}
-            tooltip={isCollapsed ? `Show ${breakpoint.label} frame` : `Collapse ${breakpoint.label} frame`}
-            aria-label={isCollapsed ? `Show ${breakpoint.label} frame` : `Collapse ${breakpoint.label} frame`}
+            tooltip={isCollapsed
+              ? t('site.canvas.breakpoint.showFrame', { label: breakpoint.label })
+              : t('site.canvas.breakpoint.collapseFrame', { label: breakpoint.label })}
+            aria-label={isCollapsed
+              ? t('site.canvas.breakpoint.showFrame', { label: breakpoint.label })
+              : t('site.canvas.breakpoint.collapseFrame', { label: breakpoint.label })}
             aria-pressed={isCollapsed}
             data-testid={`canvas-frame-collapse-${breakpoint.id}`}
           >
@@ -249,7 +260,7 @@ export function BreakpointFrame({
             pointer dots, positioned over the same iframe. */}
         <PeerPresenceOverlay breakpointId={breakpoint.id} iframeElement={iframeEl} />
         <CursorTooltip
-          content={`Click to activate ${breakpoint.label} breakpoint`}
+          content={t('site.canvas.breakpoint.activateHint', { label: breakpoint.label })}
           point={inactiveFrameActivates ? activationHintPoint : null}
         />
         <CursorTooltip

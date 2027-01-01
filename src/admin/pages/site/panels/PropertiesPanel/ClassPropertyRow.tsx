@@ -42,6 +42,7 @@ import {
   NUMBER_TYPED_PROPS,
 } from './cssControlTypes'
 import { getFontWeightOptions } from './fontWeightOptions'
+import { useT } from '@admin/i18n'
 import styles from './ClassPropertyRow.module.css'
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,7 @@ export function ClassPropertyRow({
   onPreview,
   onClearPreview,
 }: ClassPropertyRowProps) {
+  const t = useT()
   const type = getCSSPropertyControlType(property)
   const tokenSource = getCSSPropertyTokenSource(property)
   const propertyName = cssPropertyLabel(String(property))
@@ -239,14 +241,14 @@ export function ClassPropertyRow({
             onChange={(event) => handleControlChange(property, event.target.value)}
           />
           {property === 'opacity' ? (
-            <Input type="range" min={0} max={1} step={0.01} aria-label="Opacity slider"
+            <Input type="range" min={0} max={1} step={0.01} aria-label={t('site.properties.classRow.opacitySlider')}
               className={styles.opacitySlider} value={Number.isFinite(effective) ? effective : 1}
               onChange={(event) => onChange(property, Number(event.target.value))} />
           ) : (
             <div className={styles.stepButtons}>
-              <Button variant="secondary" size="sm" fullWidth aria-label="Decrease Z index"
+              <Button variant="secondary" size="sm" fullWidth aria-label={t('site.properties.classRow.decreaseZIndex')}
                 onClick={() => onChange(property, (effective || 0) - 1)}><MinusIcon size={12} /></Button>
-              <Button variant="secondary" size="sm" fullWidth aria-label="Increase Z index"
+              <Button variant="secondary" size="sm" fullWidth aria-label={t('site.properties.classRow.increaseZIndex')}
                 onClick={() => onChange(property, (effective || 0) + 1)}><PlusIcon size={12} /></Button>
             </div>
           )}
@@ -346,8 +348,8 @@ export function ClassPropertyRow({
           size="micro"
           iconOnly
           onClick={() => onRemove(property)}
-          aria-label={`Remove ${propertyName} property`}
-          tooltip={`Remove ${label}`}
+          aria-label={t('site.properties.classRow.removePropertyAria', { property: propertyName })}
+          tooltip={t('site.properties.classRow.removeTooltip', { label })}
           className={styles.removeBtn}
         >
           <CloseIcon size={16} color="currentColor" aria-hidden="true" />

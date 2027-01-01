@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import { t as translateNow, type TranslationKey } from '@admin/i18n'
 import type { DataFieldType } from '@core/data/schemas'
 
 export interface DraftOption {
@@ -7,38 +8,47 @@ export interface DraftOption {
   value: string
 }
 
-export const FIELD_TYPE_OPTIONS: ReadonlyArray<{ value: DataFieldType; label: string }> = [
-  { value: 'text', label: 'Text' },
-  { value: 'longText', label: 'Long text' },
-  { value: 'richText', label: 'Rich text' },
-  { value: 'number', label: 'Number' },
-  { value: 'boolean', label: 'Boolean' },
-  { value: 'date', label: 'Date' },
-  { value: 'dateTime', label: 'Date & time' },
-  { value: 'select', label: 'Select' },
-  { value: 'multiSelect', label: 'Multi-select' },
-  { value: 'url', label: 'URL' },
-  { value: 'email', label: 'Email' },
-  { value: 'media', label: 'Media' },
-  { value: 'relation', label: 'Relation' },
-  { value: 'repeater', label: 'Repeater' },
+export const FIELD_TYPE_OPTIONS: ReadonlyArray<{ value: DataFieldType; labelKey: TranslationKey }> = [
+  { value: 'text', labelKey: 'data.fieldTypes.text' },
+  { value: 'longText', labelKey: 'data.fieldTypes.longText' },
+  { value: 'richText', labelKey: 'data.fieldTypes.richText' },
+  { value: 'number', labelKey: 'data.fieldTypes.number' },
+  { value: 'boolean', labelKey: 'data.fieldTypes.boolean' },
+  { value: 'date', labelKey: 'data.fieldTypes.date' },
+  { value: 'dateTime', labelKey: 'data.fieldTypes.dateTime' },
+  { value: 'select', labelKey: 'data.fieldTypes.select' },
+  { value: 'multiSelect', labelKey: 'data.fieldTypes.multiSelect' },
+  { value: 'url', labelKey: 'data.fieldTypes.url' },
+  { value: 'email', labelKey: 'data.fieldTypes.email' },
+  { value: 'media', labelKey: 'data.fieldTypes.media' },
+  { value: 'relation', labelKey: 'data.fieldTypes.relation' },
+  { value: 'repeater', labelKey: 'data.fieldTypes.repeater' },
 ]
 
-export const RICH_TEXT_FORMAT_OPTIONS = [
-  { value: 'markdown', label: 'Markdown' },
-  { value: 'html', label: 'HTML' },
+export const RICH_TEXT_FORMAT_OPTIONS: ReadonlyArray<{
+  value: 'markdown' | 'html'
+  labelKey: TranslationKey
+}> = [
+  { value: 'markdown', labelKey: 'data.options.richText.markdown' },
+  { value: 'html', labelKey: 'data.options.richText.html' },
 ]
 
-export const NUMBER_FORMAT_OPTIONS = [
-  { value: 'number', label: 'Number' },
-  { value: 'currency', label: 'Currency' },
-  { value: 'percent', label: 'Percent' },
+export const NUMBER_FORMAT_OPTIONS: ReadonlyArray<{
+  value: 'number' | 'currency' | 'percent'
+  labelKey: TranslationKey
+}> = [
+  { value: 'number', labelKey: 'data.options.numberFormat.number' },
+  { value: 'currency', labelKey: 'data.options.numberFormat.currency' },
+  { value: 'percent', labelKey: 'data.options.numberFormat.percent' },
 ]
 
-export const MEDIA_KIND_OPTIONS = [
-  { value: 'any', label: 'Any' },
-  { value: 'image', label: 'Image' },
-  { value: 'video', label: 'Video' },
+export const MEDIA_KIND_OPTIONS: ReadonlyArray<{
+  value: 'image' | 'video' | 'any'
+  labelKey: TranslationKey
+}> = [
+  { value: 'any', labelKey: 'data.options.mediaKind.any' },
+  { value: 'image', labelKey: 'data.options.mediaKind.image' },
+  { value: 'video', labelKey: 'data.options.mediaKind.video' },
 ]
 
 /**
@@ -76,7 +86,7 @@ export function makeOption(label: string): DraftOption {
 
 export function fieldIdError(id: string, existingIds: string[]): string | null {
   if (!id) return null
-  if (!FIELD_ID_PATTERN.test(id)) return 'Must start with a lowercase letter, then letters, numbers or underscores.'
-  if (existingIds.includes(id)) return 'This ID is already in use.'
+  if (!FIELD_ID_PATTERN.test(id)) return translateNow('data.fields.idPattern')
+  if (existingIds.includes(id)) return translateNow('data.fields.idInUse')
   return null
 }

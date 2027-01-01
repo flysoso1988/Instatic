@@ -6,7 +6,7 @@ import type { Scope } from '../types'
 
 export const usersScope: Scope = {
   id: 'users',
-  title: 'Open user',
-  placeholder: 'Search users…',
+  titleKey: 'spotlight.scopes.users.title',
+  placeholderKey: 'spotlight.scopes.users.placeholder',
   commands: () => [],  // Phase 2/3
 }

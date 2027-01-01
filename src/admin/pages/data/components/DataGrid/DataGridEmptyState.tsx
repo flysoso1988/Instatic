@@ -7,6 +7,7 @@
  * horizontal scroll (see `.emptyStateInner` / `.emptyStateSpan`).
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { EmptyState } from '@ui/components/EmptyState'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
@@ -27,25 +28,26 @@ export function DataGridEmptyState({
   readOnly,
   onAddRow,
 }: DataGridEmptyStateProps): ReactElement {
+  const t = useT()
   const noun = table.pluralLabel.toLowerCase()
   const canAdd = !readOnly && onAddRow != null
   return (
     <div className={styles.emptyStateSpan}>
       <EmptyState
         plain
-        title={filtered ? `No ${noun} match this view` : `No ${noun} yet`}
+        title={filtered ? t('data.grid.emptyFiltered', { noun }) : t('data.grid.empty', { noun })}
         description={
           !canAdd
             ? undefined
             : filtered
-              ? 'Try clearing the search or switching views.'
-              : 'Add the first row to get started.'
+              ? t('data.grid.emptyFilteredHint')
+              : t('data.grid.emptyHint')
         }
         action={
           canAdd && !filtered ? (
             <Button variant="secondary" size="sm" onClick={() => { void onAddRow() }}>
               <PlusIcon size={12} aria-hidden="true" />
-              Add row
+              {t('data.actions.addRow')}
             </Button>
           ) : undefined
         }

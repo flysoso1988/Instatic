@@ -17,6 +17,7 @@ import { useEditorPermissions } from '@site/editorPermissionsContext'
 import { isGeneratedClassLocked, styleRuleSelector } from '@core/page-tree'
 import type { StyleRule } from '@core/page-tree'
 import { DeleteSelectorDialog } from '../SelectorDialogs'
+import { useT } from '@admin/i18n'
 import styles from './PropertiesPanel.module.css'
 
 interface SelectorHeaderProps {
@@ -27,6 +28,7 @@ interface SelectorHeaderProps {
 }
 
 export function SelectorHeader({ cls, usage, onRename, onDelete }: SelectorHeaderProps) {
+  const t = useT()
   const phone = useMobileViewport()
   const [isEditing, setIsEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -90,7 +92,9 @@ export function SelectorHeader({ cls, usage, onRename, onDelete }: SelectorHeade
             cancelRename(e.target as HTMLInputElement)
           }
         }}
-        aria-label={isAmbient ? 'Selector' : 'Class name'}
+        aria-label={isAmbient
+          ? t('site.properties.selectorHeader.selector')
+          : t('site.properties.selectorHeader.className')}
         className={styles.headerNameInput}
       />
     )
@@ -107,8 +111,8 @@ export function SelectorHeader({ cls, usage, onRename, onDelete }: SelectorHeade
               size={phone ? 'md' : 'xs'}
               iconOnly
               onClick={() => setIsEditing(true)}
-              aria-label={`Rename selector ${selectorLabel}`}
-              tooltip="Rename selector"
+              aria-label={t('site.properties.selectorHeader.renameAria', { selector: selectorLabel })}
+              tooltip={t('site.properties.selectorHeader.renameTooltip')}
             >
               <EditSolidIcon size={12} aria-hidden="true" />
             </Button>
@@ -118,8 +122,8 @@ export function SelectorHeader({ cls, usage, onRename, onDelete }: SelectorHeade
               iconOnly
               dangerHover
               onClick={() => setConfirmingDelete(true)}
-              aria-label={`Delete selector ${selectorLabel}`}
-              tooltip="Delete selector"
+              aria-label={t('site.properties.selectorHeader.deleteAria', { selector: selectorLabel })}
+              tooltip={t('site.properties.selectorHeader.deleteTooltip')}
             >
               <TrashSolidIcon size={12} aria-hidden="true" />
             </Button>

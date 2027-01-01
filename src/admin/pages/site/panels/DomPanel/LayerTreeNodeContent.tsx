@@ -3,6 +3,7 @@ import { EyeOffSolidIcon } from 'pixel-art-icons/icons/eye-off-solid'
 import { TreeChevron, TreeIconSlot, TreeLabel, TreeLabelGroup } from '@site/ui/Tree'
 import { ModuleIcon } from '@site/ui/ModuleIcon'
 import { TagPill } from '@ui/components/TagPill'
+import { useT } from '@admin/i18n'
 import styles from './TreeNode.module.css'
 
 export function LayerLabel({ name, preview }: { name: string; preview?: string }) {
@@ -44,6 +45,7 @@ export function LayerTreeNodeContent({
   labelSlot,
   onToggle,
 }: LayerTreeNodeContentProps) {
+  const t = useT()
   return (
     <>
       {showIcon && (
@@ -81,12 +83,12 @@ export function LayerTreeNodeContent({
       )}
 
       {locked && (
-        <span title="Locked" aria-hidden="true" className={styles.indicator}>
+        <span title={t('site.dom.lockedTag')} aria-hidden="true" className={styles.indicator}>
           🔒
         </span>
       )}
       {hidden && (
-        <span title="Hidden" aria-hidden="true" className={styles.hiddenIndicator}>
+        <span title={t('site.dom.hiddenTag')} aria-hidden="true" className={styles.hiddenIndicator}>
           <EyeOffSolidIcon size={13} color="currentColor" />
         </span>
       )}

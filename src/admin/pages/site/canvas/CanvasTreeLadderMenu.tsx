@@ -1,4 +1,5 @@
 import { useState, type RefObject } from 'react'
+import { useT } from '@admin/i18n'
 import { ContextMenu } from '@ui/components/ContextMenu'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
 import type { StyleRuleRegistry } from '@core/page-tree'
@@ -26,6 +27,7 @@ export function CanvasTreeLadderMenu({
   nodeId,
   onClose,
 }: CanvasTreeLadderMenuProps) {
+  const t = useT()
   const activePage = useEditorStore(selectActiveCanvasPage)
   const activeBreakpointId = useEditorStore((s) => s.activeBreakpointId)
   const styleRules = useEditorStore((s) => s.site?.styleRules ?? EMPTY_STYLE_RULES)
@@ -47,7 +49,7 @@ export function CanvasTreeLadderMenu({
 
   return (
     <ContextMenu
-      ariaLabel="Select parent or child layer"
+      ariaLabel={t('site.canvas.treeLadder.menuAria')}
       anchorRef={anchorRef}
       triggerRef={triggerRef}
       onClose={onClose}

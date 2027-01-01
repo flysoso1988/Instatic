@@ -1,4 +1,5 @@
 import type { CmsCurrentUser } from '@core/persistence'
+import { t as translateNow } from '@admin/i18n'
 import { pushToast } from '@ui/components/Toast'
 
 export interface AccountSecurityProps {
@@ -10,7 +11,7 @@ export interface AccountSecurityProps {
 }
 
 export function reportSecurityError(message: string) {
-  pushToast({ kind: 'error', title: 'Account update failed', body: message })
+  pushToast({ kind: 'error', title: translateNow('account.feedback.updateFailedTitle'), body: message })
 }
 
 export function reportSecuritySuccess(message: string) {

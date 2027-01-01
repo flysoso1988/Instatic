@@ -7,6 +7,7 @@ import {
 import type { WorkspaceLoadState } from '@admin/lib/workspaceLoadState'
 import { emptyUserForm } from '../types'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 export interface UsersPageData extends WorkspaceLoadState {
   roles: CmsRole[]
@@ -34,7 +35,7 @@ export function useUsersPageData(canReadRoles: boolean): UsersPageData {
         const next = canReadRoles ? await listCmsRoles() : []
         if (!cancelled) setRoles(next)
       } catch (err) {
-        if (!cancelled) setError(getErrorMessage(err, 'Could not load roles'))
+        if (!cancelled) setError(getErrorMessage(err, translateNow('users.errors.loadRoles')))
       } finally {
         if (!cancelled) setLoading(false)
       }

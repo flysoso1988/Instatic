@@ -21,6 +21,8 @@
  * `PreferencesSection.tsx`.
  */
 
+import type { TranslationKey } from '@admin/i18n'
+
 // ---------------------------------------------------------------------------
 // Categories
 //
@@ -32,31 +34,31 @@ type PreferenceCategory = 'editor' | 'layers' | 'canvas' | 'properties' | 'spotl
 
 const PREFERENCE_CATEGORIES: ReadonlyArray<{
   id: PreferenceCategory
-  label: string
-  description?: string
+  labelKey: TranslationKey
+  descriptionKey?: TranslationKey
 }> = [
   {
     id: 'editor',
-    label: 'Editor',
+    labelKey: 'site.preferences.categories.editor.label',
   },
   {
     id: 'canvas',
-    label: 'Canvas',
-    description: 'How the canvas renders and reacts as you edit.',
+    labelKey: 'site.preferences.categories.canvas.label',
+    descriptionKey: 'site.preferences.categories.canvas.description',
   },
   {
     id: 'layers',
-    label: 'Layers panel',
-    description: 'Control what is shown next to each row in the DOM tree.',
+    labelKey: 'site.preferences.categories.layers.label',
+    descriptionKey: 'site.preferences.categories.layers.description',
   },
   {
     id: 'properties',
-    label: 'Properties panel',
+    labelKey: 'site.preferences.categories.properties.label',
   },
   {
     id: 'spotlight',
-    label: 'Command palette',
-    description: 'Settings for the ⌘K command palette.',
+    labelKey: 'site.preferences.categories.spotlight.label',
+    descriptionKey: 'site.preferences.categories.spotlight.description',
   },
 ]
 
@@ -77,8 +79,8 @@ interface BooleanPreferenceDef {
   id: string
   type: 'boolean'
   category: PreferenceCategory
-  label: string
-  description: string
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
   default: boolean
 }
 
@@ -91,9 +93,9 @@ interface SelectPreferenceDef {
   id: string
   type: 'select'
   category: PreferenceCategory
-  label: string
-  description: string
-  options: ReadonlyArray<{ value: string; label: string; description?: string }>
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
+  options: ReadonlyArray<{ value: string; labelKey: TranslationKey }>
   default: string
 }
 
@@ -111,8 +113,8 @@ interface DynamicSelectPreferenceDef {
   id: string
   type: 'select-dynamic'
   category: PreferenceCategory
-  label: string
-  description: string
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
   optionsSource: DynamicOptionsSource
   default: string
 }
@@ -136,27 +138,27 @@ export const PREFERENCE_CATALOG = [
     id: 'hoverPreview',
     type: 'boolean',
     category: 'editor',
-    label: 'Preview suggestions on hover',
-    description: 'Temporarily apply class suggestions, design tokens (spacing, colour, …), and variable autocomplete entries to the selected canvas element while hovering them in the Properties panel.',
+    labelKey: 'site.preferences.items.hoverPreview.label',
+    descriptionKey: 'site.preferences.items.hoverPreview.description',
     default: true,
   },
   {
     id: 'confirmBeforeDelete',
     type: 'boolean',
     category: 'editor',
-    label: 'Confirm before deleting layers',
-    description: 'Ask before removing a layer via the Delete key or context menu. Off by default to match power-user flow.',
+    labelKey: 'site.preferences.items.confirmBeforeDelete.label',
+    descriptionKey: 'site.preferences.items.confirmBeforeDelete.description',
     default: false,
   },
   {
     id: 'theme',
     type: 'select',
     category: 'editor',
-    label: 'Theme',
-    description: 'Choose whether the admin interface uses the default dark chrome or a light theme.',
+    labelKey: 'site.preferences.items.theme.label',
+    descriptionKey: 'site.preferences.items.theme.description',
     options: [
-      { value: 'dark',  label: 'Dark' },
-      { value: 'light', label: 'Light' },
+      { value: 'dark',  labelKey: 'site.preferences.items.theme.options.dark' },
+      { value: 'light', labelKey: 'site.preferences.items.theme.options.light' },
     ],
     default: 'dark',
   },
@@ -164,11 +166,11 @@ export const PREFERENCE_CATALOG = [
     id: 'density',
     type: 'select',
     category: 'editor',
-    label: 'UI density',
-    description: 'Compact packs more on screen; comfortable gives larger touch targets and more breathing room.',
+    labelKey: 'site.preferences.items.density.label',
+    descriptionKey: 'site.preferences.items.density.description',
     options: [
-      { value: 'compact',     label: 'Compact' },
-      { value: 'comfortable', label: 'Comfortable' },
+      { value: 'compact',     labelKey: 'site.preferences.items.density.options.compact' },
+      { value: 'comfortable', labelKey: 'site.preferences.items.density.options.comfortable' },
     ],
     default: 'compact',
   },
@@ -176,13 +178,13 @@ export const PREFERENCE_CATALOG = [
     id: 'textScale',
     type: 'select',
     category: 'editor',
-    label: 'UI text size',
-    description: 'Scale admin interface text independently from spacing density.',
+    labelKey: 'site.preferences.items.textScale.label',
+    descriptionKey: 'site.preferences.items.textScale.description',
     options: [
-      { value: 'small',       label: 'Small' },
-      { value: 'default',     label: 'Default' },
-      { value: 'large',       label: 'Large' },
-      { value: 'extra-large', label: 'Extra large' },
+      { value: 'small',       labelKey: 'site.preferences.items.textScale.options.small' },
+      { value: 'default',     labelKey: 'site.preferences.items.textScale.options.default' },
+      { value: 'large',       labelKey: 'site.preferences.items.textScale.options.large' },
+      { value: 'extra-large', labelKey: 'site.preferences.items.textScale.options.extraLarge' },
     ],
     default: 'default',
   },
@@ -192,8 +194,8 @@ export const PREFERENCE_CATALOG = [
     id: 'defaultBreakpoint',
     type: 'select-dynamic',
     category: 'canvas',
-    label: 'Default viewport',
-    description: 'The viewport the canvas focuses on when a site opens. Defaults to Mobile on phones and Desktop on larger screens.',
+    labelKey: 'site.preferences.items.defaultBreakpoint.label',
+    descriptionKey: 'site.preferences.items.defaultBreakpoint.description',
     optionsSource: 'site.breakpoints',
     default: 'desktop',
   },
@@ -201,8 +203,8 @@ export const PREFERENCE_CATALOG = [
     id: 'dimInactiveBreakpoints',
     type: 'boolean',
     category: 'canvas',
-    label: 'Dim inactive viewports when editing',
-    description: 'When a layer is selected and the properties panel is open, fade non-active viewport frames to focus attention on the one being edited.',
+    labelKey: 'site.preferences.items.dimInactiveBreakpoints.label',
+    descriptionKey: 'site.preferences.items.dimInactiveBreakpoints.description',
     default: true,
   },
 
@@ -211,40 +213,40 @@ export const PREFERENCE_CATALOG = [
     id: 'layersShowIcon',
     type: 'boolean',
     category: 'layers',
-    label: 'Show module icon',
-    description: 'Display the module type icon (Container, Text, Image, …) at the start of each layer row.',
+    labelKey: 'site.preferences.items.layersShowIcon.label',
+    descriptionKey: 'site.preferences.items.layersShowIcon.description',
     default: true,
   },
   {
     id: 'layersShowTag',
     type: 'boolean',
     category: 'layers',
-    label: 'Show HTML tag',
-    description: 'Display a tinted pill with the underlying HTML tag (div, header, img, …) before each layer name.',
+    labelKey: 'site.preferences.items.layersShowTag.label',
+    descriptionKey: 'site.preferences.items.layersShowTag.description',
     default: true,
   },
   {
     id: 'layersShowClasses',
     type: 'boolean',
     category: 'layers',
-    label: 'Show class names',
-    description: 'Display assigned CSS class names after each layer name in CSS-selector form (e.g. `.header.padding-m`).',
+    labelKey: 'site.preferences.items.layersShowClasses.label',
+    descriptionKey: 'site.preferences.items.layersShowClasses.description',
     default: true,
   },
   {
     id: 'layersAutoExpandSelected',
     type: 'boolean',
     category: 'layers',
-    label: 'Auto-expand on selection',
-    description: 'Expand the ancestors of the selected layer so it stays visible in the tree.',
+    labelKey: 'site.preferences.items.layersAutoExpandSelected.label',
+    descriptionKey: 'site.preferences.items.layersAutoExpandSelected.description',
     default: true,
   },
   {
     id: 'layersSmoothScroll',
     type: 'boolean',
     category: 'layers',
-    label: 'Smooth scroll to selected',
-    description: 'Animate scrolling when the tree jumps to a newly selected layer. Turn off for instant snapping.',
+    labelKey: 'site.preferences.items.layersSmoothScroll.label',
+    descriptionKey: 'site.preferences.items.layersSmoothScroll.description',
     default: true,
   },
 
@@ -253,16 +255,16 @@ export const PREFERENCE_CATALOG = [
     id: 'propertiesSmoothScroll',
     type: 'boolean',
     category: 'properties',
-    label: 'Smooth scroll on tab change',
-    description: 'Animate the properties panel when switching between Style / Module / Component tabs.',
+    labelKey: 'site.preferences.items.propertiesSmoothScroll.label',
+    descriptionKey: 'site.preferences.items.propertiesSmoothScroll.description',
     default: true,
   },
   {
     id: 'propertiesSectionsExpanded',
     type: 'boolean',
     category: 'properties',
-    label: 'Expand style sections by default',
-    description: 'Open every property section (Module, Layout, Typography, …) when an element is selected. Turn off to start with all sections collapsed.',
+    labelKey: 'site.preferences.items.propertiesSectionsExpanded.label',
+    descriptionKey: 'site.preferences.items.propertiesSectionsExpanded.description',
     default: true,
   },
 
@@ -271,9 +273,8 @@ export const PREFERENCE_CATALOG = [
     id: 'spotlightTelemetryEnabled',
     type: 'boolean',
     category: 'spotlight',
-    label: 'Track command usage (local only)',
-    description:
-      'Anonymously count which commands you run most often so the palette can surface them higher. Data never leaves this device.',
+    labelKey: 'site.preferences.items.spotlightTelemetryEnabled.label',
+    descriptionKey: 'site.preferences.items.spotlightTelemetryEnabled.description',
     default: false,
   },
 ] as const satisfies ReadonlyArray<PreferenceDef>
@@ -348,8 +349,8 @@ export function defaultSelectFor(id: SelectPreferenceId): string {
  */
 export function preferencesByCategory(): ReadonlyArray<{
   id: PreferenceCategory
-  label: string
-  description?: string
+  labelKey: TranslationKey
+  descriptionKey?: TranslationKey
   preferences: ReadonlyArray<CatalogPreferenceDef>
 }> {
   return PREFERENCE_CATEGORIES.map((cat) => ({

@@ -34,16 +34,12 @@ import {
 } from '@core/fonts'
 import { computeFluidScale, effectiveScaleRatio, resolveFrameworkPreferences } from '@core/framework'
 import { SpacingBarChart, type ChartPoint } from '@site/panels/SpacingPanel'
+import { useT } from '@admin/i18n'
 import type { FrameworkPanelTab } from '@site/store/slices/uiSlice'
 import styles from './FrameworkHome.module.css'
 
 /** Cap the palette so a large library stays a clean row, not slivers. */
 const MAX_SWATCHES = 14
-
-/** Specimen copy — reads as real content so the fonts are shown in context. */
-const SPECIMEN_TITLE = 'Type that scales.'
-const SPECIMEN_BODY =
-  'Every size flows from one fluid scale — set it once and your type stays in proportion on any screen.'
 
 // Stable empty fallbacks — returning a fresh `?? []` from a Zustand selector
 // changes the snapshot identity every render and loops forever.
@@ -53,6 +49,7 @@ const EMPTY_FONT_ITEMS: readonly FontEntry[] = []
 const EMPTY_FONT_TOKENS: readonly FontToken[] = []
 
 export function FrameworkHome() {
+  const t = useT()
   const colorTokens = useEditorStore(
     (s) => s.site?.settings.framework?.colors?.tokens ?? EMPTY_TOKENS,
   )
@@ -100,15 +97,15 @@ export function FrameworkHome() {
       : undefined
 
   const titleLabel = headingToken
-    ? `Heading · --${headingToken.variable}`
+    ? t('site.framework.home.headingWithVariable', { variable: headingToken.variable })
     : fontItems[0]
-      ? `Heading · ${fontItems[0].family}`
-      : 'Heading'
+      ? t('site.framework.home.headingWithFamily', { family: fontItems[0].family })
+      : t('site.framework.home.heading')
   const bodyLabel = bodyToken
-    ? `Body · --${bodyToken.variable}`
+    ? t('site.framework.home.bodyWithVariable', { variable: bodyToken.variable })
     : bodyEntry
-      ? `Body · ${bodyEntry.family}`
-      : 'Body'
+      ? t('site.framework.home.bodyWithFamily', { family: bodyEntry.family })
+      : t('site.framework.home.body')
 
   const spacingPoints = buildSpacingChartPoints(spacingGroups[0], frameworkPreferences)
 
@@ -139,7 +136,7 @@ export function FrameworkHome() {
       <div className={styles.cards}>
         {card(
           'colors',
-          'Colors',
+          t('site.framework.home.cards.colors'),
           ColorsSwatchSolidIcon,
           colorTokens.length > 0 ? (
             <span className={styles.palette} aria-hidden="true">
@@ -153,12 +150,12 @@ export function FrameworkHome() {
               ))}
             </span>
           ) : (
-            <span className={styles.cardEmpty}>Click here to create your first color</span>
+            <span className={styles.cardEmpty}>{t('site.framework.home.emptyColors')}</span>
           ),
         )}
         {card(
           'typography',
-          'Typography',
+          t('site.framework.home.cards.typography'),
           TextStartTIcon,
           <span
             className={styles.specimen}
@@ -171,24 +168,24 @@ export function FrameworkHome() {
           >
             <span className={styles.specimenRow}>
               <span className={styles.specimenLabel}>{titleLabel}</span>
-              <span className={styles.specimenTitle}>{SPECIMEN_TITLE}</span>
+              <span className={styles.specimenTitle}>{t('site.framework.home.specimenTitle')}</span>
             </span>
             <span className={styles.specimenRow}>
               <span className={styles.specimenLabel}>{bodyLabel}</span>
-              <span className={styles.specimenBody}>{SPECIMEN_BODY}</span>
+              <span className={styles.specimenBody}>{t('site.framework.home.specimenBody')}</span>
             </span>
           </span>,
         )}
         {card(
           'spacing',
-          'Space',
+          t('site.framework.home.cards.spacing'),
           RulerDimensionSolidIcon,
           spacingPoints ? (
             <span className={styles.scale}>
               <SpacingBarChart points={spacingPoints} />
             </span>
           ) : (
-            <span className={styles.cardEmpty}>Click here to create your spacing scale</span>
+            <span className={styles.cardEmpty}>{t('site.framework.home.emptySpacing')}</span>
           ),
         )}
       </div>
@@ -196,7 +193,7 @@ export function FrameworkHome() {
       <div className={styles.manageRow}>
         <Button variant="secondary" size="sm" onClick={() => setManagerOpen(true)}>
           <SlidersHorizontalIcon size={13} aria-hidden="true" />
-          Manage framework
+          {t('site.framework.manageFramework')}
         </Button>
       </div>
     </div>

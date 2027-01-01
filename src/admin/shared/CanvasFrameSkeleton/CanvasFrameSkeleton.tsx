@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useT } from '@admin/i18n'
 import type { Breakpoint } from '@core/page-tree'
 import { Skeleton, SkeletonCircle } from '@ui/components/Skeleton'
 import { cn } from '@ui/cn'
@@ -41,13 +42,14 @@ export function CanvasFrameSkeletonFrame({
 }
 
 export function CanvasFrameSkeleton({ breakpointId }: CanvasFrameSkeletonProps) {
+  const t = useT()
   return (
     <div
       className={styles.skeleton}
       data-testid={`canvas-frame-skeleton-${breakpointId}`}
       role="status"
       aria-busy="true"
-      aria-label={`Loading ${breakpointId} canvas frame`}
+      aria-label={t('shared.canvasFrame.loading', { breakpoint: breakpointId })}
     >
       <div className={styles.chrome} aria-hidden="true">
         <SkeletonCircle size={22} />

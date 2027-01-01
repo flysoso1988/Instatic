@@ -17,6 +17,7 @@ import { ArrowUpIcon } from 'pixel-art-icons/icons/arrow-up'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { SearchSolidIcon } from 'pixel-art-icons/icons/search-solid'
 import type { RegistrySearchHit } from '@core/registry'
+import { useT } from '@admin/i18n'
 import { CATEGORIES, CURATED_PACKAGES } from './curated'
 import { formatDependencyUsage, type DependencyUsageSummary } from './runtimeIssues'
 import type { InstalledDependencies } from './useInstalledDependencies'
@@ -37,6 +38,7 @@ interface HomeViewProps {
 }
 
 export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
+  const t = useT()
   const names = Object.keys(deps.dependencies).sort()
   const devNames = Object.keys(deps.devDependencies).sort()
 
@@ -44,7 +46,7 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
     <div className={styles.home}>
       <section className={styles.section}>
         <SectionTitle icon={PackageSolidIcon} accent="mint" count={names.length} trailing={<ResolveStatus deps={deps} hasPackages={names.length > 0} />}>
-          Installed
+          {t('site.dependencies.sections.installed')}
         </SectionTitle>
         <TileGrid>
           {names.length === 0 ? (
@@ -55,8 +57,8 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
                 align="start"
                 icon={<SearchSolidIcon size={14} aria-hidden="true" />}
                 description={publicNpm
-                  ? 'Nothing installed yet. Search above or start from a popular package.'
-                  : 'Nothing installed yet. Search above or type an exact package name.'}
+                  ? t('site.dependencies.empty.publicNpm')
+                  : t('site.dependencies.empty.privateRegistry')}
               />
             </StaticTile>
           ) : (
@@ -76,7 +78,7 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
 
       {devNames.length > 0 && (
         <section className={styles.section}>
-          <SectionTitle icon={CodeIcon} accent="lilac" count={devNames.length}>Dev dependencies</SectionTitle>
+          <SectionTitle icon={CodeIcon} accent="lilac" count={devNames.length}>{t('site.dependencies.sections.devDependencies')}</SectionTitle>
           <TileGrid>
             {devNames.map((name) => (
               <InstalledRow key={name} name={name} range={deps.devDependencies[name]} dev usage={deps.usageFor(name)} onOpen={onOpen} />
@@ -88,7 +90,7 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
       {publicNpm && (
         <>
           <section className={styles.section}>
-            <SectionTitle icon={SparklesSolidIcon} accent="gold">Popular for sites</SectionTitle>
+            <SectionTitle icon={SparklesSolidIcon} accent="gold">{t('site.dependencies.sections.popular')}</SectionTitle>
             <TileGrid columns={2}>
               {CURATED_PACKAGES.map((entry) => (
                 <Tile
@@ -103,21 +105,21 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
                     <span className={cn(tileStyles.rowTitle, styles.curatedName)}>{entry.name}</span>
                     {deps.isInstalled(entry.name) && <CheckIcon size={9} className={styles.installedIcon} aria-hidden="true" />}
                   </span>
-                  <span className={tileStyles.cardDescription}>{entry.blurb}</span>
+                  <span className={tileStyles.cardDescription}>{t(entry.blurb)}</span>
                 </Tile>
               ))}
             </TileGrid>
           </section>
 
           <section className={styles.section}>
-            <SectionTitle icon={Grid2x22SolidIcon} accent="lilac">Browse by category</SectionTitle>
+            <SectionTitle icon={Grid2x22SolidIcon} accent="lilac">{t('site.dependencies.sections.browseCategories')}</SectionTitle>
             <TileGrid columns={2}>
               {CATEGORIES.map((category) => (
                 <Tile key={category.label} className={styles.categoryTile} style={accentStyle(category.accent)} onClick={() => onSearch(category.query)}>
                   <span className={styles.categoryIcon}>
                     <category.icon size={12} color="var(--tint)" aria-hidden="true" />
                   </span>
-                  <span className={styles.categoryLabel}>{category.label}</span>
+                  <span className={styles.categoryLabel}>{t(category.label)}</span>
                 </Tile>
               ))}
             </TileGrid>
@@ -129,25 +131,26 @@ export function HomeView({ deps, publicNpm, onOpen, onSearch }: HomeViewProps) {
 }
 
 function ResolveStatus({ deps, hasPackages }: { deps: InstalledDependencies; hasPackages: boolean }) {
+  const t = useT()
   const { resolve, lockInSync, retryResolve } = deps
-  if (resolve.kind === 'resolving') return <span className={styles.status}>Resolving…</span>
+  if (resolve.kind === 'resolving') return <span className={styles.status}>{t('site.dependencies.resolving')}</span>
   if (resolve.kind === 'error') {
     return (
       <>
         <span className={styles.status} data-status="error" role="alert">{resolve.message}</span>
         <Button variant="primary" size="micro" onClick={retryResolve} disabled={!deps.canManage} tooltip={deps.manageBlockedReason}>
-          Retry resolve
+          {t('site.dependencies.retryResolve')}
         </Button>
       </>
     )
   }
   if (resolve.kind === 'resolved') {
-    return <span className={styles.status} data-status="resolved">{resolve.lockedCount} locked</span>
+    return <span className={styles.status} data-status="resolved">{t('site.dependencies.lockedCount', { count: resolve.lockedCount })}</span>
   }
   if (hasPackages && !lockInSync) {
     return (
       <Button variant="secondary" size="micro" onClick={retryResolve} disabled={!deps.canManage} tooltip={deps.manageBlockedReason}>
-        Re-resolve
+        {t('site.dependencies.reresolve')}
       </Button>
     )
   }
@@ -164,6 +167,7 @@ interface InstalledRowProps {
 }
 
 function InstalledRow({ name, range, locked, dev = false, usage, onOpen }: InstalledRowProps) {
+  const t = useT()
   // Only a locked runtime package can show an update; asking for a dev row's
   // latest version would be one proxied registry call per row, per mount, for
   // something the row can never render.
@@ -182,12 +186,12 @@ function InstalledRow({ name, range, locked, dev = false, usage, onOpen }: Insta
         </span>
       </span>
       {usage && (
-        <Tooltip content={`Required by ${formatDependencyUsage(usage)}`}>
-          <span className={styles.usagePill}>in use</span>
+        <Tooltip content={t('site.dependencies.requiredBy', { usage: formatDependencyUsage(usage) })}>
+          <span className={styles.usagePill}>{t('site.dependencies.inUse')}</span>
         </Tooltip>
       )}
       {updateAvailable && (
-        <Tooltip content={`Update available: ${latest.data}`}>
+        <Tooltip content={t('site.dependencies.updateAvailable', { version: latest.data ?? '' })}>
           <span className={styles.updateChip}>
             <ArrowUpIcon size={8} aria-hidden="true" />
             {latest.data}
@@ -195,11 +199,11 @@ function InstalledRow({ name, range, locked, dev = false, usage, onOpen }: Insta
         </Tooltip>
       )}
       {locked ? (
-        <Tooltip content={`Locked at ${locked}`}>
+        <Tooltip content={t('site.dependencies.lockedAt', { version: locked })}>
           <VersionPill label={locked} locked testId={`dep-locked-${name}`} />
         </Tooltip>
       ) : (
-        !dev && <VersionPill label="unresolved" />
+        !dev && <VersionPill label={t('site.dependencies.unresolved')} />
       )}
       <ChevronRightIcon size={10} className={tileStyles.chevron} aria-hidden="true" />
     </Tile>

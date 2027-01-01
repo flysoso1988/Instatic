@@ -8,6 +8,7 @@ import { FloatingPanel } from '@ui/components/FloatingPanel'
 import { isGradientImage } from '@ui/lib/cssValueList'
 import { LabeledControl } from './LayoutSection/LabeledControl'
 import { useEditorStore } from '@site/store/store'
+import { useT } from '@admin/i18n'
 
 const FrameworkColorPicker = lazy(() => import('@site/property-controls/FrameworkColorPicker'))
 
@@ -18,6 +19,7 @@ interface FillRowProps {
 }
 
 export function FillRow({ current, stored, onChangeMany }: FillRowProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const setPickerOpen = useEditorStore((s) => s.setGradientPickerOpen)
@@ -46,18 +48,18 @@ export function FillRow({ current, stored, onChangeMany }: FillRowProps) {
 
   return (
     <div data-testid="css-property-row-backgroundColor">
-      <LabeledControl label="Fill" isSet={set}>
-        <SwatchRow triggerRef={trigger} name={name || 'Add…'} isSet={Boolean(fill)}
+      <LabeledControl label={t('site.properties.fill.title')} isSet={set}>
+        <SwatchRow triggerRef={trigger} name={name || t('site.properties.fill.add')} isSet={Boolean(fill)}
           chipStyle={{ '--swatch-chip-fill': preview || 'transparent' } as CSSProperties}
-          ariaLabel="Edit fill" ariaExpanded={open} onClick={() => setOpen(!open)}
+          ariaLabel={t('site.properties.fill.aria')} ariaExpanded={open} onClick={() => setOpen(!open)}
           onClear={set ? () => onChangeMany(gradient
             ? { backgroundImage: layer.replace(null) || undefined }
-            : { backgroundColor: undefined }) : undefined} clearLabel="Clear fill" />
+            : { backgroundColor: undefined }) : undefined} clearLabel={t('site.properties.fill.clear')} />
       </LabeledControl>
       {open && <Suspense fallback={null}><FloatingPanel anchorRef={trigger} onClose={() => setOpen(false)}
-        title="Fill" closeLabel="Close fill editor" width={286}
+        title={t('site.properties.fill.title')} closeLabel={t('site.properties.fill.closeEditor')} width={286}
         keepOpenSelector="[data-color-picker-keep-open]">
-        <Suspense fallback={<span role="status">Loading fill editor…</span>}>
+        <Suspense fallback={<span role="status">{t('site.properties.fill.loading')}</span>}>
           <FrameworkColorPicker gradients value={fill} onChange={change} />
         </Suspense>
       </FloatingPanel></Suspense>}

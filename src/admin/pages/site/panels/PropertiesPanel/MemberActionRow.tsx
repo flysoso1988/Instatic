@@ -11,18 +11,23 @@ import { Select } from '@ui/components/Select'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import type { FormContextSummary } from './formSettingsAnalysis'
 import type { MemberFormMissing } from '@core/memberForms'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './FormSettingsPanel.module.css'
 
 const MEMBER_FORM_GROUPS: readonly MemberFormGroup[] = ['entry', 'emailLink', 'account']
 
 /** What the member form still needs, in words, or '' when it is complete. */
 function memberMissingText(missing: MemberFormMissing, action: MemberFormAction): string {
-  if (missing.states?.length) return 'approval states'
+  if (missing.states?.length) return translateNow('site.properties.memberAction.missing.approvalStates')
   const parts = [
     ...missing.fields.map((field) => field.label.toLowerCase()),
-    ...(missing.messages ? [action.successMessage ? 'messages' : 'an error message'] : []),
-    ...(missing.submit ? ['a submit button'] : []),
-    ...(missing.secondary ? ['a cancel button'] : []),
+    ...(missing.messages
+      ? [action.successMessage
+        ? translateNow('site.properties.memberAction.missing.messages')
+        : translateNow('site.properties.memberAction.missing.errorMessage')]
+      : []),
+    ...(missing.submit ? [translateNow('site.properties.memberAction.missing.submitButton')] : []),
+    ...(missing.secondary ? [translateNow('site.properties.memberAction.missing.cancelButton')] : []),
   ]
   return parts.join(', ')
 }
@@ -38,13 +43,14 @@ export function MemberActionRow({
   onPatchProps: (patch: Record<string, unknown>) => void
   onComplete: () => void
 }) {
+  const t = useT()
   const selectId = useId()
   const action = memberFormAction(form.memberAction)
   const missingText = missing && action ? memberMissingText(missing, action) : ''
 
   return (
     <div className={styles.primaryControls}>
-      <ControlRow propKey="member-action" inputId={selectId} label="This form" layout="stacked">
+      <ControlRow propKey="member-action" inputId={selectId} label={t('site.properties.memberAction.formLabel')} layout="stacked">
         <Select
           id={selectId}
           fieldSize="sm"
@@ -68,15 +74,15 @@ export function MemberActionRow({
       {action && (
         <p className={styles.relationship}>
           {action.description}
-          {action.linkParam === 'token' && ' Put it on the page you chose for that link in the member settings.'}
-          {action.linkParam === 'request' && ' Put it on the page you chose for approving apps in the member settings.'}
-          {action.signedIn && ' Show it to signed-in members only.'}
+          {action.linkParam === 'token' && ` ${t('site.properties.memberAction.linkTokenNote')}`}
+          {action.linkParam === 'request' && ` ${t('site.properties.memberAction.linkRequestNote')}`}
+          {action.signedIn && ` ${t('site.properties.memberAction.signedInOnly')}`}
         </p>
       )}
       {missingText && (
         <Button type="button" variant="secondary" size="sm" onClick={onComplete}>
           <PlusIcon size={12} aria-hidden="true" />
-          Add {missingText}
+          {t('site.properties.memberAction.add', { items: missingText })}
         </Button>
       )}
     </div>

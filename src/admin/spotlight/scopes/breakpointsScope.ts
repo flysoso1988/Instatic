@@ -32,7 +32,7 @@ function getBreakpointCommands(): Command[] {
 
 export const breakpointsScope: Scope = {
   id: 'breakpoints',
-  title: 'Switch viewport',
-  placeholder: 'Search viewports…',
+  titleKey: 'spotlight.scopes.breakpoints.title',
+  placeholderKey: 'spotlight.scopes.breakpoints.placeholder',
   commands: getBreakpointCommands,
 }

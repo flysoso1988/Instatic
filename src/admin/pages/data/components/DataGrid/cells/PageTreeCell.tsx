@@ -17,6 +17,7 @@
  * exists for.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { LayoutSolidIcon } from 'pixel-art-icons/icons/layout-solid'
 import type { CellEditorProps } from '@admin/pages/data/types'
@@ -37,6 +38,7 @@ export function PageTreeCell({
   ariaLabel,
   onOpenEditor,
 }: PageTreeCellProps): ReactElement {
+  const t = useT()
   // Resolve from the raw cell value — the cell stores NodeTree<PageNode>.
   const tree = readNodeTreeCell({ [field.id]: value }, field.id)
   const hasTree = tree !== null
@@ -47,16 +49,19 @@ export function PageTreeCell({
         variant="secondary"
         size="sm"
         disabled={!onOpenEditor}
-        aria-label={ariaLabel ?? `${field.label}: ${hasTree ? 'Open editor' : 'No content'}`}
+        aria-label={ariaLabel ?? t('data.cells.fieldAria', {
+          field: field.label,
+          value: hasTree ? t('data.cells.openEditor') : t('data.cells.noContent'),
+        })}
         onClick={() => onOpenEditor?.()}
         align="start"
         fullWidth
       >
         <LayoutSolidIcon size={14} />
         {hasTree ? (
-          <span>Open editor →</span>
+          <span>{t('data.cells.openEditorArrow')}</span>
         ) : (
-          <span className={styles.relationEmpty}>No content</span>
+          <span className={styles.relationEmpty}>{t('data.cells.noContent')}</span>
         )}
       </Button>
     </div>

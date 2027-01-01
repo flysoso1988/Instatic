@@ -16,6 +16,7 @@
  * MediaViewerWindow state. The component only emits `onBrowse` / `onEdit` /
  * `onClear` events.
  */
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { ImagesSolidIcon } from 'pixel-art-icons/icons/images-solid'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
@@ -76,7 +77,7 @@ export function MediaPickerField({
   asset,
   hasValue,
   fallbackLabel,
-  fallbackHint = 'Saved reference',
+  fallbackHint,
   mediaKind,
   subjectLabel,
   onBrowse,
@@ -86,7 +87,9 @@ export function MediaPickerField({
   chooseLabel,
   changeLabel,
 }: MediaPickerFieldProps) {
-  const subject = subjectLabel ?? mediaKind
+  const t = useT()
+  const subject = subjectLabel ?? t(mediaKind === 'image' ? 'media.picker.subjectImage' : 'media.picker.subjectVideo')
+  const resolvedFallbackHint = fallbackHint ?? t('media.picker.savedReference')
   const populated = asset !== null || hasValue
   const showEdit = populated && Boolean(asset) && Boolean(onEdit)
   const showClear = populated && Boolean(onClear)
@@ -98,11 +101,11 @@ export function MediaPickerField({
   // screen readers still announce "Browse image library" / "Browse video
   // library" / "Browse featured media library".
   const browseVisible = populated
-    ? (changeLabel ?? `Change ${subject}`)
-    : (chooseLabel ?? `Browse library…`)
+    ? (changeLabel ?? t('media.picker.change', { subject }))
+    : (chooseLabel ?? t('media.picker.browseLibrary'))
   const browseAria = populated
-    ? (changeLabel ?? `Change ${subject}`)
-    : (chooseLabel ?? `Browse ${subject} library`)
+    ? (changeLabel ?? t('media.picker.change', { subject }))
+    : (chooseLabel ?? t('media.picker.browseAria', { subject }))
 
   // Whole-tile click target. When populated and an `onEdit` is wired, the
   // tile opens the viewer (edit alt/caption/tags); otherwise — including
@@ -113,11 +116,11 @@ export function MediaPickerField({
   // accidentally pick up the other.
   const onTileClick = asset && onEdit ? onEdit : onBrowse
   const tileAria = asset && onEdit
-    ? `Edit ${asset.filename} in viewer`
-    : `Open the ${subject} library`
+    ? t('media.picker.editInViewer', { name: asset.filename })
+    : t('media.picker.openLibrary', { subject })
   const tileTooltip = asset && onEdit
-    ? 'Click to edit this asset (alt text, caption, tags…)'
-    : `Open the media library to ${populated ? 'pick a different' : 'pick a'} ${subject}`
+    ? t('media.picker.editTooltip')
+    : t(populated ? 'media.picker.openLibraryTooltipDifferent' : 'media.picker.openLibraryTooltipPick', { subject })
 
   return (
     <div className={styles.field}>
@@ -125,7 +128,7 @@ export function MediaPickerField({
         asset={asset}
         hasValue={hasValue}
         fallbackLabel={fallbackLabel}
-        fallbackHint={fallbackHint}
+        fallbackHint={resolvedFallbackHint}
         mediaKind={mediaKind}
         subjectLabel={subject}
         onClick={disabled ? null : onTileClick}
@@ -149,11 +152,11 @@ export function MediaPickerField({
             size="sm"
             disabled={disabled}
             onClick={onEdit}
-            aria-label={`Edit ${subject} in viewer`}
-            tooltip="Edit asset (alt text, caption, tags…)"
+            aria-label={t('media.picker.editSubjectInViewer', { subject })}
+            tooltip={t('media.picker.editAssetTooltip')}
           >
             <EditSolidIcon size={13} />
-            <span>Edit</span>
+            <span>{t('common.edit')}</span>
           </Button>
         )}
         {showClear && onClear && (
@@ -162,9 +165,9 @@ export function MediaPickerField({
             size="sm"
             disabled={disabled}
             onClick={onClear}
-            aria-label={`Clear ${subject}`}
+            aria-label={t('media.picker.clear', { subject })}
           >
-            Clear
+            {t('media.picker.clearLabel')}
           </Button>
         )}
       </div>
@@ -202,6 +205,7 @@ function PickedTile({
   ariaLabel,
   tooltip,
 }: PickedTileProps) {
+  const t = useT()
   // Build the tile's inner content for the current state. The empty,
   // fallback, and populated branches all produce the same outer shell
   // (thumb + meta column) — only the inner text and the thumb contents
@@ -217,7 +221,7 @@ function PickedTile({
           {mediaKind === 'image' ? <ImagesSolidIcon size={18} /> : <VideoSolidIcon size={18} />}
         </span>
         <span className={styles.meta}>
-          <span className={styles.empty}>No {subjectLabel} selected</span>
+          <span className={styles.empty}>{t('media.picker.noneSelected', { subject: subjectLabel })}</span>
         </span>
       </>
     )
@@ -229,7 +233,7 @@ function PickedTile({
           {mediaKind === 'image' ? <ImagesSolidIcon size={18} /> : <VideoSolidIcon size={18} />}
         </span>
         <span className={styles.meta}>
-          <span className={styles.name}>{fallbackLabel ?? `Unresolved ${subjectLabel}`}</span>
+          <span className={styles.name}>{fallbackLabel ?? t('media.picker.unresolved', { subject: subjectLabel })}</span>
           <span className={styles.sub}>{fallbackHint}</span>
         </span>
       </>

@@ -37,6 +37,7 @@
  */
 
 import { use, useEffect, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import { useLoopSource, useLoopSourceMissing } from '@site/hooks/useLoopSources'
 import {
@@ -431,6 +432,7 @@ export interface LoopPreviewNotice {
  * a loop with no children draws no iterations, and still has to say this.
  */
 export function useLoopPreviewNotice(loopProps: Record<string, unknown>): LoopPreviewNotice | null {
+  const t = useT()
   const { sourceId, filters, offset, limit } = readLoopProps(loopProps)
   const source = useLoopSource(sourceId)
   const missing = useLoopSourceMissing(sourceId)
@@ -440,7 +442,7 @@ export function useLoopPreviewNotice(loopProps: Record<string, unknown>): LoopPr
 
   if (missing) {
     return {
-      message: `The loop source “${sourceId}” is not available. Its plugin may be disabled or removed.`,
+      message: t('site.canvas.loop.missingSource', { sourceId }),
     }
   }
   if (source?.kind !== 'remote') return null
@@ -448,17 +450,17 @@ export function useLoopPreviewNotice(loopProps: Record<string, unknown>): LoopPr
 
   const plugin = source.provider.pluginName
   if (preview.status === 'failed') {
-    if (!preview.final) return { message: `${plugin} could not preview this list. Trying again…` }
+    if (!preview.final) return { message: t('site.canvas.loop.previewFailedRetrying', { plugin }) }
     return {
-      message: `${plugin} could not preview this list: ${preview.error}`,
+      message: t('site.canvas.loop.previewFailed', { plugin, error: preview.error }),
       onRetry: () => retryRemoteLoopPreview({ sourceId: source.id, filters, limit: previewLimit }),
     }
   }
   if (preview.status === 'busy') {
-    return { message: `The preview from ${plugin} is busy. Trying again shortly…` }
+    return { message: t('site.canvas.loop.previewBusy', { plugin }) }
   }
   if (preview.status === 'ready') {
-    return { message: `${plugin} has no sample items for this list. The published page shows the real ones.` }
+    return { message: t('site.canvas.loop.previewEmpty', { plugin }) }
   }
-  return { message: `Loading a preview from ${plugin}…` }
+  return { message: t('site.canvas.loop.previewLoading', { plugin }) }
 }

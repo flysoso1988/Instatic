@@ -14,12 +14,13 @@ import type { StyleRule } from '@core/page-tree'
 import { Button } from '@ui/components/Button'
 import { Checkbox } from '@ui/components/Checkbox'
 import { EmptyState } from '@ui/components/EmptyState'
-import { FilterBar, type FilterBarItem } from '@ui/components/FilterBar'
+import { FilterBar } from '@ui/components/FilterBar'
 import { Skeleton } from '@ui/components/Skeleton'
 import { PaintBucketSolidIcon } from 'pixel-art-icons/icons/paint-bucket-solid'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { Panel, type DockablePanelProps } from '@admin/shared/Panel'
 import { cn } from '@ui/cn'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { DeleteSelectorDialog, SelectorNameDialog } from '../SelectorDialogs'
 import { SelectorContextMenu } from './SelectorContextMenu'
 import {
@@ -49,12 +50,12 @@ const SELECTOR_PAGE_SIZE = 100
 /** Placeholder rows shown on the first paint after the panel opens. */
 const SKELETON_ROW_COUNT = 10
 
-const SELECTOR_FILTER_ITEMS: FilterBarItem<SelectorFilter>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'user', label: 'User' },
-  { value: 'utility', label: 'Utility' },
-  { value: 'used', label: 'Used' },
-  { value: 'unused', label: 'Unused' },
+const SELECTOR_FILTER_ITEMS: ReadonlyArray<{ value: SelectorFilter; label: TranslationKey }> = [
+  { value: 'all', label: 'site.selectors.filters.all' },
+  { value: 'user', label: 'site.selectors.filters.user' },
+  { value: 'utility', label: 'site.selectors.filters.utility' },
+  { value: 'used', label: 'site.selectors.filters.used' },
+  { value: 'unused', label: 'site.selectors.filters.unused' },
 ]
 
 interface ContextMenuState {
@@ -73,12 +74,12 @@ function keyboardMenuPosition(element: HTMLElement) {
 
 function getEmptyFilterMessage(filter: SelectorFilter, query: string): string {
   const normalized = query.trim()
-  if (normalized) return `No selectors match “${normalized}”.`
-  if (filter === 'user') return 'No user selectors yet.'
-  if (filter === 'utility') return 'No utility selectors yet.'
-  if (filter === 'used') return 'No used selectors yet.'
-  if (filter === 'unused') return 'No unused selectors — every selector is in use.'
-  return 'No selectors match the current filters.'
+  if (normalized) return translateNow('site.selectors.empty.noMatch', { query: normalized })
+  if (filter === 'user') return translateNow('site.selectors.empty.user')
+  if (filter === 'utility') return translateNow('site.selectors.empty.utility')
+  if (filter === 'used') return translateNow('site.selectors.empty.used')
+  if (filter === 'unused') return translateNow('site.selectors.empty.unused')
+  return translateNow('site.selectors.empty.filtered')
 }
 
 export function SelectorsPanel({
@@ -86,6 +87,7 @@ export function SelectorsPanel({
   dragHandleProps,
   onToggleMode,
 }: SelectorsPanelProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const isOpen = useEditorStore((s) => s.selectorsPanelOpen)
   const selectedSelectorClassId = useEditorStore((s) => s.selectedSelectorClassId)
@@ -334,49 +336,52 @@ export function SelectorsPanel({
     <>
       <Panel
         panelId="selectors"
-        title="Selectors"
+        title={t('site.selectors.title')}
         testId="selectors-panel"
         bodyRef={scrollRef}
         onClose={() => setSelectorsPanelOpen(false)}
         mode={mode}
         dragHandleProps={dragHandleProps}
         onToggleMode={onToggleMode}
-        dockLocation="left sidebar"
+        dockLocation={t('site.sidebars.leftSidebar')}
       >
         <FilterBar<SelectorFilter>
-            items={SELECTOR_FILTER_ITEMS}
+            items={SELECTOR_FILTER_ITEMS.map((item) => ({
+              value: item.value,
+              label: t(item.label),
+            }))}
             value={filter}
             onValueChange={setFilter}
             search={{
               value: query,
               onValueChange: setQuery,
               onClear: () => setQuery(''),
-              placeholder: 'Search selectors',
-              ariaLabel: 'Search selectors',
+              placeholder: t('site.selectors.search'),
+              ariaLabel: t('site.selectors.search'),
             }}
             searchTrailing={
               <Button
                 variant="secondary"
                 size="sm"
                 iconOnly
-                aria-label="Create selector"
-                tooltip="Create selector"
+                aria-label={t('site.selectors.create')}
+                tooltip={t('site.selectors.create')}
                 onClick={() => setCreateDialogOpen(true)}
               >
                 <PlusIcon size={13} aria-hidden="true" />
               </Button>
             }
-            groupLabel="Selector type"
+            groupLabel={t('site.selectors.groupLabel')}
           />
 
           {showSkeleton ? (
             <SelectorRowsSkeleton />
           ) : reusableClasses.length === 0 ? (
             <EmptyState
-              title="No reusable selectors yet."
+              title={t('site.selectors.empty.none')}
               action={
                 <Button variant="secondary" size="sm" onClick={() => setCreateDialogOpen(true)}>
-                  Create selector
+                  {t('site.selectors.create')}
                 </Button>
               }
             />
@@ -385,7 +390,7 @@ export function SelectorsPanel({
           ) : (
             <div
               className={cn(styles.rows, selecting && styles.rowsSelecting)}
-              aria-label="Reusable selectors"
+              aria-label={t('site.selectors.listAria')}
             >
               {visibleClasses.map((cls) => (
                 <SelectorRow
@@ -409,9 +414,9 @@ export function SelectorsPanel({
           )}
 
           {selecting && (
-            <div className={styles.selectionBar} role="group" aria-label="Selection actions">
+            <div className={styles.selectionBar} role="group" aria-label={t('site.selectors.selectionActions')}>
               <span className={styles.selectionCount}>
-                {selectedSelectorClassIds.length} selected
+                {t('site.selectors.selectedCount', { count: selectedSelectorClassIds.length })}
               </span>
               <div className={styles.selectionActions}>
                 <Button
@@ -420,10 +425,10 @@ export function SelectorsPanel({
                   onClick={handleSelectAllFiltered}
                   disabled={allFilteredSelected}
                 >
-                  Select all
+                  {t('site.selectors.selectAll')}
                 </Button>
                 <Button variant="ghost" size="xs" onClick={clearSelectorMultiSelect}>
-                  Deselect all
+                  {t('site.selectors.deselectAll')}
                 </Button>
               </div>
             </div>
@@ -461,9 +466,9 @@ export function SelectorsPanel({
 
       {createDialogOpen && (
         <SelectorNameDialog
-          title="Create selector"
+          title={t('site.selectors.create')}
           initialValue=""
-          submitLabel="Create"
+          submitLabel={t('shared.actions.create')}
           onCancel={() => setCreateDialogOpen(false)}
           onSubmit={handleCreate}
         />
@@ -471,13 +476,13 @@ export function SelectorsPanel({
 
       {renameTarget && (
         <SelectorNameDialog
-          title="Rename selector"
+          title={t('site.selectors.rename')}
           initialValue={
             renameTarget.kind === 'ambient'
               ? styleRuleSelector(renameTarget)
               : renameTarget.name
           }
-          submitLabel="Save"
+          submitLabel={t('common.save')}
           onCancel={() => setRenameTarget(null)}
           onSubmit={handleRename}
           mode={renameTarget.kind === 'ambient' ? 'ambient' : 'class'}
@@ -528,13 +533,16 @@ function SelectorRow({
   onHighlight,
   onClearHighlight,
 }: SelectorRowProps) {
+  const t = useT()
   // Display the rule's full selector. For class-kind rules this resolves to
   // `.<escaped-name>`; for ambient rules it is whatever selector the user or
   // CSS importer wrote (e.g. `h1 > span`, `.hero .title`, `a:hover`).
   const selectorLabel = styleRuleSelector(cls)
   const kindLabel = cls.kind === 'ambient'
-    ? 'Ambient'
+    ? t('site.selectors.kind.ambient')
     : generatedClassKindLabel(cls)
+      ? t('site.selectors.kind.utility')
+      : null
 
   // The leading slot is a paint-bucket icon at rest; on row hover (or whenever a
   // multi-selection is in progress) it becomes a checkbox so the user can build
@@ -554,7 +562,7 @@ function SelectorRow({
           onCheckedChange={onToggleSelect}
           boxSize="sm"
           className={styles.rowCheckControl}
-          aria-label={`Select selector ${selectorLabel}`}
+          aria-label={t('site.selectors.selectRow', { selector: selectorLabel })}
         />
       </span>
       <Button
@@ -562,7 +570,7 @@ function SelectorRow({
         size="sm"
         active={active}
         className={styles.rowMain}
-        aria-label={`Edit selector ${selectorLabel}`}
+        aria-label={t('site.selectors.editRow', { selector: selectorLabel })}
         onClick={onSelect}
         onContextMenu={onContextMenu}
         onFocus={onHighlight}
@@ -596,8 +604,9 @@ function SelectorRow({
  * rows stream in on the deferred follow-up render.
  */
 function SelectorRowsSkeleton() {
+  const t = useT()
   return (
-    <div className={styles.rows} aria-busy="true" aria-label="Loading selectors">
+    <div className={styles.rows} aria-busy="true" aria-label={t('site.selectors.loading')}>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, i) => (
         <div key={i} className={styles.skeletonRow} aria-hidden="true">
           <Skeleton width={13} height={13} radius={3} />

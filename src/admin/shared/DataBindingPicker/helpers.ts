@@ -5,6 +5,7 @@
  * for the sibling `.tsx` component files.
  */
 
+import { t as translateNow, type TranslationKey } from '@admin/i18n'
 import type { DataMeta, DataMetaField } from '@core/data/schemas'
 import type { DynamicPropBinding } from '@core/page-tree'
 import type { LoopSourceField } from '@core/loops/types'
@@ -32,12 +33,12 @@ export type FieldGroup = { label: string; entries: FieldEntry[] }
 export function formatPreviewValue(value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (typeof value === 'string') {
-    if (!value) return '(empty)'
+    if (!value) return translateNow('shared.binding.empty')
     return value.length > 80 ? `${value.slice(0, 80)}…` : value
   }
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (Array.isArray(value)) {
-    if (value.length === 0) return '(empty)'
+    if (value.length === 0) return translateNow('shared.binding.empty')
     return value.map((v) => formatPreviewValue(v)).join(', ')
   }
   if (typeof value === 'object') {
@@ -61,8 +62,8 @@ export function formatMetaFieldPreview(
   value: unknown,
 ): string {
   if (field.type === 'repeater') {
-    if (!Array.isArray(value) || value.length === 0) return '(empty)'
-    return `${value.length} ${value.length === 1 ? 'item' : 'items'}`
+    if (!Array.isArray(value) || value.length === 0) return translateNow('shared.binding.empty')
+    return translateNow('shared.binding.itemCount', { count: value.length })
   }
 
   if (field.type === 'media') {
@@ -71,13 +72,14 @@ export function formatMetaFieldPreview(
       : typeof value === 'string' && value.length > 0
         ? [value]
         : []
-    if (values.length === 0) return '(empty)'
-    const noun = field.mediaKind === 'image'
-      ? 'image'
-      : field.mediaKind === 'video'
-        ? 'video'
-        : 'asset'
-    return `${values.length} ${values.length === 1 ? noun : `${noun}s`}`
+    if (values.length === 0) return translateNow('shared.binding.empty')
+    const key: TranslationKey =
+      field.mediaKind === 'image'
+        ? 'shared.binding.imageCount'
+        : field.mediaKind === 'video'
+          ? 'shared.binding.videoCount'
+          : 'shared.binding.assetCount'
+    return translateNow(key, { count: values.length })
   }
 
   return formatPreviewValue(value)
@@ -140,8 +142,8 @@ export function resolveBindingLabel(
     const system = SYSTEM_SOURCES.find((s) => s.id === binding.source)
     if (system) {
       const field = system.fields.find((f) => f.id === binding.field)
-      const fieldLabel = field?.label ?? binding.field
-      return `${system.label} → ${fieldLabel}`
+      const fieldLabel = field ? translateNow(field.label as TranslationKey) : binding.field
+      return `${translateNow(system.labelKey)} → ${fieldLabel}`
     }
   }
   // Loop source fields
@@ -160,5 +162,5 @@ export function resolveBindingLabel(
     }
   }
   // Fallback: humanise the field id
-  return `Current entry → ${binding.field}`
+  return translateNow('shared.binding.currentEntryFallback', { field: binding.field })
 }

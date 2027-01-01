@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from 'react'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { ArrowUpIcon } from 'pixel-art-icons/icons/arrow-up'
 import { FolderGlyphIcon } from 'pixel-art-icons/icons/folder-glyph'
@@ -57,6 +58,7 @@ export function AssetTile({
   onContextMenu,
   onKeyboardMenu,
 }: AssetItemProps) {
+  const t = useT()
   const bucket = bucketForMime(asset.mimeType)
   const thumbUrl = bucket === 'image' ? pickVariantUrl(asset, TILE_CSS_WIDTH) : null
   const blurUrl = bucket === 'image' ? blurHashToDataUrl(asset.blurHash) : null
@@ -71,7 +73,7 @@ export function AssetTile({
         pressed={selected}
         draggable={canDrag}
         disabled={disabled}
-        aria-label={ariaLabel ?? `Open ${asset.filename}`}
+        aria-label={ariaLabel ?? t('media.canvas.openAsset', { name: asset.filename })}
         className={cn(styles.tile, selected && styles.tileSelected)}
         onClick={(event) => onSelect(event)}
         onDragStart={onDragStart ? (event) => onDragStart(asset, event) : undefined}
@@ -111,6 +113,7 @@ export function AssetRow({
   onContextMenu,
   onKeyboardMenu,
 }: AssetItemProps) {
+  const t = useT()
   const bucket = bucketForMime(asset.mimeType)
   const thumbUrl = bucket === 'image' ? pickVariantUrl(asset, ROW_CSS_WIDTH) : null
   const blurUrl = bucket === 'image' ? blurHashToDataUrl(asset.blurHash) : null
@@ -125,7 +128,7 @@ export function AssetRow({
         pressed={selected}
         draggable={canDrag}
         disabled={disabled}
-        aria-label={ariaLabel ?? `Open ${asset.filename}`}
+        aria-label={ariaLabel ?? t('media.canvas.openAsset', { name: asset.filename })}
         className={cn(styles.row, selected && styles.rowSelected)}
         onClick={(event) => onSelect(event)}
         onDragStart={onDragStart ? (event) => onDragStart(asset, event) : undefined}
@@ -173,13 +176,14 @@ export function FolderTile({
   onDragLeave,
   onDrop,
 }: FolderItemProps) {
+  const t = useT()
   return (
     <li className={styles.tileItem}>
       <Button
         variant="ghost"
         size="sm"
         draggable={canDrag}
-        aria-label={`Open folder ${folder.name}`}
+        aria-label={t('media.canvas.openFolder', { name: folder.name })}
         className={cn(styles.tile, styles.folderTile, dropActive && styles.folderDropActive)}
         onClick={onOpen}
         onDragStart={(event) => onDragStart(folder, event)}
@@ -211,13 +215,14 @@ export function FolderRow({
   onDragLeave,
   onDrop,
 }: FolderItemProps) {
+  const t = useT()
   return (
     <li className={styles.rowItem}>
       <Button
         variant="ghost"
         size="sm"
         draggable={canDrag}
-        aria-label={`Open folder ${folder.name}`}
+        aria-label={t('media.canvas.openFolder', { name: folder.name })}
         className={cn(styles.row, styles.folderRow, dropActive && styles.folderDropActive)}
         onClick={onOpen}
         onDragStart={(event) => onDragStart(folder, event)}
@@ -253,12 +258,13 @@ export function ParentFolderTile({
   onDragLeave,
   onDrop,
 }: ParentFolderItemProps) {
+  const t = useT()
   return (
     <li className={styles.tileItem}>
       <Button
         variant="ghost"
         size="sm"
-        aria-label={`Back to ${entry.label}`}
+        aria-label={t('media.canvas.backTo', { label: entry.label })}
         className={cn(styles.tile, styles.folderTile, styles.parentFolderTile, dropActive && styles.folderDropActive)}
         onClick={onOpen}
         onDragOver={(event) => onDragOver(event, entry.targetFolderId)}
@@ -273,7 +279,7 @@ export function ParentFolderTile({
         </span>
         <span className={styles.tileBody}>
           <span className={styles.tileLabel}>{entry.label}</span>
-          <span className={styles.tileMeta}>Parent folder</span>
+          <span className={styles.tileMeta}>{t('media.canvas.parentFolderMeta')}</span>
         </span>
       </Button>
     </li>
@@ -288,12 +294,13 @@ export function ParentFolderRow({
   onDragLeave,
   onDrop,
 }: ParentFolderItemProps) {
+  const t = useT()
   return (
     <li className={styles.rowItem}>
       <Button
         variant="ghost"
         size="sm"
-        aria-label={`Back to ${entry.label}`}
+        aria-label={t('media.canvas.backTo', { label: entry.label })}
         className={cn(styles.row, styles.folderRow, styles.parentFolderRow, dropActive && styles.folderDropActive)}
         onClick={onOpen}
         onDragOver={(event) => onDragOver(event, entry.targetFolderId)}
@@ -307,7 +314,7 @@ export function ParentFolderRow({
           </span>
         </span>
         <span className={styles.rowLabel}>{entry.label}</span>
-        <span className={styles.rowMeta}>Parent folder</span>
+        <span className={styles.rowMeta}>{t('media.canvas.parentFolderMeta')}</span>
       </Button>
     </li>
   )

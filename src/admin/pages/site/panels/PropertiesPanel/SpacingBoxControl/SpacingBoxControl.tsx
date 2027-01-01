@@ -50,6 +50,7 @@ import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { cn } from '@ui/cn'
 import { TokenAwareInput } from '@site/property-controls/TokenAwareInput'
 import { useSpacingTokens, type Token } from '@site/property-controls/tokenUtils'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './SpacingBoxControl.module.css'
 
 // ---------------------------------------------------------------------------
@@ -59,6 +60,23 @@ import styles from './SpacingBoxControl.module.css'
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 type Side = (typeof SIDES)[number]
 type Box = 'padding' | 'margin'
+
+const BOX_LABEL_KEYS: Record<Box, TranslationKey> = {
+  padding: 'site.properties.spacingBox.padding',
+  margin: 'site.properties.spacingBox.margin',
+}
+
+const BOX_ARIA_KEYS: Record<Box, TranslationKey> = {
+  padding: 'site.properties.spacingBox.ariaBox.padding',
+  margin: 'site.properties.spacingBox.ariaBox.margin',
+}
+
+const SIDE_LABEL_KEYS: Record<Side, TranslationKey> = {
+  top: 'site.properties.spacingBox.sides.top',
+  right: 'site.properties.spacingBox.sides.right',
+  bottom: 'site.properties.spacingBox.sides.bottom',
+  left: 'site.properties.spacingBox.sides.left',
+}
 
 interface SpacingBoxControlProps {
   /** Stored values at the active breakpoint (no inherited base merge). */
@@ -147,6 +165,7 @@ export function SpacingBoxControl({
   onPreview,
   onClearPreview,
 }: SpacingBoxControlProps) {
+  const t = useT()
   const tokens = useSpacingTokens()
 
   // ── Per-box state ──────────────────────────────────────────────────────
@@ -239,7 +258,7 @@ export function SpacingBoxControl({
     <div className={styles.root}>
       <SpacingBox
         box="margin"
-        label="Margin"
+        label={t(BOX_LABEL_KEYS.margin)}
         state={margin}
         fallback={marginFallback}
         linked={marginLinked}
@@ -257,7 +276,7 @@ export function SpacingBoxControl({
         nested={
           <SpacingBox
             box="padding"
-            label="Padding"
+            label={t(BOX_LABEL_KEYS.padding)}
             state={padding}
             fallback={paddingFallback}
             linked={paddingLinked}
@@ -326,6 +345,7 @@ function SpacingBox({
   onClear,
   nested,
 }: SpacingBoxProps) {
+  const t = useT()
   const phone = useMobileViewport()
   // Set count (used to enable/disable Clear button).
   const setCount = SIDES.filter((s) => state.storedFlags[s]).length
@@ -342,8 +362,12 @@ function SpacingBox({
             iconOnly
             onClick={onToggleLinked}
             aria-pressed={linked}
-            aria-label={linked ? `Unlink ${label} sides` : `Link all ${label} sides`}
-            tooltip={linked ? 'Linked — edits all four sides' : 'Split — edit each side separately'}
+            aria-label={linked
+              ? t('site.properties.spacingBox.unlinkSides', { label })
+              : t('site.properties.spacingBox.linkAllSides', { label })}
+            tooltip={linked
+              ? t('site.properties.spacingBox.linkedTooltip')
+              : t('site.properties.spacingBox.splitTooltip')}
             className={cn(styles.linkBtn, linked && styles.linkBtnActive)}
           >
             <LinkIcon size={12} aria-hidden="true" />
@@ -355,8 +379,8 @@ function SpacingBox({
             iconOnly
             onClick={onClear}
             disabled={setCount === 0}
-            aria-label={`Clear ${label}`}
-            tooltip={`Clear ${label}`}
+            aria-label={t('site.properties.spacingBox.clearBox', { label })}
+            tooltip={t('site.properties.spacingBox.clearBox', { label })}
             className={styles.clearBtn}
           >
             <CloseIcon size={12} aria-hidden="true" />
@@ -431,7 +455,10 @@ function SideInput({
   onDraftClear,
   onClearPreview,
 }: SideInputProps) {
+  const t = useT()
   const inputId = useId()
+  const boxAriaLabel = t(BOX_ARIA_KEYS[box])
+  const sideLabel = t(SIDE_LABEL_KEYS[side])
 
   // The label segment provides the broad click/focus hit area while the input
   // itself remains the semantic text control. The whole token-autocomplete
@@ -448,7 +475,7 @@ function SideInput({
       )}
       data-state={isSet ? 'set' : 'unset'}
     >
-      {phone && <span>{side}</span>}
+      {phone && <span>{sideLabel}</span>}
       <TokenAwareInput
         id={inputId}
         value={value}
@@ -457,8 +484,8 @@ function SideInput({
         fieldSize={phone ? 'md' : 'xs'}
         overlay={!phone}
         tooltipOnOverflow={!phone}
-        aria-label={`${box} ${side}`}
-        menuAriaLabel={`${box} ${side} spacing tokens`}
+        aria-label={t('site.properties.spacingBox.sideAria', { box: boxAriaLabel, side: sideLabel })}
+        menuAriaLabel={t('site.properties.spacingBox.sideTokensAria', { box: boxAriaLabel, side: sideLabel })}
         inputClassName={phone ? styles.phoneInput : styles.sideInput}
         onCommit={onCommit}
         onFocus={onFocus}

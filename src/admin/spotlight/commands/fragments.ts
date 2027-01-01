@@ -8,13 +8,14 @@
 
 import type { Command } from '../types'
 import { SITE_WRITE_CAPABILITIES } from './editor'
+import { defineCommand } from '../localize'
 
 export function getFragmentsCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'editor.insertFragment',
-      title: 'Insert fragment from file…',
-      subtitle: 'Insert a section, page or component with its styles, tokens and media',
+      titleKey: 'spotlight.commands.fragments.insertFragment.title',
+      subtitleKey: 'spotlight.commands.fragments.insertFragment.subtitle',
       group: 'editor',
       iconName: 'layout-solid',
       keywords: ['fragment', 'insert', 'section', 'import', 'package', 'zip', 'template'],
@@ -26,6 +27,6 @@ export function getFragmentsCommands(): Command[] {
         const { useEditorStore } = await import('@site/store/store')
         useEditorStore.getState().openInsertFragmentModal()
       },
-    },
+    }),
   ]
 }

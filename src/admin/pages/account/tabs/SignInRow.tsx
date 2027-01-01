@@ -8,6 +8,7 @@ import { AccountRow } from './AccountRow'
 import { isStepUpCancelled } from './securityErrors'
 import { formatSecurityDate } from './securityFormat'
 import { type AccountSecurityProps, reportSecurityError, reportSecuritySuccess } from './securityFeedback'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from '../AccountPage.module.css'
 
 type SignInField = 'email' | 'password'
@@ -17,11 +18,12 @@ interface SignInRowProps extends AccountSecurityProps {
 }
 
 export function SignInRow(props: SignInRowProps) {
+  const t = useT()
   const { field, user, busy } = props
   const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(false)
-  const title = field === 'email' ? 'Email' : 'Password'
+  const title = field === 'email' ? t('account.signIn.email') : t('account.signIn.password')
   const formId = useId()
 
   useLayoutEffect(() => {
@@ -39,8 +41,10 @@ export function SignInRow(props: SignInRowProps) {
   let status = user.email
   if (field === 'password') {
     status = user.passwordUpdatedAt
-      ? `Last changed: ${formatSecurityDate(user.passwordUpdatedAt)}`
-      : user.lastLoginAt ? `Last login: ${formatSecurityDate(user.lastLoginAt)}` : 'Password has not been used yet.'
+      ? t('account.signIn.lastChanged', { date: formatSecurityDate(user.passwordUpdatedAt) })
+      : user.lastLoginAt
+        ? t('account.signIn.lastLogin', { date: formatSecurityDate(user.lastLoginAt) })
+        : t('account.signIn.passwordNeverUsed')
   }
 
   return (
@@ -57,7 +61,7 @@ export function SignInRow(props: SignInRowProps) {
           data-testid={field === 'password' ? 'security-change-password' : undefined}
           onClick={() => setEditing(true)}
         >
-          Change {field}
+          {field === 'email' ? t('account.signIn.changeEmail') : t('account.signIn.changePassword')}
         </Button>
       }
       editor={editing && <SignInForm {...props} id={formId} onClose={closeEditor} />}
@@ -71,6 +75,7 @@ interface SignInFormProps extends SignInRowProps {
 }
 
 function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id, onClose }: SignInFormProps) {
+  const t = useT()
   const isEmail = field === 'email'
   const [value, setValue] = useState(isEmail ? user.email : '')
   const [confirmation, setConfirmation] = useState('')
@@ -85,12 +90,12 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
     event.preventDefault()
     if (busy) return
     if (isEmail && !isValidEmail(value.trim())) {
-      setError({ field: 'value', message: 'Enter a valid email address.' })
+      setError({ field: 'value', message: t('account.signIn.invalidEmail') })
       firstField.current?.focus()
       return
     }
     if (!isEmail && value.length < 12) {
-      setError({ field: 'value', message: 'Password must be at least 12 characters.' })
+      setError({ field: 'value', message: t('account.signIn.passwordTooShort') })
       firstField.current?.focus()
       return
     }
@@ -98,7 +103,7 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
       ? value.trim().toLowerCase() === confirmation.trim().toLowerCase()
       : value === confirmation
     if (!matches) {
-      const message = isEmail ? 'Email addresses do not match.' : 'Passwords do not match.'
+      const message = isEmail ? t('account.signIn.emailsMismatch') : t('account.signIn.passwordsMismatch')
       setError({ field: 'confirmation', message })
       confirmField.current?.focus()
       return
@@ -111,10 +116,15 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
         ? updateCurrentUserProfile({ displayName: user.displayName, email: value.trim() })
         : changeCurrentUserPassword({ newPassword: value }))
       setSessionUser(updated)
-      reportSecuritySuccess(isEmail ? 'Email updated.' : 'Password updated. Other devices were signed out.')
+      reportSecuritySuccess(translateNow(isEmail ? 'account.signIn.emailUpdated' : 'account.signIn.passwordUpdated'))
       onClose()
     } catch (err) {
-      if (!isStepUpCancelled(err)) reportSecurityError(getErrorMessage(err, `Could not update ${field}.`))
+      if (!isStepUpCancelled(err)) {
+        reportSecurityError(getErrorMessage(
+          err,
+          translateNow(isEmail ? 'account.signIn.updateEmailFailed' : 'account.signIn.updatePasswordFailed'),
+        ))
+      }
     } finally {
       setBusy(null)
     }
@@ -124,7 +134,7 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
     <form
       id={id}
       noValidate
-      aria-label={`Change ${field}`}
+      aria-label={isEmail ? t('account.signIn.changeEmail') : t('account.signIn.changePassword')}
       className={styles.signInEditor}
       onSubmit={submit}
       onKeyDown={event => {
@@ -135,7 +145,7 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
       }}
     >
       <div className={styles.dialogField}>
-        <label htmlFor={id + '-value'} className={styles.dialogLabel}>{isEmail ? 'New email address' : 'New password'}</label>
+        <label htmlFor={id + '-value'} className={styles.dialogLabel}>{isEmail ? t('account.signIn.newEmailAddress') : t('account.signIn.newPassword')}</label>
         <Input
           ref={firstField}
           id={id + '-value'}
@@ -153,7 +163,7 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
       </div>
       <div className={styles.dialogField}>
         <label htmlFor={id + '-confirm'} className={styles.dialogLabel}>
-          {isEmail ? 'Confirm new email address' : 'Confirm new password'}
+          {isEmail ? t('account.signIn.confirmNewEmail') : t('account.signIn.confirmNewPassword')}
         </label>
         <Input
           ref={confirmField}
@@ -171,7 +181,7 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
         {error?.field === 'confirmation' && <p id={id + '-error'} className={styles.error} role="alert">{error.message}</p>}
       </div>
       <p id={id + '-hint'} className={styles.secondaryText}>
-        {isEmail ? 'Use this address the next time you sign in.' : 'Use at least 12 characters. Changing your password signs out your other devices.'}
+        {isEmail ? t('account.signIn.emailHint') : t('account.signIn.passwordHint')}
       </p>
       <div className={styles.editorActions}>
         <Button
@@ -181,9 +191,9 @@ function SignInForm({ field, user, busy, setBusy, setSessionUser, runStepUp, id,
           disabled={busy !== null || (isEmail && value.trim() === user.email)}
           data-testid={isEmail ? undefined : 'security-password-submit'}
         >
-          Save {field}
+          {isEmail ? t('account.signIn.saveEmail') : t('account.signIn.savePassword')}
         </Button>
-        <Button variant="secondary" disabled={busy !== null} onClick={onClose}>Cancel</Button>
+        <Button variant="secondary" disabled={busy !== null} onClick={onClose}>{t('common.cancel')}</Button>
       </div>
     </form>
   )

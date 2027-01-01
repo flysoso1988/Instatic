@@ -18,6 +18,7 @@
  */
 import { INSTATIC_VERSION } from '@core/version'
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { useT } from '@admin/i18n'
 import { cn } from '@ui/cn'
 import { useEditorStore } from '@site/store/store'
 import { useAdminUi } from '@admin/state/adminUi'
@@ -39,10 +40,10 @@ import s from './SettingsModal.module.css'
 // Inserter rail uses for its section icons.
 
 const NAV_ITEMS = [
-  { id: 'general',     label: 'General',     icon: SettingsCogSolidIcon,  accent: 'lilac' },
-  { id: 'shortcuts',   label: 'Shortcuts',   icon: CommandIcon,           accent: 'sky'   },
-  { id: 'publishing',  label: 'Publishing',  icon: UploadIcon,            accent: 'mint'  },
-  { id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, accent: 'peach' },
+  { id: 'general',     labelKey: 'shared.settings.nav.general',     icon: SettingsCogSolidIcon,  accent: 'lilac' },
+  { id: 'shortcuts',   labelKey: 'shared.settings.nav.shortcuts',   icon: CommandIcon,           accent: 'sky'   },
+  { id: 'publishing',  labelKey: 'shared.settings.nav.publishing',  icon: UploadIcon,            accent: 'mint'  },
+  { id: 'preferences', labelKey: 'shared.settings.nav.preferences', icon: SlidersHorizontalIcon, accent: 'peach' },
 ] as const
 
 type SectionId = typeof NAV_ITEMS[number]['id']
@@ -50,6 +51,7 @@ type SectionId = typeof NAV_ITEMS[number]['id']
 // ─── SettingsModal ────────────────────────────────────────────────────────────
 
 export function SettingsModal() {
+  const t = useT()
   // Visibility + active section both come from the tiny `adminUi` store.
   // Whichever surface opened the modal (editor SettingsButton via adminUi,
   // spotlight `editor.openSettings` via editor store) ends up writing
@@ -204,19 +206,19 @@ export function SettingsModal() {
         <div className={s.panel} tabIndex={-1} data-accent={activeItem.accent}>
           {/* Screen-reader description */}
           <p id="settings-modal-desc" className={s.srOnly}>
-            Site-level configuration. Press Escape to close.
+            {t('shared.settings.description')}
           </p>
 
           {/* ── Left rail ─────────────────────────────────────────────────── */}
           <div className={s.rail}>
             <h2 id="settings-modal-title" className={s.brand}>
               <SettingsCogSolidIcon size={16} aria-hidden="true" />
-              Settings
+              {t('shared.settings.title')}
             </h2>
 
             <nav
               ref={navRef}
-              aria-label="Settings sections"
+              aria-label={t('shared.settings.sectionsAria')}
               className={s.sectionList}
             >
               {NAV_ITEMS.map((item) => (
@@ -247,9 +249,9 @@ export function SettingsModal() {
                 className={s.shortcutHint}
               >
                 <Kbd>Esc</Kbd>
-                <span>close</span>
+                <span>{t('shared.settings.closeHint')}</span>
               </Button>
-              <p className={s.versionLabel} title="The Instatic release this site is running">
+              <p className={s.versionLabel} title={t('shared.settings.versionTitle')}>
                 Instatic v{INSTATIC_VERSION}
               </p>
             </div>
@@ -259,12 +261,12 @@ export function SettingsModal() {
           <div className={s.main}>
             <header className={s.sectionHeader} data-accent={activeItem.accent}>
               <span className={s.sectionBar} aria-hidden="true" />
-              <h3 className={s.sectionTitle}>{activeItem.label}</h3>
+              <h3 className={s.sectionTitle}>{t(activeItem.labelKey)}</h3>
             </header>
 
             <div
               role="region"
-              aria-label={activeItem.label}
+              aria-label={t(activeItem.labelKey)}
               className={s.content}
             >
               {activeSection === 'general'     && <GeneralSection />}
@@ -292,6 +294,7 @@ function SettingsNavButton({
   active: boolean
   onClick: () => void
 }) {
+  const t = useT()
   const NavIcon = item.icon
   return (
     <Button
@@ -306,7 +309,7 @@ function SettingsNavButton({
       <span className={s.navIcon} aria-hidden="true">
         <NavIcon size={16} />
       </span>
-      <span className={s.navName}>{item.label}</span>
+      <span className={s.navName}>{t(item.labelKey)}</span>
     </Button>
   )
 }

@@ -13,6 +13,7 @@
  */
 
 import { useRef, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { AppGridPlusGlyphIcon } from 'pixel-art-icons/icons/app-grid-plus-glyph'
 import { Button } from '@ui/components/Button'
 import { ModuleInserterDialog } from '@site/module-picker/ModuleInserterDialog'
@@ -26,6 +27,7 @@ interface CanvasInsertModuleButtonProps {
 export function CanvasInsertModuleButton({
   buttonClassName,
 }: CanvasInsertModuleButtonProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const handleInsertItem = useInsertInserterItem()
@@ -38,10 +40,10 @@ export function CanvasInsertModuleButton({
         variant="secondary"
         size="xs"
         iconOnly
-        aria-label="Insert module"
+        aria-label={t('site.canvas.insertModule')}
         aria-haspopup="dialog"
         aria-expanded={open}
-        tooltip="Insert module"
+        tooltip={t('site.canvas.insertModule')}
         className={buttonClassName}
         onClick={() => setOpen(true)}
       >

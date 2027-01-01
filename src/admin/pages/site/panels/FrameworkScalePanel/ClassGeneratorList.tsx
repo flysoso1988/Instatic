@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid'
 import { Button } from '@ui/components/Button'
 import { ClassGeneratorRow } from './ClassGeneratorRow'
+import { useT } from '@admin/i18n'
 import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
 import styles from './ClassGenerator.module.css'
 
@@ -20,6 +21,7 @@ export function ClassGeneratorList<C extends GeneratorShape>({
   adapter: ScaleAdapter<GroupShape, C>
   classes: C[]
 }) {
+  const t = useT()
   const localClasses = classes.filter((c) => c.tabId === groupId)
 
   function patchClasses(next: C[]) {
@@ -47,9 +49,9 @@ export function ClassGeneratorList<C extends GeneratorShape>({
   }
 
   return (
-    <div className={styles.classGenerator} aria-label="Class generator">
+    <div className={styles.classGenerator} aria-label={t('site.framework.scale.classGenerator')}>
       <p className={styles.classGeneratorHint}>
-        Turn the sizes above into reusable utility classes you can apply across your site.
+        {t('site.framework.scale.classGeneratorHint')}
       </p>
       {localClasses.length > 0 && (
         <div className={styles.classGeneratorRows}>
@@ -66,7 +68,7 @@ export function ClassGeneratorList<C extends GeneratorShape>({
       )}
       <div className={styles.classGeneratorActions}>
         <Button variant="secondary" size="sm" onClick={handleAdd}>
-          Generate utility
+          {t('site.framework.scale.generateUtility')}
         </Button>
       </div>
     </div>

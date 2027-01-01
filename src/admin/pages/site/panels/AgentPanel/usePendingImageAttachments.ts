@@ -8,6 +8,7 @@ import {
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { isAbortError } from '@core/http'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import { normaliseAgentImage } from './agentImageAttachment'
 
 export interface PendingImageAttachment {
@@ -90,13 +91,17 @@ export function usePendingImageAttachments() {
             }))
           } catch (err) {
             if (controller.signal.aborted || isAbortError(err)) continue
-            const message = getErrorMessage(err, 'The pasted image could not be prepared.')
+            const message = getErrorMessage(err, translateNow('site.agentPanel.attachments.pastedPrepareFailed'))
             updatePending(queued.entry.id, (entry) => ({
               ...entry,
               status: 'error',
               error: message,
             }))
-            pushToast({ kind: 'error', title: "Couldn't attach image", body: message })
+            pushToast({
+              kind: 'error',
+              title: translateNow('site.agentPanel.attachments.attachFailedTitle'),
+              body: message,
+            })
           } finally {
             operationsRef.current.delete(queued.entry.id)
           }
@@ -114,16 +119,18 @@ export function usePendingImageAttachments() {
       if (!isAiUserImageSourceMimeType(file.type)) {
         pushToast({
           kind: 'error',
-          title: 'Unsupported image',
-          body: 'Use a PNG, JPEG, or WebP image.',
+          title: translateNow('site.agentPanel.imageErrors.unsupportedTitle'),
+          body: translateNow('site.agentPanel.imageErrors.unsupportedBody'),
         })
         continue
       }
       if (file.size > AI_USER_IMAGE_MAX_SOURCE_BYTES) {
         pushToast({
           kind: 'error',
-          title: 'Image too large',
-          body: `Source images must be smaller than ${(AI_USER_IMAGE_MAX_SOURCE_BYTES / 1_000_000).toFixed(1)} MB.`,
+          title: translateNow('site.agentPanel.attachments.imageTooLarge'),
+          body: translateNow('site.agentPanel.attachments.sourceTooLarge', {
+            size: (AI_USER_IMAGE_MAX_SOURCE_BYTES / 1_000_000).toFixed(1),
+          }),
         })
         continue
       }
@@ -136,8 +143,11 @@ export function usePendingImageAttachments() {
     if (overflow > 0) {
       pushToast({
         kind: 'error',
-        title: 'Message image limit reached',
-        body: `A message can contain up to ${maxAttachments} images. ${overflow} ${overflow === 1 ? 'image was' : 'images were'} not attached.`,
+        title: translateNow('site.agentPanel.attachments.limitReachedTitle'),
+        body: translateNow('site.agentPanel.attachments.limitReachedBody', {
+          max: maxAttachments,
+          count: overflow,
+        }),
       })
     }
     if (filesToQueue.length === 0) return
@@ -146,7 +156,7 @@ export function usePendingImageAttachments() {
       file,
       entry: {
         id: nanoid(),
-        filename: file.name || 'Pasted image',
+        filename: file.name || translateNow('site.agentPanel.attachments.pastedImageName'),
         // Never preview the unbounded source. The URL appears only after the
         // image has passed normalization and size limits.
         previewUrl: null,

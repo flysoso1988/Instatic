@@ -11,27 +11,28 @@ import { readShowWhen, SHOW_WHEN_PROP_KEY, type ShowWhen } from '@core/members'
 import { subtreeHasOutlet } from '@core/templates'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
 import { Select } from '@ui/components/Select'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './ShowWhenControl.module.css'
 
 type Audience = 'everyone' | ShowWhen['visitor']
 
-const AUDIENCE_OPTIONS: Array<{ value: Audience; label: string }> = [
-  { value: 'everyone', label: 'Everyone' },
-  { value: 'signedIn', label: 'Signed-in members' },
-  { value: 'signedOut', label: 'Signed-out visitors' },
-  { value: 'tags', label: 'Members with a tag' },
-  { value: 'appAsking', label: 'Members an app is asking to sign in' },
-  { value: 'noAppAsking', label: 'Members no app is asking for' },
+const AUDIENCE_OPTIONS: Array<{ value: Audience; labelKey: TranslationKey }> = [
+  { value: 'everyone', labelKey: 'site.properties.showWhen.audience.everyone' },
+  { value: 'signedIn', labelKey: 'site.properties.showWhen.audience.signedIn' },
+  { value: 'signedOut', labelKey: 'site.properties.showWhen.audience.signedOut' },
+  { value: 'tags', labelKey: 'site.properties.showWhen.audience.tags' },
+  { value: 'appAsking', labelKey: 'site.properties.showWhen.audience.appAsking' },
+  { value: 'noAppAsking', labelKey: 'site.properties.showWhen.audience.noAppAsking' },
 ]
 
-const HINT: Record<Audience | 'nobody', string> = {
-  everyone: 'Every visitor gets this element.',
-  signedIn: 'Left out of the page for visitors who are not signed in.',
-  signedOut: 'Left out of the page for signed-in members. Good for "Sign in" links.',
-  tags: 'Only members holding one of these tags get this element.',
-  appAsking: 'For the page where apps are approved: shown only when an app sent the member there.',
-  noAppAsking: 'For the page where apps are approved: shown when a member opens it without an app asking.',
-  nobody: 'This rule could not be read, so nobody gets the element. Pick an option to fix it.',
+const HINT_KEYS: Record<Audience | 'nobody', TranslationKey> = {
+  everyone: 'site.properties.showWhen.hint.everyone',
+  signedIn: 'site.properties.showWhen.hint.signedIn',
+  signedOut: 'site.properties.showWhen.hint.signedOut',
+  tags: 'site.properties.showWhen.hint.tags',
+  appAsking: 'site.properties.showWhen.hint.appAsking',
+  noAppAsking: 'site.properties.showWhen.hint.noAppAsking',
+  nobody: 'site.properties.showWhen.hint.nobody',
 }
 
 function isEmptyTagRule(raw: unknown): boolean {
@@ -53,6 +54,7 @@ export function ShowWhenControl({
   props: Record<string, unknown>
   readOnly: boolean
 }) {
+  const t = useT()
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
   const selectId = useId()
   // The outlet is where a page or an entry is placed. Those are fetched on
@@ -85,14 +87,14 @@ export function ShowWhenControl({
   }
 
   return (
-    <section className={styles.root} aria-label="Visibility" data-testid="show-when-control">
-      <label htmlFor={selectId} className={styles.label}>Show to</label>
+    <section className={styles.root} aria-label={t('site.properties.view.visibility')} data-testid="show-when-control">
+      <label htmlFor={selectId} className={styles.label}>{t('site.properties.showWhen.showTo')}</label>
       <Select
         id={selectId}
         fieldSize="sm"
         value={audience === 'nobody' ? '' : audience}
-        options={AUDIENCE_OPTIONS}
-        placeholder="Pick who sees this"
+        options={AUDIENCE_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+        placeholder={t('site.properties.showWhen.placeholder')}
         disabled={readOnly || (holdsOutlet && rule === null)}
         onChange={(event) => {
           const next = event.currentTarget.value
@@ -109,11 +111,11 @@ export function ShowWhenControl({
       <p className={styles.hint} data-tone={audience === 'nobody' || (holdsOutlet && rule !== null) ? 'danger' : undefined}>
         {holdsOutlet
           ? rule === null
-            ? 'This element holds the page content, so it cannot be limited here. To limit pages, use Access in page settings.'
-            : 'This element holds the page content, which a rule here leaves out for every visitor. Set it back to Everyone and use Access in page settings.'
+            ? t('site.properties.showWhen.outletNoRule')
+            : t('site.properties.showWhen.outletRule')
           : audience === 'tags' && tags.length === 0
-            ? 'Add at least one tag. Until then nobody gets this element.'
-            : HINT[audience]}
+            ? t('site.properties.showWhen.needTag')
+            : t(HINT_KEYS[audience])}
       </p>
     </section>
   )

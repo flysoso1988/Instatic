@@ -1,6 +1,7 @@
 import { EmptyState } from '@ui/components/EmptyState'
 import { Input } from '@ui/components/Input'
 import { NumericInput } from './controls/NumericInput'
+import { useT } from '@admin/i18n'
 import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
 import styles from './ManualEditor.module.css'
 
@@ -17,17 +18,18 @@ export function ManualEditor<G extends GroupShape, C extends GeneratorShape>({
   group: G
   adapter: ScaleAdapter<G, C>
 }) {
+  const t = useT()
   const items = group.manualSizes ?? []
   return (
     <div className={styles.manualList}>
       {items.length === 0 ? (
-        <EmptyState plain compact title="No manual sizes yet." />
+        <EmptyState plain compact title={t('site.framework.scale.noManualSizes')} />
       ) : (
         items.map((size) => (
           <div key={size.id} className={styles.manualRow}>
             <Input
               fieldSize="sm"
-              aria-label="Variable name"
+              aria-label={t('site.framework.scale.variableName')}
               value={size.name}
               onChange={(event) =>
                 adapter.onUpsertManualSize(group.id, size.id, { name: event.target.value })
@@ -36,13 +38,13 @@ export function ManualEditor<G extends GroupShape, C extends GeneratorShape>({
             />
             <NumericInput
               value={size.min}
-              ariaLabel="Min size"
+              ariaLabel={t('site.framework.scale.minSize')}
               onChange={(next) => adapter.onUpsertManualSize(group.id, size.id, { min: next })}
               unit="px"
             />
             <NumericInput
               value={size.max}
-              ariaLabel="Max size"
+              ariaLabel={t('site.framework.scale.maxSize')}
               onChange={(next) => adapter.onUpsertManualSize(group.id, size.id, { max: next })}
               unit="px"
             />

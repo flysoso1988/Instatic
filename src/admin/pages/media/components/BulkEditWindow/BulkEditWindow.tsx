@@ -11,6 +11,7 @@
  */
 import { Alert } from '@ui/components/Alert'
 import { useState } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Input, Textarea } from '@ui/components/Input'
 import { canDeleteMedia, canWriteMedia } from '@admin/access'
@@ -145,6 +146,7 @@ async function runRestoreAll(
 }
 
 export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps) {
+  const t = useT()
   const currentUser = useCurrentAdminUser()
   const [plan, setPlan] = useState<BatchPlan>(EMPTY_PLAN)
   const [busy, setBusy] = useState(false)
@@ -189,40 +191,41 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
       panelId="mediaBulkEdit"
       open={open}
       onClose={onClose}
-      title={`Bulk edit · ${count} selected`}
+      title={t('media.bulk.title', { count })}
       defaultPosition={{ x: 24, y: 120 }}
       width={360}
       maxHeight={560}
-      ariaLabel="Bulk edit selected media"
+      ariaLabel={t('media.bulk.aria')}
       testId="media-bulk-edit"
     >
       <p className={styles.help}>
-        Edits apply to all <strong>{count}</strong> selected items. Tag changes are union/diff
-        — adds merge with each asset's existing tags, removes only drop matching tags.
+        {t('media.bulk.helpPrefix')}
+        <strong>{count}</strong>
+        {t('media.bulk.helpSuffix')}
       </p>
 
       {!canWrite && (
         <Alert className={styles.noticeSpacing}>
-          Media metadata and folder edits are read-only for your role.
+          {t('media.bulk.readOnly')}
         </Alert>
       )}
 
       {canWrite && !allImages && (
         <Alert className={styles.noticeSpacing}>
-          Alt text is only applied to image assets in the selection.
+          {t('media.bulk.altImagesOnly')}
         </Alert>
       )}
 
       {canWrite && (
         <>
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Alt text</h3>
+            <h3 className={styles.sectionTitle}>{t('media.viewer.altText')}</h3>
             <Textarea
               value={plan.altText ?? ''}
               onChange={(e) => setPlan((prev) => ({ ...prev, altText: e.target.value || null }))}
-              placeholder={plan.altText === null ? 'Leave existing alt text untouched' : ''}
+              placeholder={plan.altText === null ? t('media.bulk.altPlaceholder') : ''}
               rows={2}
-              aria-label="Bulk alt text"
+              aria-label={t('media.bulk.altAria')}
             />
             {plan.altText !== null && (
               <Button
@@ -230,41 +233,43 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
                 size="xs"
                 onClick={() => setPlan((prev) => ({ ...prev, altText: null }))}
               >
-                Don't change
+                {t('media.bulk.dontChange')}
               </Button>
             )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Add tags</h3>
+            <h3 className={styles.sectionTitle}>{t('media.bulk.addTags')}</h3>
             <TagEditor
               value={plan.addTags}
               onChange={(next) => setPlan((prev) => ({ ...prev, addTags: next }))}
               palette={workspace.tagPalette}
-              placeholder="Tags to add"
+              placeholder={t('media.bulk.addTagsPlaceholder')}
             />
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Remove tags</h3>
+            <h3 className={styles.sectionTitle}>{t('media.bulk.removeTags')}</h3>
             <TagEditor
               value={plan.removeTags}
               onChange={(next) => setPlan((prev) => ({ ...prev, removeTags: next }))}
               palette={workspace.tagPalette}
-              placeholder="Tags to remove"
+              placeholder={t('media.bulk.removeTagsPlaceholder')}
             />
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Folders</h3>
+            <h3 className={styles.sectionTitle}>{t('media.viewer.folders')}</h3>
             <FolderPicker
-              label="Add to folders"
+              label={t('media.bulk.addToFolders')}
+              inputAriaLabel={t('media.bulk.addToFoldersInputAria')}
               selected={plan.addFolders}
               onChange={(next) => setPlan((prev) => ({ ...prev, addFolders: next }))}
               folders={workspace.folders}
             />
             <FolderPicker
-              label="Remove from folders"
+              label={t('media.bulk.removeFromFolders')}
+              inputAriaLabel={t('media.bulk.removeFromFoldersInputAria')}
               selected={plan.removeFolders}
               onChange={(next) => setPlan((prev) => ({ ...prev, removeFolders: next }))}
               folders={workspace.folders}
@@ -278,7 +283,7 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
               onClick={resetPlan}
               disabled={busy || !planHasChanges(plan)}
             >
-              Reset
+              {t('media.bulk.reset')}
             </Button>
             <Button
               variant="primary"
@@ -286,10 +291,10 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
               onClick={() => void applyPlan()}
               disabled={busy || !planHasChanges(plan)}
             >
-              {busy && progress ? `Applying ${progress.done}/${progress.total}…` : (
+              {busy && progress ? t('media.bulk.applying', { done: progress.done, total: progress.total }) : (
                 <>
                   <CheckIcon size={13} />
-                  <span>Apply to {count}</span>
+                  <span>{t('media.bulk.applyTo', { count })}</span>
                 </>
               )}
             </Button>
@@ -299,7 +304,7 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
 
       {(canDelete || canWrite) && (
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Actions</h3>
+          <h3 className={styles.sectionTitle}>{t('media.bulk.actions')}</h3>
           <div className={styles.actionsRow}>
             {canDelete && anyActive && (
               <Button
@@ -309,7 +314,7 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
                 disabled={busy}
               >
                 <TrashSolidIcon size={13} />
-                <span>Move to Trash</span>
+                <span>{t('media.actions.moveToTrash')}</span>
               </Button>
             )}
             {canWrite && anyTrashed && (
@@ -320,7 +325,7 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
                 disabled={busy}
               >
                 <ReloadIcon size={13} />
-                <span>Restore</span>
+                <span>{t('media.actions.restore')}</span>
               </Button>
             )}
           </div>
@@ -332,12 +337,14 @@ export function BulkEditWindow({ workspace, open, onClose }: BulkEditWindowProps
 
 interface FolderPickerProps {
   label: string
+  inputAriaLabel: string
   selected: string[]
   onChange: (next: string[]) => void
   folders: CmsMediaFolder[]
 }
 
-function FolderPicker({ label, selected, onChange, folders }: FolderPickerProps) {
+function FolderPicker({ label, inputAriaLabel, selected, onChange, folders }: FolderPickerProps) {
+  const t = useT()
   const [draft, setDraft] = useState('')
   const needle = draft.trim().toLowerCase()
   const matches = folders
@@ -369,7 +376,7 @@ function FolderPicker({ label, selected, onChange, folders }: FolderPickerProps)
                 variant="ghost"
                 size="xs"
                 iconOnly
-                aria-label={`Remove ${folder.name}`}
+                aria-label={t('media.tags.remove', { tag: folder.name })}
                 onClick={() => remove(id)}
               >
                 <CloseIcon size={10} />
@@ -381,11 +388,11 @@ function FolderPicker({ label, selected, onChange, folders }: FolderPickerProps)
       <Input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Search folders…"
-        aria-label={`Add ${label.toLowerCase()}`}
+        placeholder={t('media.bulk.searchFolders')}
+        aria-label={inputAriaLabel}
       />
       {matches.length > 0 && (
-        <ul className={styles.suggestions} aria-label="Matching folders">
+        <ul className={styles.suggestions} aria-label={t('media.bulk.matchingFolders')}>
           {matches.map((folder) => (
             <li key={folder.id}>
               <Button

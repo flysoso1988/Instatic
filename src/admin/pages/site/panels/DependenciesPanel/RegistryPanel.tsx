@@ -20,6 +20,7 @@ import { PackageDetailView } from './PackageDetailView'
 import { useInstalledDependencies } from './useInstalledDependencies'
 import { useDebouncedValue } from '@admin/lib/useDebouncedValue'
 import { useRegistryProfile, useRegistrySearch } from './useRegistryData'
+import { useT } from '@admin/i18n'
 import type { RuntimeDependencyIssue } from './runtimeIssues'
 import styles from './RegistryPanel.module.css'
 
@@ -30,6 +31,7 @@ interface Selection {
 }
 
 export function RegistryPanel() {
+  const t = useT()
   const deps = useInstalledDependencies()
   const profile = useRegistryProfile()
   const [query, setQuery] = useState('')
@@ -73,23 +75,27 @@ export function RegistryPanel() {
           value={query}
           onValueChange={setQuery}
           onKeyDown={onSearchKeyDown}
-          placeholder="Search npm packages"
-          aria-label="Search npm registry"
+          placeholder={t('site.dependencies.search.placeholder')}
+          aria-label={t('site.dependencies.search.aria')}
           data-testid="registry-search"
         />
         {!searching && (
           profile.error ? (
             <p className={styles.searchHint} role="alert">
               {profile.error}
-              <Button variant="ghost" size="micro" onClick={profile.refresh}>Retry</Button>
+              <Button variant="ghost" size="micro" onClick={profile.refresh}>{t('common.retry')}</Button>
             </p>
           ) : publicNpm || !profile.data ? (
             <p className={styles.searchHint}>
-              3M+ packages. Try <em>three</em>, <em>gsap</em> or <em>keywords:animation</em>.
+              {t('site.dependencies.search.hintPublic', {
+                first: 'three',
+                second: 'gsap',
+                third: 'keywords:animation',
+              })}
             </p>
           ) : (
             <p className={styles.searchHint}>
-              Packages from <em>{profile.data.host}</em>. Download counts, advisories and npm links are public-registry only.
+              {t('site.dependencies.search.hintPrivate', { host: profile.data.host })}
             </p>
           )
         )}
@@ -136,13 +142,14 @@ interface RuntimeIssuesProps {
 }
 
 function RuntimeIssues({ issues, canManage, blockedReason, onAdd, onMove }: RuntimeIssuesProps) {
+  const t = useT()
   return (
-    <div className={styles.issues} role="group" aria-label="Runtime dependency issues">
+    <div className={styles.issues} role="group" aria-label={t('site.dependencies.issuesAria')}>
       {issues.map((issue) => (
         <div key={`${issue.code}:${issue.packageName}`} className={styles.issue}>
           <span className={styles.issueText}>
             <span className={styles.issuePackage}>{issue.packageName}</span>
-            <span>{issue.message}</span>
+            <span>{t(issue.message)}</span>
           </span>
           {issue.action && (
             <Button
@@ -152,7 +159,7 @@ function RuntimeIssues({ issues, canManage, blockedReason, onAdd, onMove }: Runt
               tooltip={blockedReason}
               onClick={() => (issue.action === 'add' ? onAdd(issue.packageName) : onMove(issue.packageName))}
             >
-              {issue.action === 'add' ? 'Add' : 'Move'}
+              {issue.action === 'add' ? t('common.add') : t('site.dependencies.move')}
             </Button>
           )}
         </div>

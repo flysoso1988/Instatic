@@ -1,4 +1,5 @@
 import { useEditorStore } from '@site/store/store'
+import { useT } from '@admin/i18n'
 import type { SiteFile } from '@core/files/schemas'
 import {
   DEFAULT_STYLE_RUNTIME_CONFIG,
@@ -23,6 +24,7 @@ const EMPTY_PAGES: NonNullable<ReturnType<typeof useEditorStore.getState>['site'
  * ScriptSettingsPane chrome styles so both panes read identically.
  */
 export function StyleSettingsPane({ file }: StyleSettingsPaneProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const siteRuntime = useEditorStore((s) => s.siteRuntime)
   const patchStyleRuntimeConfig = useEditorStore((s) => s.patchStyleRuntimeConfig)
@@ -42,17 +44,17 @@ export function StyleSettingsPane({ file }: StyleSettingsPaneProps) {
   }
 
   return (
-    <aside className={styles.pane} aria-label="Stylesheet settings">
+    <aside className={styles.pane} aria-label={t('site.codeEditor.style.settingsAria')}>
       <div className={styles.header}>
-        <span className={styles.title}>Stylesheet</span>
+        <span className={styles.title}>{t('site.codeEditor.style.title')}</span>
         <Button
           variant={config.enabled ? 'secondary' : 'ghost'}
           size="xs"
           pressed={config.enabled}
           onClick={() => patch({ enabled: !config.enabled })}
-          aria-label="Stylesheet enabled"
+          aria-label={t('site.codeEditor.style.enabledAria')}
         >
-          {config.enabled ? 'On' : 'Off'}
+          {config.enabled ? t('common.on') : t('common.off')}
         </Button>
       </div>
 
@@ -60,13 +62,13 @@ export function StyleSettingsPane({ file }: StyleSettingsPaneProps) {
         scope={config.scope}
         pages={scopeOptions}
         onChange={(scope) => patch({ scope })}
-        ariaLabelPrefix="Stylesheet"
+        ariaLabelPrefix={t('site.codeEditor.style.prefix')}
       />
 
       <div className={styles.field}>
-        <span className={styles.label}>Priority</span>
+        <span className={styles.label}>{t('shared.fields.priority')}</span>
         <Input
-          aria-label="Stylesheet priority"
+          aria-label={t('site.codeEditor.style.priorityAria')}
           fieldSize="xs"
           type="number"
           value={String(config.priority)}

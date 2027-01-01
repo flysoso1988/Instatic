@@ -29,6 +29,7 @@ import { switchBranch, useActiveBranch, useBranchStore } from '@admin/state/bran
 import { Button } from '@ui/components/Button'
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '@ui/components/ContextMenu'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import { branchAccentStyle } from './branchAccent'
 import { describeUpdated } from './branchTime'
 import styles from './BranchSwitcher.module.css'
@@ -60,6 +61,7 @@ export function BranchContextStrip({ mobile }: { mobile: boolean }) {
 }
 
 function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobile: boolean }) {
+  const t = useT()
   const user = useCurrentAdminUser()
   // Merge is a manager's call; everything else here belongs to whoever may
   // act on THIS branch: a manager, or the creator who forked it.
@@ -90,11 +92,14 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
     return () => controller.abort()
   }, [current.id])
 
-  const shareLabel = preview ? 'New preview link' : 'Share preview'
-  const reviewLabel = canManage ? 'Review merge…' : 'Request merge…'
+  const shareLabel = preview ? t('branch.strip.newPreviewLink') : t('branch.strip.sharePreview')
+  const reviewLabel = canManage ? t('branch.strip.reviewMerge') : t('branch.strip.requestMerge')
   const actionSize = mobile ? 'sm' : 'xs'
   const updated = describeUpdated(current.updatedAt)
-  const meta = [`from ${current.baseBranchId ?? MAIN_BRANCH_ID}`, updated].filter(Boolean).join(' · ')
+  const base = current.baseBranchId ?? MAIN_BRANCH_ID
+  const meta = updated
+    ? t('branch.metaFromUpdated', { branch: base, updated })
+    : t('branch.metaFrom', { branch: base })
 
   async function share(): Promise<void> {
     if (sharing) return
@@ -105,14 +110,14 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
       const copied = await copyToClipboard(issued.url)
       pushToast({
         kind: 'success',
-        title: copied ? 'Preview link copied' : 'Preview link ready',
+        title: translateNow(copied ? 'branch.strip.previewCopied' : 'branch.strip.previewReady'),
         body: preview
-          ? `${issued.url} — the previous link no longer works.`
-          : `${issued.url} — anyone with the link sees this branch's draft.`,
+          ? translateNow('branch.strip.previewBodyPrevious', { url: issued.url })
+          : translateNow('branch.strip.previewBody', { url: issued.url }),
       })
     } catch (err) {
       console.error('[branches] share preview failed:', err)
-      pushToast({ kind: 'error', title: 'Could not create the preview link', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({ kind: 'error', title: translateNow('branch.strip.previewCreateFailed'), body: getErrorMessage(err, translateNow('branch.unknownError')) })
     } finally {
       setSharing(false)
     }
@@ -122,10 +127,10 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
     try {
       await revokeCmsBranchPreview(current.id)
       setPreview(null)
-      pushToast({ kind: 'success', title: 'Preview link revoked', body: 'The shared link no longer opens this branch.' })
+      pushToast({ kind: 'success', title: translateNow('branch.strip.previewRevoked'), body: translateNow('branch.strip.previewRevokedBody') })
     } catch (err) {
       console.error('[branches] revoke preview failed:', err)
-      pushToast({ kind: 'error', title: 'Could not revoke the preview link', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({ kind: 'error', title: translateNow('branch.strip.previewRevokeFailed'), body: getErrorMessage(err, translateNow('branch.unknownError')) })
     }
   }
 
@@ -134,16 +139,16 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
       className={styles.strip}
       style={branchAccentStyle(current)}
       role="region"
-      aria-label={`Branch ${current.name}`}
+      aria-label={t('branch.strip.region', { name: current.name })}
       data-testid="branch-strip"
     >
       <GitBranchSolidIcon size={12} aria-hidden="true" className={styles.stripIcon} />
       <span className={styles.stripName}>{current.name}</span>
       <span className={styles.stripMeta}>{meta}</span>
       {preview && (
-        <span className={styles.stripLinked} title="A preview link is active" data-testid="branch-strip-preview-active">
+        <span className={styles.stripLinked} title={t('branch.strip.previewActiveTitle')} data-testid="branch-strip-preview-active">
           <LinkIcon size={12} aria-hidden="true" />
-          <span>Preview link active</span>
+          <span>{t('branch.strip.previewActive')}</span>
         </span>
       )}
       <span className={styles.stripSpacer} aria-hidden="true" />
@@ -156,7 +161,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
           type="button"
           busy={sharing}
           aria-label={shareLabel}
-          tooltip={preview ? 'Issue a fresh link; the previous one stops working' : 'Anyone with the link sees this branch’s draft'}
+          tooltip={preview ? t('branch.strip.shareTooltipNew') : t('branch.strip.shareTooltip')}
           tooltipSide="bottom"
           data-testid="branch-strip-share"
           onClick={() => { void share() }}
@@ -174,7 +179,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
           type="button"
           aria-label={reviewLabel}
           data-testid="branch-strip-merge"
-          tooltip={canManage ? 'Open the merge review; merging happens there' : 'Review the changes and request a merge'}
+          tooltip={canManage ? t('branch.strip.mergeTooltip') : t('branch.strip.mergeTooltipRequest')}
           tooltipSide="bottom"
           onClick={() => navigate(`/admin/branches/${encodeURIComponent(current.id)}/review`)}
         >
@@ -189,7 +194,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
         size={actionSize}
         type="button"
         iconOnly
-        aria-label="More branch actions"
+        aria-label={t('branch.strip.moreActions')}
         aria-haspopup="menu"
         aria-expanded={moreOpen}
         active={moreOpen}
@@ -201,7 +206,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
 
       {moreOpen && createPortal(
         <ContextMenu
-          ariaLabel="Branch actions"
+          ariaLabel={t('branch.strip.actionsLabel')}
           onClose={() => setMoreOpen(false)}
           anchorRef={moreRef}
           side="bottom"
@@ -218,7 +223,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
               }}
             >
               <ArrowDownIcon size={12} aria-hidden="true" />
-              <span>Update from main…</span>
+              <span>{t('branch.strip.updateFromMain')}</span>
             </ContextMenuItem>
           )}
           {canAuthor && (
@@ -229,7 +234,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
               }}
             >
               <EditSolidIcon size={12} aria-hidden="true" />
-              <span>Rename…</span>
+              <span>{t('branch.strip.rename')}</span>
             </ContextMenuItem>
           )}
           {canAuthor && preview && (
@@ -241,7 +246,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
               }}
             >
               <EyeOffSolidIcon size={12} aria-hidden="true" />
-              <span>Revoke preview link</span>
+              <span>{t('branch.strip.revokePreview')}</span>
             </ContextMenuItem>
           )}
           <ContextMenuItem
@@ -252,7 +257,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
             }}
           >
             <CircleDotSolidIcon size={12} aria-hidden="true" />
-            <span>Switch to main</span>
+            <span>{t('branch.strip.switchToMain')}</span>
           </ContextMenuItem>
           {canAuthor && (
             <>
@@ -266,7 +271,7 @@ function BranchStripBody({ branch: current, mobile }: { branch: SiteBranch; mobi
                 }}
               >
                 <TrashSolidIcon size={12} aria-hidden="true" />
-                <span>Delete branch</span>
+                <span>{t('branch.deleteBranch')}</span>
               </ContextMenuItem>
             </>
           )}

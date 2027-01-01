@@ -4,6 +4,7 @@ import type { SelectNodeOptions } from '@site/store/slices/selectionSlice'
 import { useEditorStore, selectActiveCanvasPage } from '@site/store/store'
 import { resolveInsertLocation, type InsertLocation } from '@site/store/insertLocation'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import type { ModuleInserterItem } from '@site/module-picker/moduleInserterModel'
 import { useInsertModule } from './useInsertModule'
 
@@ -61,8 +62,12 @@ export function useInsertInserterItem() {
 
     pushToast({
       kind: 'success',
-      title: mode === 'drop' ? `Placed ${item.name}` : `Inserted ${item.name}`,
-      body: mode === 'drop' ? 'Dropped on canvas.' : 'Inserted at the current selection.',
+      title: mode === 'drop'
+        ? translateNow('site.notices.inserter.placed', { name: item.name })
+        : translateNow('site.notices.inserter.inserted', { name: item.name }),
+      body: mode === 'drop'
+        ? translateNow('site.notices.inserter.droppedOnCanvas')
+        : translateNow('site.notices.inserter.insertedAtSelection'),
       location: 'module-inserter',
     })
     return true

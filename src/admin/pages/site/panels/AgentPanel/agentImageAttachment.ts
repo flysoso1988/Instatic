@@ -8,6 +8,7 @@ import {
   isAiUserImageSourceMimeType,
   type AiUserImageBlock,
 } from '@core/ai'
+import { t as translateNow } from '@admin/i18n'
 
 const JPEG_QUALITIES = [0.9, 0.82, 0.74, 0.66, 0.58] as const
 const MIN_RESIZE_SCALE = 0.5
@@ -25,7 +26,7 @@ const JPEG_START_OF_FRAME_MARKERS = new Set([
 /** Fit an image inside both the long-edge and total-pixel policy. */
 export function fitAgentImageSize(width: number, height: number): AgentImageSize {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
-    throw new Error('Image has invalid dimensions.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.invalidDimensions'))
   }
   const edgeScale = Math.min(1, AI_USER_IMAGE_MAX_EDGE / Math.max(width, height))
   const pixelScale = Math.min(1, Math.sqrt(AI_USER_IMAGE_MAX_PIXELS / (width * height)))
@@ -45,10 +46,12 @@ export async function normaliseAgentImage(
 ): Promise<AiUserImageBlock> {
   signal?.throwIfAborted()
   if (!isAiUserImageSourceMimeType(file.type)) {
-    throw new Error('Use a PNG, JPEG, or WebP image.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.unsupportedBody'))
   }
   if (file.size > AI_USER_IMAGE_MAX_SOURCE_BYTES) {
-    throw new Error(`Source image must be smaller than ${formatMegabytes(AI_USER_IMAGE_MAX_SOURCE_BYTES)} MB.`)
+    throw new Error(translateNow('site.agentPanel.imageErrors.sourceTooLarge', {
+      size: formatMegabytes(AI_USER_IMAGE_MAX_SOURCE_BYTES),
+    }))
   }
 
   const sourceBytes = new Uint8Array(await file.arrayBuffer())
@@ -59,9 +62,10 @@ export async function normaliseAgentImage(
     || sourceSize.height > AI_USER_IMAGE_MAX_SOURCE_EDGE
     || sourceSize.width * sourceSize.height > AI_USER_IMAGE_MAX_SOURCE_PIXELS
   ) {
-    throw new Error(
-      `Source image dimensions exceed the ${AI_USER_IMAGE_MAX_SOURCE_EDGE}px / ${AI_USER_IMAGE_MAX_SOURCE_PIXELS.toLocaleString()}px limit.`,
-    )
+    throw new Error(translateNow('site.agentPanel.imageErrors.dimensionsExceed', {
+      edge: AI_USER_IMAGE_MAX_SOURCE_EDGE,
+      pixels: AI_USER_IMAGE_MAX_SOURCE_PIXELS.toLocaleString(),
+    }))
   }
   const decodeSize = fitAgentImageSize(sourceSize.width, sourceSize.height)
   const bitmap = await createImageBitmap(file, {
@@ -86,7 +90,7 @@ export async function normaliseAgentImage(
         lastBlob = blob
         if (blob.size <= AI_USER_IMAGE_MAX_BYTES) {
           if (blob.type !== 'image/jpeg') {
-            throw new Error('This browser could not encode the pasted image as JPEG.')
+            throw new Error(translateNow('site.agentPanel.imageErrors.encodeAsJpegFailed'))
           }
           const data = await blobToBase64(blob, signal)
           signal?.throwIfAborted()
@@ -112,7 +116,9 @@ export async function normaliseAgentImage(
     bitmap.close()
   }
 
-  throw new Error(`Image could not be reduced below ${formatMegabytes(AI_USER_IMAGE_MAX_BYTES)} MB.`)
+  throw new Error(translateNow('site.agentPanel.imageErrors.couldNotReduce', {
+    size: formatMegabytes(AI_USER_IMAGE_MAX_BYTES),
+  }))
 }
 
 /** Read raster dimensions from bounded source bytes before allocating a decoder. */
@@ -128,7 +134,7 @@ export function readAgentImageSourceSize(
         ? readWebpSize(bytes)
         : null
   if (!size || size.width < 1 || size.height < 1) {
-    throw new Error('Image dimensions could not be read safely.')
+    throw new Error(translateNow('site.agentPanel.imageErrors.readDimensionsFailed'))
   }
   return size
 }
@@ -279,7 +285,7 @@ function drawBitmap(bitmap: ImageBitmap, size: AgentImageSize): HTMLCanvasElemen
   canvas.width = size.width
   canvas.height = size.height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('This browser cannot prepare image attachments.')
+  if (!context) throw new Error(translateNow('site.agentPanel.imageErrors.browserCannotPrepare'))
   // JPEG has no alpha channel. A white matte keeps transparent mockups legible.
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, size.width, size.height)
@@ -291,7 +297,7 @@ function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob)
-      else reject(new Error('This browser could not encode the pasted image.'))
+      else reject(new Error(translateNow('site.agentPanel.imageErrors.encodePastedFailed')))
     }, 'image/jpeg', quality)
   })
 }

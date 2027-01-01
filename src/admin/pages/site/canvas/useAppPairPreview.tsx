@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { useT } from '@admin/i18n'
 import type { Page } from '@core/page-tree'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import { approvalStates, PAIR_FORM_ACTION, type ApprovalState } from '@core/members'
 import { Select } from '@ui/components/Select'
 
 export function useAppPairPreview(canvasPage: Page | null, pagePreviewContext: TemplateRenderDataContext | undefined) {
+  const t = useT()
   const hasPairForm = canvasPage && Object.values(canvasPage.nodes).some(node =>
     node.moduleId === 'base.form' && node.props.mode === 'member' && node.props.memberAction === PAIR_FORM_ACTION)
   const [approvalState, setApprovalState] = useState<ApprovalState>('email')
@@ -15,7 +17,7 @@ export function useAppPairPreview(canvasPage: Page | null, pagePreviewContext: T
       device: 'Studio laptop', message: 'Please review the request and try again.' },
   } : pagePreviewContext
   const stateControl = hasPairForm ? (
-    <Select aria-label="Approval preview state" fieldSize="sm" value={approvalState}
+    <Select aria-label={t('site.canvas.approvalPreviewAria')} fieldSize="sm" value={approvalState}
       onChange={event => setApprovalState(event.currentTarget.value as ApprovalState)}>
       {Object.entries(approvalStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </Select>

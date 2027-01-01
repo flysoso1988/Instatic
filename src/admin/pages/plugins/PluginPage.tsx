@@ -3,6 +3,7 @@ import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import type { CmsPluginsPayload, PluginAdminPageRoute } from '@core/plugin-sdk'
 import { listCmsPlugins } from '@core/persistence'
 import { AdminPageLayout } from '@admin/layouts/AdminPageLayout'
+import { useT } from '@admin/i18n'
 import { PluginPageRenderer } from './components/PluginPageRenderer/PluginPageRenderer'
 import styles from './PluginsPage.module.css'
 
@@ -18,9 +19,10 @@ function pageDescription(page: PluginAdminPageRoute): string | undefined {
 }
 
 export function PluginPage() {
+  const t = useT()
   const { pluginId = '', pageId = '' } = useParams()
   const { data, loading, error } = useAsyncResource(() => listCmsPlugins(), [], {
-    fallbackError: 'Could not load plugin page',
+    fallbackError: t('plugins.page.loadFailed'),
   })
   const payload: CmsPluginsPayload = data ?? emptyPayload
 
@@ -32,7 +34,7 @@ export function PluginPage() {
     return (
       <AdminPageLayout
         workspace="pluginPage"
-        title="Plugin page"
+        title={t('plugins.page.title')}
         titleId="plugin-page-title"
         loading
       />
@@ -41,7 +43,7 @@ export function PluginPage() {
 
   if (error) {
     return (
-      <AdminPageLayout workspace="pluginPage" title="Plugin page" titleId="plugin-page-title">
+      <AdminPageLayout workspace="pluginPage" title={t('plugins.page.title')} titleId="plugin-page-title">
         <p className={styles.error} role="alert">{error}</p>
       </AdminPageLayout>
     )
@@ -51,9 +53,9 @@ export function PluginPage() {
     return (
       <AdminPageLayout
         workspace="pluginPage"
-        title="Plugin page unavailable"
+        title={t('plugins.page.unavailableTitle')}
         titleId="plugin-page-title"
-        description="The plugin may be disabled, removed, or using a page that no longer exists."
+        description={t('plugins.page.unavailableDescription')}
       />
     )
   }

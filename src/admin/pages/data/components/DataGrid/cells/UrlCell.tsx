@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Input } from '@ui/components/Input'
 import { Button } from '@ui/components/Button'
 import { ExternalLinkSolidIcon } from 'pixel-art-icons/icons/external-link-solid'
@@ -18,6 +19,7 @@ export function UrlCell({
   context,
   ariaLabel,
 }: CellEditorProps<UrlField>): ReactElement {
+  const t = useT()
   const strValue = typeof value === 'string' ? value : readStringCell({ [field.id]: value }, field.id)
   const hasUrl = strValue.trim().length > 0
 
@@ -38,8 +40,8 @@ export function UrlCell({
           variant="ghost"
           size="md"
           iconOnly
-          tooltip="Open URL in new tab"
-          aria-label="Open URL in new tab"
+          tooltip={t('data.cells.openUrlNewTab')}
+          aria-label={t('data.cells.openUrlNewTab')}
           className={styles.urlLinkBtn}
           onClick={() => window.open(strValue, '_blank', 'noopener,noreferrer')}
         >

@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { t as translateNow, useT, type TFunction, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Checkbox } from '@ui/components/Checkbox'
 import { Dialog } from '@ui/components/Dialog'
@@ -85,22 +86,37 @@ interface ExportCategory {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function kindNoun(count: number, kind: DataTableKind): string {
-  switch (kind) {
-    case 'page':      return count === 1 ? 'page'      : 'pages'
-    case 'component': return count === 1 ? 'component' : 'components'
-    default:          return count === 1 ? 'entry'     : 'entries'
-  }
+function selectedCountLabel(t: TFunction, kind: DataTableKind, included: number, total: number): string {
+  const key: TranslationKey = kind === 'page'
+    ? 'data.export.selectedPages'
+    : kind === 'component'
+      ? 'data.export.selectedComponents'
+      : 'data.export.selectedEntries'
+  return t(key, { included, total, count: total })
 }
 
-function plural(count: number, one: string, many: string): string {
-  return count === 1 ? `1 ${one}` : `${count} ${many}`
+function loadingLabel(t: TFunction, kind: DataTableKind): string {
+  const key: TranslationKey = kind === 'page'
+    ? 'data.export.loadingPages'
+    : kind === 'component'
+      ? 'data.export.loadingComponents'
+      : 'data.export.loadingEntries'
+  return t(key)
+}
+
+function emptyTableLabel(t: TFunction, kind: DataTableKind): string {
+  const key: TranslationKey = kind === 'page'
+    ? 'data.export.emptyPages'
+    : kind === 'component'
+      ? 'data.export.emptyComponents'
+      : 'data.export.emptyEntries'
+  return t(key)
 }
 
 function rowTitle(row: DataRow, table: DataTableListItem): string {
   const primary = row.cells[table.primaryFieldId]
   if (typeof primary === 'string' && primary.trim()) return primary
-  return row.slug || '(untitled)'
+  return row.slug || translateNow('data.common.untitled')
 }
 
 /** Build the initial per-table pick map. */
@@ -140,16 +156,21 @@ async function runExport(
     submitSiteBundleExport(request)
     pushToast({
       kind: 'success',
-      title: 'Export started',
-      body: 'Your browser will save the bundle when it is ready.',
+      title: translateNow('data.export.startedTitle'),
+      body: translateNow('data.export.startedBody'),
       location: 'data-workspace',
     })
     onClose()
   } catch (err) {
     console.error('[ExportDialog] Export failed:', err)
-    const msg = getErrorMessage(err, 'Unknown export error')
+    const msg = getErrorMessage(err, translateNow('data.export.unknownError'))
     setError(msg)
-    pushToast({ kind: 'error', title: 'Export failed', body: msg, location: 'data-workspace' })
+    pushToast({
+      kind: 'error',
+      title: translateNow('data.export.failedTitle'),
+      body: msg,
+      location: 'data-workspace',
+    })
   } finally {
     setExporting(false)
   }
@@ -175,6 +196,7 @@ export function ExportDialog({
   selectedRowIds = [],
   initialScope = 'all',
 }: ExportDialogProps) {
+  const t = useT()
   // ── Selection state ───────────────────────────────────────────────────────
   const [siteShell, setSiteShell] = useState(true)
   const [includeMedia, setIncludeMedia] = useState(true)
@@ -285,7 +307,7 @@ export function ExportDialog({
 
   // ── Category list (left navigator) ─────────────────────────────────────────
   const baseCategories: ExportCategory[] = [
-    { id: 'shell', kind: 'shell', label: 'Theme & settings', count: null, available: true, included: siteShell },
+    { id: 'shell', kind: 'shell', label: t('data.export.catShell'), count: null, available: true, included: siteShell },
     ...tables.map<ExportCategory>((table) => {
       const pick = picks.get(table.id) ?? 'all'
       return {
@@ -301,7 +323,7 @@ export function ExportDialog({
     {
       id: 'media',
       kind: 'media',
-      label: 'Media library',
+      label: t('data.export.catMedia'),
       count: summary?.media ?? null,
       available: summary === null || summary.media > 0,
       included: includeMedia,
@@ -309,7 +331,7 @@ export function ExportDialog({
     {
       id: 'mediaFolders',
       kind: 'mediaFolders',
-      label: 'Media folders',
+      label: t('data.export.catMediaFolders'),
       count: summary?.mediaFolders ?? null,
       available: summary === null || summary.mediaFolders > 0,
       included: includeMediaFolders,
@@ -317,14 +339,14 @@ export function ExportDialog({
     {
       id: 'redirects',
       kind: 'redirects',
-      label: 'Redirects',
+      label: t('data.export.catRedirects'),
       count: summary?.redirects ?? null,
       available: summary === null || summary.redirects > 0,
       included: includeRedirects,
     },
   ]
 
-  const accents = assignRailAccents(baseCategories, (c) => `export:${c.id}:${c.label}`)
+  const accents = assignRailAccents(baseCategories, (c) => `export:${c.id}`)
   const categories = baseCategories.map((c, i) => ({ ...c, tint: railTintVar(accents[i] ?? 'mint') }))
   const active = categories.find((c) => c.id === activeCategory) ?? categories[0]
 
@@ -389,19 +411,19 @@ export function ExportDialog({
       open={open}
       onClose={onClose}
       eyebrow="Instatic"
-      title="Export site"
+      title={t('data.export.title')}
       size="2xl"
       bodyClassName={styles.body}
       footer={
         <>
           <span className={styles.footerNote}>
             {isFullExport ? (
-              <><strong>Full export</strong> · re-imports into a fresh instance identically</>
+              <><strong>{t('data.export.fullExport')}</strong>{t('data.export.fullExportNote')}</>
             ) : (
-              <>{includedCount} of {selectableCount} categories selected</>
+              <>{t('data.export.categoriesSelected', { included: includedCount, total: selectableCount })}</>
             )}
           </span>
-          <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" type="button" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             variant="primary"
             type="button"
@@ -409,16 +431,16 @@ export function ExportDialog({
             aria-describedby={error ? errorId : undefined}
             onClick={handleDownload}
           >
-            {exporting ? 'Exporting…' : 'Download bundle'}
+            {exporting ? t('data.export.exporting') : t('data.export.download')}
           </Button>
         </>
       }
     >
       <div className={styles.step}>
         {/* ── Left: category navigator ──────────────────────────────── */}
-        <nav className={styles.nav} aria-label="Export categories">
+        <nav className={styles.nav} aria-label={t('data.export.categoriesAria')}>
           <p className={styles.navLead}>
-            Everything is selected for a <strong>full export</strong>. Untick anything you want to leave out.
+            {t('data.export.leadBefore')}<strong>{t('data.export.leadStrong')}</strong>{t('data.export.leadAfter')}
           </p>
 
           <div className={styles.navList}>
@@ -440,14 +462,14 @@ export function ExportDialog({
 
           <div className={styles.navBottom}>
             <div className={styles.bulkRow}>
-              <button type="button" className={styles.link} onClick={selectAll}>Select all</button>
+              <button type="button" className={styles.link} onClick={selectAll}>{t('data.export.selectAll')}</button>
               <span className={styles.bulkSep}>·</span>
-              <button type="button" className={styles.link} onClick={selectNone}>Select none</button>
+              <button type="button" className={styles.link} onClick={selectNone}>{t('data.export.selectNone')}</button>
             </div>
             <p className={styles.estimate}>
-              Estimated size&nbsp;·&nbsp;
+              {t('data.export.estimatedSize')}&nbsp;·&nbsp;
               <span className={styles.estimateValue}>
-                {estimate.error ? 'unavailable' : estimate.formatted}
+                {estimate.error ? t('data.export.unavailable') : estimate.formatted}
               </span>
             </p>
           </div>
@@ -498,6 +520,7 @@ interface TableDetailProps {
 }
 
 function TableDetail({ table, tint, pick, rows, loading, onToggleRow, onAll, onNone }: TableDetailProps) {
+  const t = useT()
   const total = rows?.length ?? table.rowCount
   const includedCount = pick === 'all' ? total : pick.size
   const isChecked = (rowId: string) => (pick === 'all' ? true : pick.has(rowId))
@@ -511,21 +534,21 @@ function TableDetail({ table, tint, pick, rows, loading, onToggleRow, onAll, onN
         <div className={styles.detHeadText}>
           <h3 className={styles.detTitle}>{table.name}</h3>
           <p className={styles.detSub}>
-            {includedCount} of {total} {kindNoun(total, table.kind)} selected
+            {selectedCountLabel(t, table.kind, includedCount, total)}
           </p>
         </div>
         <div className={styles.detHeadBulk}>
-          <button type="button" className={styles.link} onClick={onAll}>All</button>
+          <button type="button" className={styles.link} onClick={onAll}>{t('data.export.all')}</button>
           <span className={styles.bulkSep}>·</span>
-          <button type="button" className={styles.link} onClick={onNone}>None</button>
+          <button type="button" className={styles.link} onClick={onNone}>{t('data.export.none')}</button>
         </div>
       </div>
 
       {loading && rows === undefined ? (
-        <p className={styles.loadingNote}>Loading {kindNoun(2, table.kind)}…</p>
+        <p className={styles.loadingNote}>{loadingLabel(t, table.kind)}</p>
       ) : total === 0 ? (
         <p className={styles.emptyNote}>
-          This table has no {kindNoun(2, table.kind)} yet — its structure still exports.
+          {emptyTableLabel(t, table.kind)}
         </p>
       ) : (
         <div className={styles.rows}>
@@ -535,7 +558,7 @@ function TableDetail({ table, tint, pick, rows, loading, onToggleRow, onAll, onN
                 checked={isChecked(row.id)}
                 boxSize="sm"
                 onCheckedChange={() => onToggleRow(row.id)}
-                aria-label={`Include ${rowTitle(row, table)}`}
+                aria-label={t('data.export.includeRow', { name: rowTitle(row, table) })}
               />
               <span className={styles.entryInfo}>
                 <span className={styles.entryTitle}>{rowTitle(row, table)}</span>
@@ -561,8 +584,9 @@ interface SimpleDetailProps {
 }
 
 function SimpleDetail({ category, onToggle }: SimpleDetailProps) {
+  const t = useT()
   const Icon = CATEGORY_ICON[category.kind]
-  const meta = detailMeta(category)
+  const meta = detailMeta(category, t)
 
   return (
     <>
@@ -579,7 +603,7 @@ function SimpleDetail({ category, onToggle }: SimpleDetailProps) {
           disabled={!category.available}
           switchSize="sm"
           onCheckedChange={onToggle}
-          aria-label={`Include ${category.label} in export`}
+          aria-label={t('data.export.includeCategory', { label: category.label })}
         />
       </div>
 
@@ -603,16 +627,19 @@ function SimpleDetail({ category, onToggle }: SimpleDetailProps) {
 // Per-category microcopy (non-table categories)
 // ---------------------------------------------------------------------------
 
-function detailMeta(category: ExportCategory): { sub: string; lines: string[]; empty: string } {
+function detailMeta(
+  category: ExportCategory,
+  t: TFunction,
+): { sub: string; lines: string[]; empty: string } {
   switch (category.kind) {
     case 'shell':
       return {
-        sub: 'How the site looks and behaves — carried as one unit.',
+        sub: t('data.export.shellSub'),
         lines: [
-          'Breakpoints & responsive conditions',
-          'Color & type design tokens',
-          'Global classes & style rules',
-          'Fonts, site files & runtime config',
+          t('data.export.shellLines.breakpoints'),
+          t('data.export.shellLines.tokens'),
+          t('data.export.shellLines.classes'),
+          t('data.export.shellLines.config'),
         ],
         empty: '',
       }
@@ -620,30 +647,30 @@ function detailMeta(category: ExportCategory): { sub: string; lines: string[]; e
       const count = category.count
       return {
         sub: count === null
-          ? 'Uploaded images, video and files — embedded so they transfer intact.'
-          : `${plural(count, 'file', 'files')} embedded with their bytes — images and video transfer intact.`,
-        lines: ['Image & video variants regenerate automatically after import.'],
-        empty: 'No media uploaded yet — nothing to export here.',
+          ? t('data.export.mediaSubAny')
+          : t('data.export.mediaSubCount', { count }),
+        lines: [t('data.export.mediaLineVariants')],
+        empty: t('data.export.mediaEmpty'),
       }
     }
     case 'mediaFolders': {
       const count = category.count
       return {
         sub: count === null
-          ? 'The media library folder tree and each asset’s folder.'
-          : `${plural(count, 'folder', 'folders')} — the library tree and where each asset lives.`,
+          ? t('data.export.foldersSubAny')
+          : t('data.export.foldersSubCount', { count }),
         lines: [],
-        empty: 'No folders yet — the library is flat.',
+        empty: t('data.export.foldersEmpty'),
       }
     }
     case 'redirects': {
       const count = category.count
       return {
         sub: count === null
-          ? 'Old published URLs keep pointing at the right page after import.'
-          : `${plural(count, 'redirect', 'redirects')} — old URLs keep resolving to the right page.`,
+          ? t('data.export.redirectsSubAny')
+          : t('data.export.redirectsSubCount', { count }),
         lines: [],
-        empty: 'No redirects yet — none have been created.',
+        empty: t('data.export.redirectsEmpty'),
       }
     }
     default:

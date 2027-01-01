@@ -19,6 +19,7 @@ import { BracesIcon } from 'pixel-art-icons/icons/braces'
 import { ExternalLinkSolidIcon } from 'pixel-art-icons/icons/external-link-solid'
 import { Button } from '@ui/components/Button'
 import { ParamRow } from './ParamRow'
+import { useT } from '@admin/i18n'
 import styles from './ComponentRefView.module.css'
 
 interface ComponentRefViewProps {
@@ -31,6 +32,7 @@ interface ComponentRefViewProps {
 }
 
 export function ComponentRefView({ nodeId, componentId, propOverrides }: ComponentRefViewProps) {
+  const t = useT()
   const setActiveDocument = useEditorStore((s) => s.setActiveDocument)
   const updateNodeProps = useEditorStore((s) => s.updateNodeProps)
 
@@ -59,7 +61,7 @@ export function ComponentRefView({ nodeId, componentId, propOverrides }: Compone
     return (
       <div className={styles.unknownVC}>
         <WarningDiamondSolidIcon size={14} color="currentColor" aria-hidden="true" />
-        <p>Unknown component: {componentId}</p>
+        <p>{t('site.properties.componentRef.unknown', { componentId })}</p>
       </div>
     )
   }
@@ -76,22 +78,22 @@ export function ComponentRefView({ nodeId, componentId, propOverrides }: Compone
           variant="ghost"
           size="xs"
           onClick={handleOpenInCanvas}
-          tooltip="Open component in canvas"
+          tooltip={t('site.properties.componentRef.openInCanvasTooltip')}
         >
           <ExternalLinkSolidIcon size={10} color="currentColor" aria-hidden="true" />
-          Open in canvas
+          {t('site.properties.componentRef.openInCanvas')}
         </Button>
       </div>
 
       {/* ── Param rows ──────────────────────────────────────────────────── */}
       {vc.params.length === 0 ? (
         <div className={styles.noParams}>
-          This component has no exposed parameters.
+          {t('site.properties.componentRef.noParamsLine1')}
           <br />
-          Open it in canvas to add parameters.
+          {t('site.properties.componentRef.noParamsLine2')}
         </div>
       ) : (
-        <div className={styles.paramsList} role="list" aria-label="Component parameters">
+        <div className={styles.paramsList} role="list" aria-label={t('site.properties.componentRef.paramsListAria')}>
           {vc.params.map((param) => {
             const isOverridden = Object.prototype.hasOwnProperty.call(propOverrides, param.id)
             const effectiveValue = isOverridden ? propOverrides[param.id] : param.defaultValue

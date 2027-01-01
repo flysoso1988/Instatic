@@ -6,6 +6,7 @@ import { resolveColorPreview } from '@ui/lib/colorVariable'
 import { SwatchRow } from '@ui/components/SwatchRow'
 import { FloatingPanel } from '@ui/components/FloatingPanel'
 import { SIDES, borderKey } from './borderSides'
+import { useT } from '@admin/i18n'
 import styles from './BorderPopoutRow.module.css'
 
 const BorderControl = lazy(() => import('./BorderControl').then((module) => ({ default: module.BorderControl })))
@@ -55,6 +56,7 @@ export function BorderPopoutRow({
   onPreview,
   onClearPreview,
 }: BorderPopoutRowProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -67,7 +69,9 @@ export function BorderPopoutRow({
   const isSet = Object.entries(currentStyles).some(([key, value]) => isBorderProperty(key) && value != null && value !== '')
 
   // Title-case the CSS keyword for the row summary ("solid" → "Solid").
-  const summary = style === '' ? (isSet ? 'Custom' : 'Add…') : style.charAt(0).toUpperCase() + style.slice(1)
+  const summary = style === ''
+    ? (isSet ? t('site.properties.borderPopout.custom') : t('site.properties.borderPopout.add'))
+    : style.charAt(0).toUpperCase() + style.slice(1)
 
   function clearBorder() {
     const patch = Object.fromEntries(storedKeys.map((key) => [key, null]))
@@ -94,16 +98,18 @@ export function BorderPopoutRow({
           setOpen((current) => !current)
         }}
         ariaExpanded={open}
-        ariaLabel={isSet ? `Edit border — ${summary}` : 'Add a border'}
+        ariaLabel={isSet
+          ? t('site.properties.borderPopout.editAria', { summary })
+          : t('site.properties.borderPopout.addAria')}
         onClear={storedKeys.length ? clearBorder : undefined}
-        clearLabel="Clear border"
+        clearLabel={t('site.properties.border.clearBorder')}
       />
 
       {open && <Suspense fallback={null}><FloatingPanel
         onClose={() => setOpen(false)}
         anchorRef={triggerRef}
-        title="Border"
-        closeLabel="Close border editor"
+        title={t('site.properties.styleSections.border')}
+        closeLabel={t('site.properties.borderPopout.closeEditor')}
         // Wider than the default popout: the Width row carries number ⊕ unit
         // ⊕ the two scope tiles beside a 52px label, and at 244px the number
         // field had no room left.

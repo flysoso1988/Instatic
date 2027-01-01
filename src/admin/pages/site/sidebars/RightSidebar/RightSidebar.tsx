@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react'
 import { useEditorStore } from '@site/store/store'
 import { PropertiesPanel } from '@site/panels/PropertiesPanel'
 import { SidebarResizeHandle } from '@admin/shared/SidebarResizeHandle'
+import { useT } from '@admin/i18n'
 import styles from './RightSidebar.module.css'
 
 interface RightSidebarProps {
@@ -10,6 +11,7 @@ interface RightSidebarProps {
 }
 
 export function RightSidebar({ docked, expanded }: RightSidebarProps) {
+  const t = useT()
   const sidebarRef = useRef<HTMLElement | null>(null)
   const propertiesPanel = useEditorStore((s) => s.propertiesPanel)
   const setPropertiesPanel = useEditorStore((s) => s.setPropertiesPanel)
@@ -36,7 +38,7 @@ export function RightSidebar({ docked, expanded }: RightSidebarProps) {
           targetRef={sidebarRef}
           cssVariable="--right-sidebar-panel-width"
           layoutCssVariable="--right-sidebar-panel-layout-width"
-          ariaLabel="Resize right sidebar"
+          ariaLabel={t('site.sidebars.resizeRight')}
           onResize={(width) => setPropertiesPanel({ width })}
         />
       )}

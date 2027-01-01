@@ -15,6 +15,7 @@
  * `runStepUp` so server-side step-up auth has a chance to re-prompt).
  */
 import { useId, type FormEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
@@ -50,8 +51,17 @@ export function UserDialog({
   onClose,
   onSubmit,
 }: UserDialogProps) {
-  const title = mode === 'create' ? 'Create User' : mode === 'edit' ? 'Edit User' : 'Reset Password'
-  const submitLabel = mode === 'create' ? 'Create User' : mode === 'edit' ? 'Save User' : 'Reset Password'
+  const t = useT()
+  const title = mode === 'create'
+    ? t('users.userDialog.titleCreate')
+    : mode === 'edit'
+      ? t('users.userDialog.titleEdit')
+      : t('users.userDialog.titleReset')
+  const submitLabel = mode === 'create'
+    ? t('users.userDialog.titleCreate')
+    : mode === 'edit'
+      ? t('users.userDialog.submitEdit')
+      : t('users.userDialog.titleReset')
   const emailId = useId()
   const displayNameId = useId()
   const passwordId = useId()
@@ -66,7 +76,7 @@ export function UserDialog({
       footer={
         <>
           <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={busy}>
-            <span>Cancel</span>
+            <span>{t('common.cancel')}</span>
           </Button>
           <Button type="submit" form={USER_FORM_ID} variant="primary" size="sm" disabled={busy}>
             {mode === 'create' ? <PlusIcon size={14} aria-hidden="true" /> : <SaveSolidIcon size={14} aria-hidden="true" />}
@@ -79,7 +89,7 @@ export function UserDialog({
         {mode !== 'reset' && (
           <>
             <div className={dialogStyles.field}>
-              <label htmlFor={emailId} className={dialogStyles.label}>Email</label>
+              <label htmlFor={emailId} className={dialogStyles.label}>{t('users.fields.email')}</label>
               <Input
                 id={emailId}
                 value={form.email}
@@ -93,7 +103,7 @@ export function UserDialog({
               />
             </div>
             <div className={dialogStyles.field}>
-              <label htmlFor={displayNameId} className={dialogStyles.label}>Display name</label>
+              <label htmlFor={displayNameId} className={dialogStyles.label}>{t('users.fields.displayName')}</label>
               <Input
                 id={displayNameId}
                 value={form.displayName}
@@ -105,7 +115,9 @@ export function UserDialog({
           </>
         )}
         <div className={dialogStyles.field}>
-          <label htmlFor={passwordId} className={dialogStyles.label}>{mode === 'create' ? 'Initial password' : 'New password'}</label>
+          <label htmlFor={passwordId} className={dialogStyles.label}>
+            {mode === 'create' ? t('users.fields.initialPassword') : t('users.fields.newPassword')}
+          </label>
           <Input
             id={passwordId}
             value={form.password}
@@ -115,7 +127,7 @@ export function UserDialog({
             data-lpignore="true"
             data-1p-ignore="true"
             minLength={12}
-            placeholder={mode === 'edit' ? 'Leave blank to keep current password' : undefined}
+            placeholder={mode === 'edit' ? t('users.userDialog.passwordKeepPlaceholder') : undefined}
             required={mode !== 'edit'}
             onChange={(event) => onChange({ ...form, password: event.currentTarget.value })}
           />
@@ -123,7 +135,7 @@ export function UserDialog({
         {mode !== 'reset' && (
           <>
             <div className={dialogStyles.field}>
-              <label htmlFor={roleId} className={dialogStyles.label}>Role</label>
+              <label htmlFor={roleId} className={dialogStyles.label}>{t('users.fields.role')}</label>
               <Select
                 id={roleId}
                 value={form.roleId}
@@ -134,7 +146,7 @@ export function UserDialog({
             </div>
             {mode === 'edit' && (
               <div className={dialogStyles.field}>
-                <label htmlFor={statusId} className={dialogStyles.label}>Status</label>
+                <label htmlFor={statusId} className={dialogStyles.label}>{t('users.fields.status')}</label>
                 <Select
                   id={statusId}
                   value={form.status}

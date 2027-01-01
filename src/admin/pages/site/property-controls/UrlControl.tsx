@@ -8,6 +8,7 @@ import { Select } from '@ui/components/Select'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { ControlRow } from '@ui/components/ControlRow'
 import controlRowStyles from '@ui/components/ControlRow/ControlRow.module.css'
+import { useT } from '@admin/i18n'
 import styles from './controls.module.css'
 
 const EMPTY_PAGES: { id: string; title: string; slug: string }[] = []
@@ -29,6 +30,7 @@ export function UrlControl({
   layout,
   labelAction,
 }: ControlProps<string>) {
+  const t = useT()
   const [error, setError] = useState(false)
   const pages = useEditorStore((s) => s.site?.pages ?? EMPTY_PAGES)
 
@@ -55,7 +57,7 @@ export function UrlControl({
   const selectedPageId = ref?.pageId ?? ''
 
   const pageOptions = [
-    { label: 'Select a page…', value: '' },
+    { label: t('site.propertyControls.url.selectPage'), value: '' },
     ...pages.map((p) => ({
       label: `${p.title || `/${p.slug}`} · ${pagePublicPath(p.slug)}`,
       value: p.id,
@@ -73,7 +75,7 @@ export function UrlControl({
       labelSuffix={
         error ? (
           <span className={controlRowStyles.labelError} role="alert">
-            Invalid URL
+            {t('site.propertyControls.url.invalid')}
           </span>
         ) : undefined
       }
@@ -81,12 +83,12 @@ export function UrlControl({
       <div className={styles.urlControl}>
         <SegmentedControl<'url' | 'page'>
           fullWidth
-          aria-label="Link type"
+          aria-label={t('site.propertyControls.url.linkType')}
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'url', label: 'URL' },
-            { value: 'page', label: 'Page' },
+            { value: 'url', label: t('shared.fields.url') },
+            { value: 'page', label: t('site.propertyControls.url.page') },
           ]}
         />
 

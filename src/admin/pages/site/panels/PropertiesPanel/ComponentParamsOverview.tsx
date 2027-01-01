@@ -17,6 +17,7 @@ import type { VisualComponent, VCParam } from '@core/visualComponents'
 import { Button } from '@ui/components/Button'
 import { EmptyState } from '@ui/components/EmptyState'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './ComponentParamsOverview.module.css'
 
 // ---------------------------------------------------------------------------
@@ -39,24 +40,24 @@ function summarizeParamDefault(param: VCParam): string {
   switch (param.type) {
     case 'slot': {
       const nodes = Array.isArray(param.defaultValue) ? param.defaultValue : []
-      return `${nodes.length} nodes`
+      return translateNow('site.properties.paramsOverview.nodesCount', { count: nodes.length })
     }
     case 'richText': {
       const n = String(param.defaultValue ?? '').length
-      return `Rich text · ${n} chars`
+      return translateNow('site.properties.paramsOverview.richTextChars', { count: n })
     }
     case 'image': {
       const val = String(param.defaultValue ?? '')
-      if (!val) return 'Empty'
+      if (!val) return translateNow('site.properties.paramsOverview.empty')
       const segments = val.split(/[/\\]/)
-      return segments[segments.length - 1] || 'Empty'
+      return segments[segments.length - 1] || translateNow('site.properties.paramsOverview.empty')
     }
     case 'enum': {
       const n = param.enumOptions?.length ?? 0
-      return `(${n} options)`
+      return translateNow('site.properties.paramsOverview.enumOptions', { count: n })
     }
     case 'boolean': {
-      return param.defaultValue ? 'On' : 'Off'
+      return translateNow(param.defaultValue ? 'common.on' : 'common.off')
     }
     case 'color': {
       return String(param.defaultValue ?? '')
@@ -79,6 +80,7 @@ function summarizeParamDefault(param: VCParam): string {
 // ---------------------------------------------------------------------------
 
 export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
+  const t = useT()
   const selectNode = useEditorStore((s) => s.selectNode)
   const removeParamWithCleanup = useEditorStore((s) => s.removeParamWithCleanup)
 
@@ -86,7 +88,7 @@ export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
     <div>
       {/* ── Header strip ─────────────────────────────────────────────────── */}
       <div className={styles.header}>
-        <span className={styles.kicker}>Component params</span>
+        <span className={styles.kicker}>{t('site.properties.paramsOverview.header')}</span>
         <span className={styles.countChip}>{vc.params.length}</span>
       </div>
 
@@ -95,10 +97,10 @@ export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
         <EmptyState
           plain
           compact
-          title="Promote a property to create your first param."
+          title={t('site.properties.paramsOverview.emptyTitle')}
         />
       ) : (
-        <ul className={styles.paramList} aria-label="Component params">
+        <ul className={styles.paramList} aria-label={t('site.properties.paramsOverview.header')}>
           {vc.params.map((param) => {
             const origin = findParamOrigin(vc, param.id)
             const originNode = origin ? vc.tree.nodes[origin.nodeId] ?? null : null
@@ -106,8 +108,8 @@ export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
               ? (originNode.label || registry.get(originNode.moduleId)?.name || originNode.moduleId)
               : null
             const sourceLabel = origin && moduleName
-              ? `from ${moduleName}.${origin.propKey}`
-              : 'from —'
+              ? t('site.properties.paramsOverview.fromSource', { module: moduleName, prop: origin.propKey })
+              : t('site.properties.paramsOverview.fromNone')
 
             return (
               <li key={param.id} className={styles.paramItem}>
@@ -119,7 +121,7 @@ export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
                   className={styles.rowBtn}
                   disabled={!origin}
                   onClick={origin ? () => selectNode(origin.nodeId) : undefined}
-                  aria-label={`Select origin of ${param.name}`}
+                  aria-label={t('site.properties.paramsOverview.selectOriginAria', { name: param.name })}
                 >
                   <div className={styles.rowContent}>
                     <div className={styles.rowTop}>
@@ -138,8 +140,8 @@ export function ComponentParamsOverview({ vc }: ComponentParamsOverviewProps) {
                   variant="ghost"
                   size="xs"
                   iconOnly
-                  aria-label="Remove param"
-                  tooltip="Remove param"
+                  aria-label={t('site.properties.paramsOverview.removeParam')}
+                  tooltip={t('site.properties.paramsOverview.removeParam')}
                   className={styles.removeBtn}
                   onClick={(e) => {
                     e.stopPropagation()

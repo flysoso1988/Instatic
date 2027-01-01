@@ -13,6 +13,7 @@
  */
 
 import { valid as validVersion } from 'semver'
+import { t as translateNow } from '@admin/i18n'
 import { extractRuntimeImportSpecifiers, packageNameFromImportSpecifier } from '@core/site-runtime'
 import type { Draft } from 'mutative'
 import type { SiteDocument } from '@core/page-tree'
@@ -70,7 +71,11 @@ export function replaceImportedScriptDependencies(
   const keep = (name: string, why: string) => {
     warnings.push({
       kind: 'dependency-version-kept',
-      message: `Kept ${name}@${site.packageJson.dependencies[name]} in package.json: ${why}`,
+      message: translateNow('site.import.warnings.dependencyKept', {
+        name,
+        version: site.packageJson.dependencies[name],
+        why,
+      }),
       path: name,
     })
   }
@@ -81,20 +86,20 @@ export function replaceImportedScriptDependencies(
     if (!listed) {
       listDependency(site, name, first!)
       changed = true
-      if (versions.size > 1) keep(name, `the imported scripts ask for ${[...versions].join(' and ')}`)
+      if (versions.size > 1) keep(name, translateNow('site.import.warnings.importedScriptsAsk', { versions: [...versions].join(' and ') }))
       continue
     }
     if (versions.size > 1) {
-      keep(name, `the replaced scripts ask for ${[...versions].join(' and ')}`)
+      keep(name, translateNow('site.import.warnings.replacedScriptsAsk', { versions: [...versions].join(' and ') }))
       continue
     }
     if (first === listed || first === '*') continue
     if (validVersion(listed) && !validVersion(first!)) {
-      keep(name, `the replaced script asks for ${first}, which is looser than the pinned version`)
+      keep(name, translateNow('site.import.warnings.looserThanPinned', { version: first! }))
       continue
     }
     if (usedElsewhere.has(name)) {
-      keep(name, `the replaced script asks for ${first}, but other scripts in the site still import it`)
+      keep(name, translateNow('site.import.warnings.stillImported', { version: first! }))
       continue
     }
     listDependency(site, name, first!)

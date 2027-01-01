@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Image } from '@ui/components/Image'
 import { CloseIcon } from 'pixel-art-icons/icons/close'
@@ -111,6 +112,7 @@ function MediaPreviewMulti({
   ids: string[]
   assetMap: Map<string, CmsMediaAsset | null>
 }): ReactElement {
+  const t = useT()
   const maxVisible = 2
   const visible = ids.slice(0, maxVisible)
   const overflow = ids.length - maxVisible
@@ -123,7 +125,7 @@ function MediaPreviewMulti({
       {overflow > 0 && (
         <span className={styles.mediaOverflow}>+{overflow}</span>
       )}
-      <span className={styles.mediaCount}>{ids.length} selected</span>
+      <span className={styles.mediaCount}>{t('data.cells.selectedCount', { count: ids.length })}</span>
     </span>
   )
 }
@@ -140,6 +142,7 @@ export function MediaCell({
   readOnly,
   ariaLabel,
 }: CellEditorProps<MediaField>): ReactElement {
+  const t = useT()
   const [pickerOpen, setPickerOpen] = useState(false)
 
   const isMulti = field.allowMultiple === true
@@ -182,9 +185,9 @@ export function MediaCell({
   const firstAsset = firstId !== undefined ? assetMap.get(firstId) : undefined
 
   const ariaValueLabel = hasValue
-    ? `${currentIds.length} file${currentIds.length === 1 ? '' : 's'}`
-    : 'No media'
-  const triggerAriaLabel = ariaLabel ?? `${field.label}: ${ariaValueLabel}`
+    ? t('data.cells.fileCount', { count: currentIds.length })
+    : t('data.cells.noMedia')
+  const triggerAriaLabel = ariaLabel ?? t('data.cells.fieldAria', { field: field.label, value: ariaValueLabel })
 
   return (
     <>
@@ -221,7 +224,7 @@ export function MediaCell({
           ) : (
             <>
               <ImageSolidIcon size={14} aria-hidden="true" />
-              <span className={styles.mediaEmpty}>Add media…</span>
+              <span className={styles.mediaEmpty}>{t('data.cells.addMediaEllipsis')}</span>
             </>
           )}
         </Button>
@@ -231,8 +234,8 @@ export function MediaCell({
             variant="ghost"
             size="xs"
             iconOnly
-            aria-label="Clear media"
-            tooltip="Clear media"
+            aria-label={t('data.cells.clearMedia')}
+            tooltip={t('data.cells.clearMedia')}
             onClick={handleClear}
             className={styles.mediaClearBtn}
           >

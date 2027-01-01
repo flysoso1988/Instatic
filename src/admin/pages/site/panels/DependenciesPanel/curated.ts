@@ -12,6 +12,7 @@
  */
 import type { RailAccent } from '@ui/railAccent'
 import type { IconComponent } from 'pixel-art-icons/types'
+import type { TranslationKey } from '@admin/i18n'
 import { ZapSolidIcon } from 'pixel-art-icons/icons/zap-solid'
 import { BoxSolidIcon } from 'pixel-art-icons/icons/box-solid'
 import { ArrowsHorizontalIcon } from 'pixel-art-icons/icons/arrows-horizontal'
@@ -23,34 +24,34 @@ import { CalendarSolidIcon } from 'pixel-art-icons/icons/calendar-solid'
 
 interface CuratedPackage {
   name: string
-  blurb: string
+  blurb: TranslationKey
 }
 
 export const CURATED_PACKAGES: readonly CuratedPackage[] = [
-  { name: 'three', blurb: '3D scenes and WebGL rendering.' },
-  { name: 'gsap', blurb: 'Timeline animation for anything on the page.' },
-  { name: 'swiper', blurb: 'Touch sliders and carousels.' },
-  { name: 'lenis', blurb: 'Smooth scrolling with real inertia.' },
-  { name: 'dayjs', blurb: 'Dates and formatting, 2 kB.' },
-  { name: 'motion', blurb: 'Spring and gesture animation.' },
-  { name: 'lit', blurb: 'Small, standards-based web components.' },
-  { name: 'alpinejs', blurb: 'Sprinkle behaviour straight into markup.' },
+  { name: 'three', blurb: 'site.dependencies.curated.three' },
+  { name: 'gsap', blurb: 'site.dependencies.curated.gsap' },
+  { name: 'swiper', blurb: 'site.dependencies.curated.swiper' },
+  { name: 'lenis', blurb: 'site.dependencies.curated.lenis' },
+  { name: 'dayjs', blurb: 'site.dependencies.curated.dayjs' },
+  { name: 'motion', blurb: 'site.dependencies.curated.motion' },
+  { name: 'lit', blurb: 'site.dependencies.curated.lit' },
+  { name: 'alpinejs', blurb: 'site.dependencies.curated.alpinejs' },
 ]
 
 interface RegistryCategory {
-  label: string
+  label: TranslationKey
   query: string
   icon: IconComponent
   accent: RailAccent
 }
 
 export const CATEGORIES: readonly RegistryCategory[] = [
-  { label: 'Animation', query: 'keywords:animation', icon: ZapSolidIcon, accent: 'gold' },
-  { label: '3D & WebGL', query: 'keywords:webgl', icon: BoxSolidIcon, accent: 'sky' },
-  { label: 'Sliders', query: 'keywords:carousel', icon: ArrowsHorizontalIcon, accent: 'peach' },
-  { label: 'Scroll', query: 'keywords:scroll', icon: ArrowsVerticalIcon, accent: 'mint' },
-  { label: 'Forms', query: 'keywords:form validation', icon: ListBoxSolidIcon, accent: 'lilac' },
-  { label: 'Charts', query: 'keywords:chart', icon: ChartSolidIcon, accent: 'lime' },
-  { label: 'Icons', query: 'keywords:icons', icon: StarSolidIcon, accent: 'rose' },
-  { label: 'Dates', query: 'keywords:date', icon: CalendarSolidIcon, accent: 'cyan' },
+  { label: 'site.dependencies.categories.animation', query: 'keywords:animation', icon: ZapSolidIcon, accent: 'gold' },
+  { label: 'site.dependencies.categories.webgl', query: 'keywords:webgl', icon: BoxSolidIcon, accent: 'sky' },
+  { label: 'site.dependencies.categories.sliders', query: 'keywords:carousel', icon: ArrowsHorizontalIcon, accent: 'peach' },
+  { label: 'site.dependencies.categories.scroll', query: 'keywords:scroll', icon: ArrowsVerticalIcon, accent: 'mint' },
+  { label: 'site.dependencies.categories.forms', query: 'keywords:form validation', icon: ListBoxSolidIcon, accent: 'lilac' },
+  { label: 'site.dependencies.categories.charts', query: 'keywords:chart', icon: ChartSolidIcon, accent: 'lime' },
+  { label: 'site.dependencies.categories.icons', query: 'keywords:icons', icon: StarSolidIcon, accent: 'rose' },
+  { label: 'site.dependencies.categories.dates', query: 'keywords:date', icon: CalendarSolidIcon, accent: 'cyan' },
 ]

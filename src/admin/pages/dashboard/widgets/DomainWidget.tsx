@@ -3,16 +3,18 @@ import type { DashboardWidgetRendererProps } from '@core/dashboard'
 import { Widget } from '@ui/components/Widget'
 import { useDomainStats } from '../hooks/useDashboardStats'
 import { WidgetLoadError, WidgetRetry } from './WidgetLoadError'
+import { useT } from '@admin/i18n'
 import styles from './widgets.module.css'
 
 export function DomainWidget({ span, editing }: DashboardWidgetRendererProps) {
+  const t = useT()
   const { data, loading, error, refresh } = useDomainStats()
   const publicOrigin = data?.publicOrigin
 
   return (
     <Widget
       widgetId="domain"
-      title="Domain"
+      title={t('dashboard.widgets.heading.domain')}
       icon={GlobeSolidIcon}
       tint="sky"
       span={span}
@@ -25,14 +27,14 @@ export function DomainWidget({ span, editing }: DashboardWidgetRendererProps) {
         <>
           <p className={styles.domainName}>{publicOrigin.replace(/^https?:\/\//, '')}</p>
           <p className={styles.widgetHint}>
-            {publicOrigin.startsWith('https://') ? 'HTTPS configured' : 'Configured public URL'}
+            {publicOrigin.startsWith('https://') ? t('dashboard.widgets.domain.https') : t('dashboard.widgets.domain.configured')}
           </p>
         </>
       )}
       {publicOrigin === null && (
         <>
-          <p className={styles.widgetHint}>Public URL not configured.</p>
-          <p className={styles.widgetHint}>Set <code>PUBLIC_ORIGIN</code> on your server.</p>
+          <p className={styles.widgetHint}>{t('dashboard.widgets.domain.notConfigured')}</p>
+          <p className={styles.widgetHint}>{t('dashboard.widgets.domain.setEnvBefore')} <code>PUBLIC_ORIGIN</code> {t('dashboard.widgets.domain.setEnvAfter')}</p>
         </>
       )}
     </Widget>

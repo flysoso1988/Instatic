@@ -3,6 +3,7 @@ import type { ImportFragment } from '@core/htmlImport'
 import { createNode, flattenSubtree, getParent, type Page, type PageNode } from '@core/page-tree'
 import { DEFAULT_MEMBER_FORM_ACTION } from '@core/members'
 import { formDisplayName, humanizeIdentifier, slugifyFormTableName } from './formSettingsNaming'
+import { t as translateNow } from '@admin/i18n'
 
 export { formDisplayName } from './formSettingsNaming'
 
@@ -125,7 +126,7 @@ export function analyzeFormSettings(input: {
   if (form?.mode === 'cms' && !form.targetTableId) {
     warnings.push({
       code: 'missing_table',
-      message: 'Choose a target data table before publishing this CMS-native form.',
+      message: translateNow('site.properties.formAnalysis.missingTable'),
       tone: 'warning',
     })
   }
@@ -137,7 +138,7 @@ export function analyzeFormSettings(input: {
   if (kind === 'control' && !form) {
     warnings.push({
       code: 'outside_form',
-      message: 'This control is not inside a form.',
+      message: translateNow('site.properties.formAnalysis.outsideForm'),
       tone: 'warning',
     })
   }
@@ -150,7 +151,7 @@ export function analyzeFormSettings(input: {
   if (kind === 'control' && !isAttachment && form?.mode === 'cms' && !fieldId) {
     warnings.push({
       code: 'unbound_control',
-      message: 'Bind this control to a table field.',
+      message: translateNow('site.properties.formAnalysis.unboundControl'),
       tone: 'warning',
     })
   }
@@ -158,7 +159,10 @@ export function analyzeFormSettings(input: {
   if (kind === 'control' && table && fieldId && !field) {
     warnings.push({
       code: 'missing_field',
-      message: `The bound field "${fieldId}" no longer exists in ${table.name}.`,
+      message: translateNow('site.properties.formAnalysis.missingField', {
+        field: fieldId,
+        table: table.name,
+      }),
       tone: 'warning',
     })
   }
@@ -166,7 +170,9 @@ export function analyzeFormSettings(input: {
   if (kind === 'control' && field && !fieldCompatibleWithNode(field, selectedNode.moduleId)) {
     warnings.push({
       code: 'incompatible_field',
-      message: `${field.label} is not compatible with this control type.`,
+      message: translateNow('site.properties.formAnalysis.incompatibleField', {
+        field: field.label,
+      }),
       tone: 'warning',
     })
   }
@@ -177,7 +183,7 @@ export function analyzeFormSettings(input: {
     if (!inferredTarget) {
       warnings.push({
         code: 'label_without_target',
-        message: 'This label has no form control after it.',
+        message: translateNow('site.properties.formAnalysis.labelWithoutTarget'),
         tone: 'warning',
       })
     }
@@ -186,7 +192,7 @@ export function analyzeFormSettings(input: {
   if (kind === 'submit' && !form) {
     warnings.push({
       code: 'submit_without_form',
-      message: 'This submit button is not inside a form.',
+      message: translateNow('site.properties.formAnalysis.submitWithoutForm'),
       tone: 'warning',
     })
   }
@@ -367,7 +373,7 @@ function duplicateNameWarnings(page: Page, formNode: PageNode): FormSettingsWarn
     if (seen.has(name)) {
       warnings.push({
         code: 'duplicate_name',
-        message: `Two controls inside this form use the name "${name}".`,
+        message: translateNow('site.properties.formAnalysis.duplicateName', { name }),
         tone: 'warning',
       })
       continue

@@ -20,6 +20,7 @@
 
 import { Extension, type Editor, type Range } from '@tiptap/core'
 import Suggestion, { type SuggestionOptions } from '@tiptap/suggestion'
+import { t as translateNow } from '@admin/i18n'
 
 export type SlashExternalAction = 'media' | 'dataToken'
 
@@ -96,72 +97,72 @@ function buildSlashItems(onExternal: (action: SlashExternalAction) => void): Sla
   return [
     {
       id: 'heading-2',
-      label: 'Heading 2',
-      description: 'Section title',
+      label: translateNow('content.blocks.heading2'),
+      description: translateNow('content.blocks.desc.heading2'),
       keywords: ['h2', 'heading', 'section', 'title'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 2 }).run(),
     },
     {
       id: 'heading-3',
-      label: 'Heading 3',
-      description: 'Sub-section',
+      label: translateNow('content.blocks.heading3'),
+      description: translateNow('content.blocks.desc.heading3'),
       keywords: ['h3', 'heading', 'subsection'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run(),
     },
     {
       id: 'heading-4',
-      label: 'Heading 4',
-      description: 'Small heading',
+      label: translateNow('content.blocks.heading4'),
+      description: translateNow('content.blocks.desc.heading4'),
       keywords: ['h4', 'heading'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).setNode('heading', { level: 4 }).run(),
     },
     {
       id: 'bullet-list',
-      label: 'Bullet list',
-      description: 'Unordered list',
+      label: translateNow('content.blocks.bulletList'),
+      description: translateNow('content.blocks.desc.bulletList'),
       keywords: ['ul', 'list', 'bullet', 'unordered'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).toggleBulletList().run(),
     },
     {
       id: 'ordered-list',
-      label: 'Numbered list',
-      description: 'Ordered list',
+      label: translateNow('content.blocks.numberedList'),
+      description: translateNow('content.blocks.desc.numberedList'),
       keywords: ['ol', 'list', 'number', 'ordered'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).toggleOrderedList().run(),
     },
     {
       id: 'blockquote',
-      label: 'Quote',
-      description: 'Block quote',
+      label: translateNow('content.blocks.quote'),
+      description: translateNow('content.blocks.desc.quote'),
       keywords: ['quote', 'blockquote'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
     },
     {
       id: 'code-block',
-      label: 'Code block',
-      description: 'Fenced code',
+      label: translateNow('content.blocks.codeBlock'),
+      description: translateNow('content.blocks.desc.codeBlock'),
       keywords: ['code', 'pre', 'snippet'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
     },
     {
       id: 'horizontal-rule',
-      label: 'Divider',
-      description: 'Horizontal rule',
+      label: translateNow('content.blocks.divider'),
+      description: translateNow('content.blocks.desc.divider'),
       keywords: ['hr', 'divider', 'separator', 'line'],
       command: ({ editor, range }) =>
         editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
     },
     {
       id: 'table',
-      label: 'Table',
-      description: '2-column, 3-row',
+      label: translateNow('content.slash.table'),
+      description: translateNow('content.slash.tableDesc'),
       keywords: ['table', 'grid'],
       command: ({ editor, range }) =>
         editor
@@ -173,8 +174,8 @@ function buildSlashItems(onExternal: (action: SlashExternalAction) => void): Sla
     },
     {
       id: 'media',
-      label: 'Media',
-      description: 'Image or video from library',
+      label: translateNow('content.blocks.media'),
+      description: translateNow('content.slash.mediaDesc'),
       keywords: ['image', 'img', 'video', 'media', 'picture'],
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run()
@@ -183,8 +184,8 @@ function buildSlashItems(onExternal: (action: SlashExternalAction) => void): Sla
     },
     {
       id: 'data-token',
-      label: 'Data token',
-      description: 'Insert {source.field}',
+      label: translateNow('content.slash.dataToken'),
+      description: translateNow('content.slash.dataTokenDesc'),
       keywords: ['data', 'token', 'binding', 'field', 'dynamic'],
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run()

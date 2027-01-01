@@ -7,13 +7,14 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 export function getSiteExportCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'data.exportSite',
-      title: 'Export Site',
-      subtitle: 'Download a full or partial site bundle — pages, media, folders, redirects',
+      titleKey: 'spotlight.commands.siteExport.exportSite.title',
+      subtitleKey: 'spotlight.commands.siteExport.exportSite.subtitle',
       group: 'data',
       iconName: 'arrow-down',
       keywords: ['export', 'site', 'bundle', 'backup', 'download', 'json', 'migrate', 'transfer', 'snapshot'],
@@ -25,6 +26,6 @@ export function getSiteExportCommands(): Command[] {
         const { useAdminUi } = await import('@admin/state/adminUi')
         useAdminUi.getState().openSiteExport()
       },
-    },
+    }),
   ]
 }

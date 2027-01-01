@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import type { DataTable, DataRow, DataRowCells, UpdateDataTableInput } from '@core/data/schemas'
 import { useMobileViewport } from '@admin/lib/mobileViewport'
 import { Button } from '@ui/components/Button'
@@ -47,11 +48,11 @@ interface DataInspectorProps {
 // Component
 // ---------------------------------------------------------------------------
 
-function draftStatusLabel(draft: DataRowDraftState | null): string {
-  if (draft?.saveError) return 'Could not save draft'
-  if (draft?.isSaving) return 'Saving draft…'
-  if (draft?.isDirty) return 'Unsaved changes'
-  return draft?.hasSavedChanges ? 'Draft saved' : ''
+function draftStatusKey(draft: DataRowDraftState | null): TranslationKey | null {
+  if (draft?.saveError) return 'data.inspector.draftSaveFailed'
+  if (draft?.isSaving) return 'data.inspector.savingDraft'
+  if (draft?.isDirty) return 'data.inspector.unsavedChanges'
+  return draft?.hasSavedChanges ? 'data.inspector.draftSaved' : null
 }
 
 export function DataInspector({
@@ -72,6 +73,7 @@ export function DataInspector({
   activeDraft,
   onDraftStateChange,
 }: DataInspectorProps): ReactElement {
+  const t = useT()
   const setRightPanel = useWorkspaceLayout((s) => s.setRightPanel)
 
   const mobileRow = useMobileViewport() && row !== null
@@ -89,24 +91,25 @@ export function DataInspector({
   }
 
   const resolvedTitle = row !== null
-    ? (table.singularLabel || 'Row')
-    : 'Table settings'
+    ? (table.singularLabel || t('data.inspector.rowTitle'))
+    : t('data.table.settings')
+  const draftStatus = draftStatusKey(activeDraft)
 
   return (
     <aside
       data-panel=""
       data-testid="data-inspector-panel"
-      aria-label={`Data ${resolvedTitle}`}
+      aria-label={t('data.inspector.panelAria', { title: resolvedTitle })}
       className={cn(propertiesStyles.panel, propertiesStyles.panelDocked)}
     >
       {mobileRow ? (
         <div className={styles.rowNavigation}>
           <Button variant="ghost" size="lg" onClick={() => void backToRows()}>
             <ArrowLeftIcon size={14} aria-hidden="true" />
-            Back to rows
+            {t('data.inspector.backToRows')}
           </Button>
           <output className={styles.draftStatus}>
-            {draftStatusLabel(activeDraft)}
+            {draftStatus === null ? '' : t(draftStatus)}
           </output>
         </div>
       ) : (

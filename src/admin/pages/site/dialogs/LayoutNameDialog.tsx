@@ -21,6 +21,7 @@ import { getErrorMessage } from '@core/utils/errorMessage'
 import { useEditorStore } from '@site/store/store'
 import { SavedLayoutNameError } from '@site/store/slices/layoutsSlice'
 import type { LayoutNameDialogRequest } from '@site/store/slices/uiSlice'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './LayoutNameDialog.module.css'
 
 export function LayoutNameDialog() {
@@ -41,6 +42,7 @@ function LayoutNameDialogBody({
   request: LayoutNameDialogRequest
   onClose: () => void
 }) {
+  const t = useT()
   const saveNodeAsLayout = useEditorStore((s) => s.saveNodeAsLayout)
   const renameLayout = useEditorStore((s) => s.renameLayout)
   const currentName = useEditorStore((s) =>
@@ -58,13 +60,13 @@ function LayoutNameDialogBody({
       if (isCreate) {
         const layoutId = saveNodeAsLayout(request.nodeId, name)
         if (!layoutId) {
-          setError('This element can no longer be saved as a layout.')
+          setError(translateNow('site.dialogs.layoutName.notSaveable'))
           return
         }
         pushToast({
           kind: 'success',
-          title: `Saved layout "${name.trim()}"`,
-          body: 'Find it under Layouts in the module inserter.',
+          title: translateNow('site.dialogs.layoutName.savedTitle', { name: name.trim() }),
+          body: translateNow('site.dialogs.layoutName.savedBody'),
           location: 'site-editor',
         })
       } else {
@@ -75,7 +77,7 @@ function LayoutNameDialogBody({
       if (err instanceof SavedLayoutNameError) {
         setError(err.message)
       } else {
-        setError(getErrorMessage(err, 'Unknown layout error'))
+        setError(getErrorMessage(err, translateNow('site.dialogs.layoutName.unknownError')))
       }
     }
   }
@@ -84,16 +86,18 @@ function LayoutNameDialogBody({
     <Dialog
       open
       onClose={onClose}
-      title={isCreate ? 'Save as layout' : 'Rename layout'}
-      eyebrow="Layouts"
+      title={isCreate
+        ? t('site.dialogs.layoutName.saveAsLayout')
+        : t('site.dialogs.layoutName.renameLayout')}
+      eyebrow={t('site.dialogs.layoutName.eyebrow')}
       size="sm"
       footer={
         <>
           <Button variant="secondary" type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" type="button" onClick={handleSubmit}>
-            {isCreate ? 'Save layout' : 'Rename'}
+            {isCreate ? t('site.dialogs.layoutName.saveLayout') : t('site.dialogs.layoutName.rename')}
           </Button>
         </>
       }
@@ -101,8 +105,8 @@ function LayoutNameDialogBody({
       <div className={styles.body}>
         <Input
           value={name}
-          placeholder="Layout name"
-          aria-label="Layout name"
+          placeholder={t('site.dialogs.layoutName.namePlaceholder')}
+          aria-label={t('site.dialogs.layoutName.nameLabel')}
           autoFocus
           invalid={!!error}
           onChange={(e) => {
@@ -118,8 +122,7 @@ function LayoutNameDialogBody({
         />
         {isCreate && (
           <p className={styles.hint}>
-            Saves this element and everything inside it — content, settings,
-            and classes — for exact re-insertion from the module inserter.
+            {t('site.dialogs.layoutName.hint')}
           </p>
         )}
         {error !== null && (

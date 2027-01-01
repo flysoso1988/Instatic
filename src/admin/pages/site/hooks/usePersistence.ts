@@ -30,6 +30,7 @@ import type { IPersistenceAdapter } from '@core/persistence/types'
 import { cmsAdapter } from '@core/persistence/cms'
 import { SiteValidationError } from '@core/persistence/validate'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 import { pushToast } from '@ui/components/Toast'
 import { readEditorSelectPreference } from '@site/preferences/editorPreferences'
 import type { CollabProvider } from '@site/collab/collabProvider'
@@ -166,11 +167,11 @@ export function usePersistence(
           console.error('[persistence] Failed to load CMS site:', err)
         }
         if (!cancelled) {
-          const message = getErrorMessage(err, 'Failed to load CMS site')
+          const message = getErrorMessage(err, translateNow('site.notices.persistence.loadFailed'))
           setLoadState({ phase: 'error', message })
           pushToast({
             kind: 'error',
-            title: 'Site load failed',
+            title: translateNow('site.notices.persistence.loadFailedTitle'),
             body: message,
             location: 'site-editor:persistence',
           })
@@ -193,12 +194,12 @@ export function usePersistence(
         if (!cancelled) setLoadState({ phase: 'ready' })
       } catch (err) {
         if (!cancelled) {
-          const message = getErrorMessage(err, 'Draft not saved yet')
+          const message = getErrorMessage(err, translateNow('site.notices.persistence.draftNotSaved'))
           console.error('[persistence] Failed to create CMS draft:', err)
           setLoadState({ phase: 'error', message })
           pushToast({
             kind: 'error',
-            title: 'Draft creation failed',
+            title: translateNow('site.notices.persistence.draftCreationFailed'),
             body: message,
             location: 'site-editor:persistence',
           })
@@ -245,12 +246,12 @@ export function usePersistence(
         connectCollabProvider(provider)
       } catch (err) {
         if (cancelled) return
-        const message = getErrorMessage(err, 'Failed to start collaborative editing')
+        const message = getErrorMessage(err, translateNow('site.notices.persistence.collabStartFailed'))
         console.error('[persistence] Failed to start collaborative editing:', err)
         setLoadState({ phase: 'error', message })
         pushToast({
           kind: 'error',
-          title: 'Collaboration startup failed',
+          title: translateNow('site.notices.persistence.collabStartupFailedTitle'),
           body: message,
           location: 'site-editor:persistence',
         })
@@ -290,7 +291,7 @@ export function usePersistence(
           ? { state: 'error', message: loadState.message }
           : collabState === 'connecting'
             ? { state: 'connecting' }
-            : { state: 'offline', message: 'Reconnecting' }
+            : { state: 'offline', message: translateNow('site.notices.persistence.reconnecting') }
 
   return { saveStatus }
 }

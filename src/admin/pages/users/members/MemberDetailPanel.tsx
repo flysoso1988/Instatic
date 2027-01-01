@@ -4,19 +4,17 @@
  */
 import { Alert } from '@ui/components/Alert'
 import { useId, useState, type ReactNode, type FormEvent } from 'react'
+import { useT, useFormat } from '@admin/i18n'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { ChevronRightIcon } from 'pixel-art-icons/icons/chevron-right'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
 import directory from '@admin/shared/Directory/Directory.module.css'
 import ld from '@admin/shared/ListDetail/ListDetail.module.css'
 import { isGrantableMemberTag, type MemberConnectedApp, type MemberDetail, type MemberTagGrant } from '@core/members'
-import { formatRelativeTimeAgo } from '@core/utils/relativeTime'
 import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
-import { eventLabel, formatDate, formatDateTime, tagSourceLabel } from './memberText'
+import { eventLabel, formatAgo, formatDate, formatDateTime, tagSourceLabel } from './memberText'
 import styles from './Members.module.css'
-
-const NO_PERMISSION = 'Your role cannot change members'
 
 export interface MemberActions {
   suspend: () => void
@@ -47,22 +45,23 @@ export function MemberDetailPanel({
   busy: boolean
   actions: MemberActions
 }) {
+  const t = useT()
+  const format = useFormat()
   const [addingTag, setAddingTag] = useState(false)
   const { member } = detail
-  const blocked = canManage ? undefined : NO_PERMISSION
+  const blocked = canManage ? undefined : t('users.memberDetail.noPermission')
   const profileEntries = Object.entries(detail.profile).filter(([key, value]) => key !== 'name' && value !== '' && value !== false)
 
   return (
     <>
       {member.status === 'pending' && (
         <Alert tone="warning" role="status">
-          Not finished yet: this person has not confirmed their address. They were invited, signed up, or were given an
-          account by a plugin. A sign-in link, a password reset or an invitation confirms it.
+          {t('users.memberDetail.pendingNotice')}
         </Alert>
       )}
       {member.status === 'suspended' && (
         <Alert tone="danger" role="status">
-          Suspended: this member cannot sign in, and anything they had open stopped working.
+          {t('users.memberDetail.suspendedNotice')}
         </Alert>
       )}
 
@@ -74,21 +73,23 @@ export function MemberDetailPanel({
           onClick={actions.resendInvitation}
           disabled={busy || inviteBlocked !== undefined}
           tooltip={inviteBlocked
-            ?? (mailAvailable ? undefined : 'Outgoing email is not set up, so you get the link to pass on yourself')}
+            ?? (mailAvailable ? undefined : t('users.memberDetail.noMailTooltip'))}
         >
-          {mailAvailable ? 'Send an invitation link' : 'Create an invitation link'}
+          {mailAvailable
+            ? t('users.invite.sendInvitationLink')
+            : t('users.invite.createAnInvitationLink')}
         </Button>
       )}
 
-      <section className={directory.section} aria-label="Tags">
+      <section className={directory.section} aria-label={t('users.memberDetail.tagsTitle')}>
         <div className={styles.sectionHeading}>
-          <h4>Tags</h4>
+          <h4>{t('users.memberDetail.tagsTitle')}</h4>
           {canManage && <Button variant="secondary" size="xs" aria-expanded={addingTag} onClick={() => setAddingTag(!addingTag)}>
-            {addingTag ? 'Cancel' : 'Add tag'}
+            {addingTag ? t('common.cancel') : t('users.memberDetail.addTag')}
           </Button>}
         </div>
         {detail.grants.length === 0 ? (
-          <p className={styles.plain}>No access tags.</p>
+          <p className={styles.plain}>{t('users.memberDetail.noTags')}</p>
         ) : (
           <ul className={styles.grants}>
             {detail.grants.map((grant) => (
@@ -99,8 +100,8 @@ export function MemberDetailPanel({
                     {tagSourceLabel(grant.source)}
                     {grant.expiresAt
                       ? grant.expired
-                        ? `, ended ${formatDate(grant.expiresAt)}`
-                        : `, until ${formatDate(grant.expiresAt)}`
+                        ? t('users.memberDetail.grantEnded', { date: formatDate(grant.expiresAt) })
+                        : t('users.memberDetail.grantUntil', { date: formatDate(grant.expiresAt) })
                       : ''}
                   </span>
                 </span>
@@ -111,9 +112,12 @@ export function MemberDetailPanel({
                   onClick={() => actions.revokeTag(grant)}
                   disabled={busy || !canManage}
                   tooltip={blocked}
-                  aria-label={`Remove tag ${grant.tag} (${tagSourceLabel(grant.source)})`}
+                  aria-label={t('users.memberDetail.removeTagAria', {
+                    tag: grant.tag,
+                    source: tagSourceLabel(grant.source),
+                  })}
                 >
-                  Remove
+                  {t('common.remove')}
                 </Button>
               </li>
             ))}
@@ -122,41 +126,53 @@ export function MemberDetailPanel({
         {canManage && addingTag && <AddTagForm busy={busy} onAdd={actions.grantTag} />}
       </section>
 
-      <section className={directory.section} aria-label="Account">
-        <h4>Account</h4>
+      <section className={directory.section} aria-label={t('users.memberDetail.accountTitle')}>
+        <h4>{t('users.memberDetail.accountTitle')}</h4>
         <dl className={directory.facts}>
           <div>
-            <dt>Joined</dt>
+            <dt>{t('users.memberDetail.joined')}</dt>
             <dd>{formatDateTime(member.createdAt)}</dd>
           </div>
           <div>
-            <dt>Last signed in</dt>
-            <dd>{member.lastLoginAt ? formatDateTime(member.lastLoginAt) : 'Never'}</dd>
+            <dt>{t('users.memberDetail.lastSignedIn')}</dt>
+            <dd>
+              {member.lastLoginAt
+                ? formatDateTime(member.lastLoginAt)
+                : t('users.format.never')}
+            </dd>
           </div>
           <div>
-            <dt>Email address</dt>
-            <dd>{detail.emailVerified ? 'Confirmed' : 'Not confirmed yet'}</dd>
+            <dt>{t('users.fields.emailAddress')}</dt>
+            <dd>
+              {detail.emailVerified
+                ? t('users.memberDetail.confirmed')
+                : t('users.memberDetail.notConfirmedYet')}
+            </dd>
           </div>
           {profileEntries.map(([key, value]) => (
             <div key={key}>
               <dt>{key}</dt>
-              <dd className={ld.selectable}>{value === true ? 'Yes' : String(value)}</dd>
+              <dd className={ld.selectable}>
+                {value === true ? t('users.shared.yes') : String(value)}
+              </dd>
             </div>
           ))}
         </dl>
       </section>
 
       <div className={styles.disclosures}>
-        <DetailSection title="Signed in on" count={detail.sessions.length}>
+        <DetailSection title={t('users.memberDetail.signedInOn')} count={detail.sessions.length}>
           {detail.sessions.length === 0 ? (
-            <p className={styles.plain}>Not signed in anywhere.</p>
+            <p className={styles.plain}>{t('users.memberDetail.notSignedIn')}</p>
           ) : (
             <ul className={styles.timeline}>
               {detail.sessions.map((session, index) => (
                 <li key={`${session.createdAt}-${index}`}>
-                  <span>{deviceLabel(session.userAgent)}{session.ipAddress ? ` · ${session.ipAddress}` : ''}</span>
+                  <span>{deviceLabel(session.userAgent, t)}{session.ipAddress ? ` · ${session.ipAddress}` : ''}</span>
                   <time dateTime={session.lastSeenAt} title={formatDateTime(session.lastSeenAt)}>
-                    active {formatRelativeTimeAgo(Date.parse(session.lastSeenAt))}
+                    {t('users.memberDetail.activeAt', {
+                      value: formatAgo(Date.parse(session.lastSeenAt), t, format),
+                    })}
                   </time>
                 </li>
               ))}
@@ -164,9 +180,9 @@ export function MemberDetailPanel({
           )}
         </DetailSection>
 
-        <DetailSection title="Connected apps" count={detail.connectedApps.length}>
+        <DetailSection title={t('users.memberDetail.connectedApps')} count={detail.connectedApps.length}>
           {detail.connectedApps.length === 0 ? (
-            <p className={styles.plain}>No apps are signed in to this account.</p>
+            <p className={styles.plain}>{t('users.memberDetail.noConnectedApps')}</p>
           ) : (
             <ul className={styles.grants}>
               {detail.connectedApps.map((app) => (
@@ -175,9 +191,11 @@ export function MemberDetailPanel({
                     <span className={styles.appName}>{app.name}</span>
                     <span className={styles.grantMeta}>
                       {app.device && `${app.device} · `}
-                      Connected {formatDate(app.connectedAt)}
+                      {t('users.memberDetail.connectedOn', { date: formatDate(app.connectedAt) })}
                       {' · '}
-                      {app.lastUsedAt ? `Last used ${formatDate(app.lastUsedAt)}` : 'Not used yet'}
+                      {app.lastUsedAt
+                        ? t('users.memberDetail.lastUsedOn', { date: formatDate(app.lastUsedAt) })
+                        : t('users.memberDetail.notUsedYet')}
                     </span>
                   </span>
                   <Button
@@ -187,9 +205,9 @@ export function MemberDetailPanel({
                     onClick={() => actions.disconnectApp(app)}
                     disabled={busy || !canManage}
                     tooltip={blocked}
-                    aria-label={`Disconnect ${app.name}`}
+                    aria-label={t('users.memberDetail.disconnectAppAria', { name: app.name })}
                   >
-                    Disconnect
+                    {t('users.memberDetail.disconnect')}
                   </Button>
                 </li>
               ))}
@@ -197,16 +215,16 @@ export function MemberDetailPanel({
           )}
         </DetailSection>
 
-        <DetailSection title="Activity" count={detail.events.length}>
+        <DetailSection title={t('users.memberDetail.activityTitle')} count={detail.events.length}>
           {detail.events.length === 0 ? (
-            <p className={styles.plain}>Nothing yet.</p>
+            <p className={styles.plain}>{t('users.memberDetail.nothingYet')}</p>
           ) : (
             <ul className={styles.timeline}>
               {detail.events.map((event, index) => (
                 <li key={`${event.createdAt}-${index}`}>
                   <span>{eventLabel(event.kind)}</span>
                   <time dateTime={event.createdAt} title={formatDateTime(event.createdAt)}>
-                    {formatRelativeTimeAgo(Date.parse(event.createdAt))}
+                    {formatAgo(Date.parse(event.createdAt), t, format)}
                   </time>
                 </li>
               ))}
@@ -215,21 +233,25 @@ export function MemberDetailPanel({
         </DetailSection>
       </div>
       {canManage && (
-        <div className={directory.actions} role="group" aria-label="Member actions">
+        <div className={directory.actions} role="group" aria-label={t('users.memberDetail.memberActionsLabel')}>
           <Button variant="secondary" size="md" disabled={busy} onClick={actions.downloadData}>
-            Download data
+            {t('users.memberDetail.downloadData')}
           </Button>
           <Button variant="secondary" size="md" disabled={busy || detail.sessions.length === 0}
-            tooltip={detail.sessions.length === 0 ? 'Not signed in anywhere' : undefined} onClick={actions.signOut}>
-            Sign out everywhere
+            tooltip={detail.sessions.length === 0 ? t('users.memberDetail.notSignedInAnywhere') : undefined} onClick={actions.signOut}>
+            {t('users.memberDetail.signOutEverywhere')}
           </Button>
           {member.status === 'suspended' ? (
-            <Button variant="ghost" size="md" disabled={busy} onClick={actions.restore}>Restore access</Button>
+            <Button variant="ghost" size="md" disabled={busy} onClick={actions.restore}>
+              {t('users.memberDetail.restoreAccess')}
+            </Button>
           ) : (
-            <Button variant="ghost" size="md" disabled={busy} onClick={actions.suspend}>Suspend</Button>
+            <Button variant="ghost" size="md" disabled={busy} onClick={actions.suspend}>
+              {t('users.members.suspend')}
+            </Button>
           )}
           <Button variant="ghost" size="md" tone="danger" disabled={busy} onClick={actions.remove}>
-            <TrashSolidIcon size={14} aria-hidden="true" /> Delete member
+            <TrashSolidIcon size={14} aria-hidden="true" /> {t('users.members.deleteMember')}
           </Button>
         </div>
       )}
@@ -252,23 +274,24 @@ function DetailSection({ title, count, children }: { title: string; count: numbe
 }
 
 /** A short name for a browser from its user agent; the raw string is rarely readable. */
-function deviceLabel(userAgent: string | null): string {
-  if (!userAgent) return 'Unknown device'
+function deviceLabel(userAgent: string | null, t: ReturnType<typeof useT>): string {
+  if (!userAgent) return t('common.unknownDevice')
   const browser = /Edg\//.test(userAgent) ? 'Edge'
     : /Firefox\//.test(userAgent) ? 'Firefox'
     : /Chrome\//.test(userAgent) ? 'Chrome'
     : /Safari\//.test(userAgent) ? 'Safari'
-    : 'Browser'
+    : t('users.memberDetail.browser')
   const system = /iPhone|iPad/.test(userAgent) ? 'iOS'
     : /Android/.test(userAgent) ? 'Android'
     : /Mac OS X/.test(userAgent) ? 'macOS'
     : /Windows/.test(userAgent) ? 'Windows'
     : /Linux/.test(userAgent) ? 'Linux'
     : ''
-  return system ? `${browser} on ${system}` : browser
+  return system ? t('users.memberDetail.deviceOn', { browser, system }) : browser
 }
 
 function AddTagForm({ busy, onAdd }: { busy: boolean; onAdd: (tag: string, expiresAt: string | null) => void }) {
+  const t = useT()
   const [tag, setTag] = useState('')
   const [until, setUntil] = useState('')
   const tagId = useId()
@@ -290,20 +313,20 @@ function AddTagForm({ busy, onAdd }: { busy: boolean; onAdd: (tag: string, expir
   return (
     <form className={styles.addTag} onSubmit={handleSubmit}>
       <label htmlFor={tagId}>
-        Add a tag
+        {t('users.memberDetail.addTagLabel')}
         <Input
           id={tagId}
           fieldSize="sm"
           value={tag}
           onChange={(event) => setTag(event.target.value)}
-          placeholder="pro"
+          placeholder={t('users.memberDetail.tagPlaceholder')}
           invalid={tag !== '' && !tagOk}
           autoCapitalize="none"
           spellCheck={false}
         />
       </label>
       <label htmlFor={untilId}>
-        Until (optional)
+        {t('users.memberDetail.untilOptional')}
         <Input
           id={untilId}
           type="date"
@@ -314,7 +337,9 @@ function AddTagForm({ busy, onAdd }: { busy: boolean; onAdd: (tag: string, expir
           onChange={(event) => setUntil(event.target.value)}
         />
       </label>
-      <Button type="submit" variant="secondary" size="sm" disabled={!tagOk || !untilOk} busy={busy}>Add</Button>
+      <Button type="submit" variant="secondary" size="sm" disabled={!tagOk || !untilOk} busy={busy}>
+        {t('common.add')}
+      </Button>
     </form>
   )
 }

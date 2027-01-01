@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useT } from '@admin/i18n'
 import type { Page, SiteDocument } from '@core/page-tree'
 import { isAbortError } from '@core/http'
 import { buildCmsRuntimePreview } from '@core/persistence'
@@ -43,6 +44,7 @@ export function useRuntimePreviewDocument(
   page: Page,
   templatePreviewContext: TemplateRenderDataContext | undefined,
 ): RuntimePreviewDocumentState {
+  const t = useT()
   const contextKey = JSON.stringify(templatePreviewContext ?? null)
   const settledSite = useSettledSite(site)
   const { data, loading, error, refresh } = useAsyncResource<LoadedPreviewDocument>(
@@ -69,7 +71,7 @@ export function useRuntimePreviewDocument(
       }
     },
     [settledSite, page.id, contextKey],
-    { fallbackError: 'Preview build failed' },
+    { fallbackError: t('site.preview.buildFailed') },
   )
 
   const html = data?.pageId === page.id && data.contextKey === contextKey ? data.html : null

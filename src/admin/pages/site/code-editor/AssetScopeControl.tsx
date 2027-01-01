@@ -10,6 +10,7 @@
  */
 
 import type { SiteAssetScope } from '@core/site-runtime'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Select } from '@ui/components/Select'
 import styles from './AssetScopeControl.module.css'
@@ -29,6 +30,7 @@ interface AssetScopeControlProps {
 }
 
 export function AssetScopeControl({ scope, pages, onChange, ariaLabelPrefix }: AssetScopeControlProps) {
+  const t = useT()
   const selectedPageIds = scope.type === 'pages' ? scope.pageIds : []
   const selectedTemplateIds = scope.type === 'templates' ? scope.templatePageIds : []
   const regularPages = pages.filter((page) => !page.isTemplate)
@@ -53,23 +55,27 @@ export function AssetScopeControl({ scope, pages, onChange, ariaLabelPrefix }: A
 
   return (
     <div className={styles.field}>
-      <span className={styles.label}>Scope</span>
+      <span className={styles.label}>{t('site.codeEditor.scope.label')}</span>
       <Select
-        aria-label={`${ariaLabelPrefix} scope`}
+        aria-label={t('site.codeEditor.scope.aria', { prefix: ariaLabelPrefix })}
         fieldSize="xs"
         value={scope.type}
         onChange={(event) => setMode(event.target.value as SiteAssetScope['type'])}
         options={[
-          { value: 'all-pages', label: 'All pages' },
-          { value: 'pages', label: 'Specific pages' },
-          { value: 'templates', label: 'Specific templates' },
+          { value: 'all-pages', label: t('site.codeEditor.scope.allPages') },
+          { value: 'pages', label: t('site.codeEditor.scope.specificPages') },
+          { value: 'templates', label: t('site.codeEditor.scope.specificTemplates') },
         ]}
       />
 
       {scope.type === 'pages' && (
-        <div className={styles.list} role="group" aria-label={`${ariaLabelPrefix} target pages`}>
+        <div
+          className={styles.list}
+          role="group"
+          aria-label={t('site.codeEditor.scope.targetPagesAria', { prefix: ariaLabelPrefix })}
+        >
           {regularPages.length === 0 ? (
-            <span className={styles.empty}>No pages to target</span>
+            <span className={styles.empty}>{t('site.codeEditor.scope.noPages')}</span>
           ) : (
             regularPages.map((page) => (
               <Button
@@ -89,9 +95,13 @@ export function AssetScopeControl({ scope, pages, onChange, ariaLabelPrefix }: A
       )}
 
       {scope.type === 'templates' && (
-        <div className={styles.list} role="group" aria-label={`${ariaLabelPrefix} target templates`}>
+        <div
+          className={styles.list}
+          role="group"
+          aria-label={t('site.codeEditor.scope.targetTemplatesAria', { prefix: ariaLabelPrefix })}
+        >
           {templatePages.length === 0 ? (
-            <span className={styles.empty}>No templates to target</span>
+            <span className={styles.empty}>{t('site.codeEditor.scope.noTemplates')}</span>
           ) : (
             templatePages.map((page) => (
               <Button

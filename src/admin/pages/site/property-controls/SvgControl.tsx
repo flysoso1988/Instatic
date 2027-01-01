@@ -25,6 +25,7 @@ import { ControlRow } from '@ui/components/ControlRow'
 import { Button } from '@ui/components/Button'
 import { ImageSolidIcon } from 'pixel-art-icons/icons/image-solid'
 import { CodeIcon } from 'pixel-art-icons/icons/code'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './controls.module.css'
 
 // Lazy so the media-picker stack only loads when the user opens it.
@@ -45,6 +46,7 @@ export function SvgControl({
   disabled,
   layout,
 }: ControlProps<string>) {
+  const t = useT()
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId)
   const openPropInEditor = useEditorStore((s) => s.openPropInEditor)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -55,13 +57,13 @@ export function SvgControl({
 
   const openEditor = () => {
     if (!selectedNodeId) return
-    openPropInEditor({ nodeId: selectedNodeId, propKey, title: 'Edit SVG', language: 'html' })
+    openPropInEditor({ nodeId: selectedNodeId, propKey, title: t('site.propertyControls.svg.editTitle'), language: 'html' })
   }
 
   async function handlePick(asset: CmsMediaAsset) {
     setPickerOpen(false)
     if (asset.mimeType !== SVG_MIME) {
-      setError('That file isn’t an SVG — pick a .svg file to inline.')
+      setError(translateNow('site.propertyControls.svg.notSvg'))
       return
     }
     setError('')
@@ -71,13 +73,13 @@ export function SvgControl({
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const clean = sanitizeSvg(await res.text())
       if (!clean) {
-        setError('Couldn’t read a valid SVG from that file.')
+        setError(translateNow('site.propertyControls.svg.invalidSvg'))
         return
       }
       onChange(propKey, clean)
     } catch (err) {
       console.error('[SvgControl] failed to load SVG from library:', err)
-      setError('Couldn’t load that SVG file.')
+      setError(translateNow('site.propertyControls.svg.loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -102,7 +104,7 @@ export function SvgControl({
           ) : (
             <span className={styles.svgPreviewEmpty}>
               <ImageSolidIcon size={20} aria-hidden="true" />
-              No SVG
+              {t('site.propertyControls.svg.noSvg')}
             </span>
           )}
         </div>
@@ -115,7 +117,9 @@ export function SvgControl({
             onClick={openEditor}
           >
             <CodeIcon size={14} color="currentColor" />
-            {markup ? 'Edit code' : 'Add SVG'}
+            {markup
+              ? t('site.propertyControls.svg.editCode')
+              : t('site.propertyControls.svg.addSvg')}
           </Button>
           <Button
             variant="secondary"
@@ -124,7 +128,9 @@ export function SvgControl({
             onClick={() => { setError(''); setPickerOpen(true) }}
           >
             <ImageSolidIcon size={14} color="currentColor" />
-            {loading ? 'Loading…' : 'From library'}
+            {loading
+              ? t('common.loading')
+              : t('site.propertyControls.svg.fromLibrary')}
           </Button>
           {markup ? (
             <Button
@@ -133,7 +139,7 @@ export function SvgControl({
               disabled={disabled}
               onClick={() => onChange(propKey, '')}
             >
-              Clear
+              {t('shared.actions.clear')}
             </Button>
           ) : null}
         </div>

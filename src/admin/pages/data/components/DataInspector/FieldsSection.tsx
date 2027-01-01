@@ -4,6 +4,7 @@
  * and one interaction language.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { ListBoxSolidIcon } from 'pixel-art-icons/icons/list-box-solid'
 import { FieldSchemaComposer } from '@admin/pages/data/components/FieldSchemaComposer'
 import {
@@ -36,6 +37,7 @@ export function FieldsSection({
   primaryFieldId,
   onPrimaryFieldChange,
 }: FieldsSectionProps): ReactElement {
+  const t = useT()
   const lockedFieldIds = table.fields
     .filter((field) => isFieldFullyLocked(field, table))
     .map((field) => field.id)
@@ -62,7 +64,7 @@ export function FieldsSection({
         await onUpdateTable({ fields })
       }}
       canEdit={canEdit}
-      sectionTitle={`Schema · ${table.fields.length} fields`}
+      sectionTitle={t('data.table.schemaSection', { count: table.fields.length })}
       sectionIcon={ListBoxSolidIcon}
       primaryFieldId={primaryFieldId}
       onPrimaryFieldChange={onPrimaryFieldChange}
@@ -72,7 +74,7 @@ export function FieldsSection({
       labelLockedFieldIds={labelLockedFieldIds}
       missingOptionalBuiltInIds={missingOptionalBuiltInIds}
       deleteValueWarning={rowCount > 0
-        ? `This removes the field and its values across ${rowCount} ${rowCount === 1 ? 'record' : 'records'}.`
+        ? t('data.table.deleteFieldWarning', { count: rowCount })
         : undefined}
     />
   )

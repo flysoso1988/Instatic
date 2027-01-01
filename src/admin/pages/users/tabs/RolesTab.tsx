@@ -11,6 +11,7 @@
  * capabilities without entering edit mode.
  */
 import { useEffect, useEffectEvent, useState, type FormEvent } from 'react'
+import { useT, t as translateNow } from '@admin/i18n'
 import { consumePendingAction } from '@admin/spotlight/pendingAction'
 import { Button } from '@ui/components/Button'
 import {
@@ -81,7 +82,7 @@ async function saveRole(
     void refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setError(getErrorMessage(err, 'Could not save role'))
+    setError(getErrorMessage(err, translateNow('users.errors.saveRole')))
   } finally {
     setBusy(false)
   }
@@ -103,13 +104,14 @@ async function deleteRole(
     void refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setError(getErrorMessage(err, 'Could not delete role'))
+    setError(getErrorMessage(err, translateNow('users.errors.deleteRole')))
   } finally {
     setBusy(false)
   }
 }
 
 export function RolesTab({ data, canManageRoles }: RolesTabProps) {
+  const t = useT()
   const { roles, setRoles, setError, refresh, error } = data
   const { runStepUp } = useStepUp()
   const [busy, setBusy] = useState(false)
@@ -197,23 +199,23 @@ export function RolesTab({ data, canManageRoles }: RolesTabProps) {
   return (
     <section className={styles.section} aria-labelledby="roles-list-title">
       <div className={styles.sectionHeader}>
-        <h1 id="roles-list-title">Roles</h1>
+        <h1 id="roles-list-title">{t('users.tabs.roles')}</h1>
         {canManageRoles && (
           <Button type="button" variant="primary" size="sm" onClick={openCreate}>
             <PlusIcon size={14} aria-hidden="true" />
-            <span>Create Role</span>
+            <span>{t('users.rolesTab.createRole')}</span>
           </Button>
         )}
       </div>
       {data.loading ? (
-        <DataTable aria-label="Loading roles" density="compact" aria-busy="true">
+        <DataTable aria-label={t('users.rolesTab.loading')} density="compact" aria-busy="true">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">Role</DataTableHeader>
-              <DataTableHeader scope="col">Description</DataTableHeader>
-              <DataTableHeader scope="col">Capabilities</DataTableHeader>
-              <DataTableHeader scope="col">Type</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.actionsHeader}>Actions</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.fields.role')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.fields.description')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.rolesTab.colCapabilities')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.rolesTab.colType')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.actionsHeader}>{t('users.rolesTab.colActions')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
@@ -231,46 +233,55 @@ export function RolesTab({ data, canManageRoles }: RolesTabProps) {
           </DataTableBody>
         </DataTable>
       ) : roles.length > 0 ? (
-        <DataTable aria-label="Roles" density="compact">
+        <DataTable aria-label={t('users.rolesTab.tableLabel')} density="compact">
           <DataTableHead>
             <DataTableRow>
-              <DataTableHeader scope="col">Role</DataTableHeader>
-              <DataTableHeader scope="col">Description</DataTableHeader>
-              <DataTableHeader scope="col">Capabilities</DataTableHeader>
-              <DataTableHeader scope="col">Type</DataTableHeader>
-              <DataTableHeader scope="col" className={styles.actionsHeader}>Actions</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.fields.role')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.fields.description')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.rolesTab.colCapabilities')}</DataTableHeader>
+              <DataTableHeader scope="col">{t('users.rolesTab.colType')}</DataTableHeader>
+              <DataTableHeader scope="col" className={styles.actionsHeader}>{t('users.rolesTab.colActions')}</DataTableHeader>
             </DataTableRow>
           </DataTableHead>
           <DataTableBody>
             {roles.map((role) => (
-              <DataTableRow key={role.id} aria-label={`Role ${role.name}`}>
+              <DataTableRow key={role.id} aria-label={t('users.rolesTab.rowLabel', { name: role.name })}>
                 <DataTableCell>
                   <strong className={styles.tableTitle}>{role.name}</strong>
                 </DataTableCell>
                 <DataTableCell>
-                  <span className={styles.secondaryText}>{role.description || 'No description'}</span>
+                  <span className={styles.secondaryText}>
+                    {role.description || t('users.rolesTab.noDescription')}
+                  </span>
                 </DataTableCell>
                 <DataTableCell>
                   {role.capabilities.length > 0 ? (
-                    <span className={styles.secondaryText}>{formatCapabilitySummary(role.capabilities)}</span>
+                    <span className={styles.secondaryText}>
+                      {formatCapabilitySummary(role.capabilities, t)}
+                    </span>
                   ) : (
-                    <Badge label="No admin capabilities" muted />
+                    <Badge label={t('users.format.noCapabilities')} muted />
                   )}
                 </DataTableCell>
                 <DataTableCell>
                   <div className={styles.badges}>
-                    <Badge label={role.isSystem ? 'System role' : 'Custom role'} muted={role.isSystem} />
+                    <Badge
+                      label={role.isSystem
+                        ? t('users.rolesTab.systemRole')
+                        : t('users.rolesTab.customRole')}
+                      muted={role.isSystem}
+                    />
                   </div>
                 </DataTableCell>
                 <DataTableCell className={styles.actionsCell}>
                   {canManageRoles && (
                     <RowActionMenu
-                      triggerLabel={`Actions for ${role.name}`}
-                      menuLabel={`Role actions for ${role.name}`}
+                      triggerLabel={t('users.rolesTab.actionsFor', { name: role.name })}
+                      menuLabel={t('users.rolesTab.roleActionsFor', { name: role.name })}
                       disabled={busy}
                       items={[
                         {
-                          label: 'View',
+                          label: t('users.rolesTab.view'),
                           icon: <EyeSolidIcon size={12} aria-hidden="true" />,
                           onSelect: () => openView(role),
                         },
@@ -282,13 +293,13 @@ export function RolesTab({ data, canManageRoles }: RolesTabProps) {
                         ...(role.slug !== 'owner'
                           ? [
                               {
-                                label: 'Edit',
+                                label: t('common.edit'),
                                 icon: <EditSolidIcon size={12} aria-hidden="true" />,
                                 onSelect: () => openEdit(role),
                               },
                               ...(!role.isSystem
                                 ? [{
-                                    label: 'Delete',
+                                    label: t('common.delete'),
                                     icon: <TrashSolidIcon size={12} aria-hidden="true" />,
                                     danger: true,
                                     onSelect: () => void remove(role),
@@ -308,8 +319,8 @@ export function RolesTab({ data, canManageRoles }: RolesTabProps) {
         <EmptyState
           variant="centered"
           icon={<LockSolidIcon size={28} />}
-          title="No roles configured"
-          description="A role decides what the users who hold it can do."
+          title={t('users.rolesTab.emptyTitle')}
+          description={t('users.rolesTab.emptyDescription')}
         />
       )}
 

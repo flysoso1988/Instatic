@@ -34,6 +34,7 @@ import type { AnyModuleDefinition } from '@core/module-engine'
 import { FilesStack2SolidIcon } from 'pixel-art-icons/icons/files-stack-2-solid'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { isNarrowEditorChromeViewport } from '@site/layout/responsiveChrome'
+import { useT } from '@admin/i18n'
 
 interface TreeBackgroundContextMenuProps {
   x: number
@@ -46,6 +47,7 @@ export function TreeBackgroundContextMenu({
   y,
   onClose,
 }: TreeBackgroundContextMenuProps) {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
 
   const rootNodeId = useEditorStore(
@@ -92,7 +94,7 @@ export function TreeBackgroundContextMenu({
     <UIContextMenu
       x={x}
       y={y}
-      ariaLabel="Tree background options"
+      ariaLabel={t('site.dom.treeBackgroundOptions')}
       animateExit
       onClose={onClose}
     >
@@ -100,14 +102,14 @@ export function TreeBackgroundContextMenu({
         <>
           <ContextMenuItem ref={firstItemRef} onClick={handlePaste}>
             <span aria-hidden="true"><FilesStack2SolidIcon size={13} /></span>
-            Paste
+            {t('site.dom.paste')}
           </ContextMenuItem>
           <ContextMenuSeparator />
         </>
       )}
 
       <ContextMenuSubmenu
-        label="Insert module"
+        label={t('site.dom.insertModule')}
         icon={<PlusIcon size={13} />}
         onClose={onClose}
         width={280}

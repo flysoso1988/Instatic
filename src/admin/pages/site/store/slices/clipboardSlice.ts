@@ -27,6 +27,7 @@ import type { NodeTree, StyleRule, PageNode } from '@core/page-tree'
 import { getParent } from '@core/page-tree'
 import { firstOutletId, treeHasOutlet } from '@core/templates'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 import {
   collectReferencedClasses,
   collectSubtreeNodes,
@@ -253,8 +254,8 @@ export const createClipboardSlice: EditorStoreSliceCreator<ClipboardSlice> = (
       if (firstOutletId(entry.nodes) !== null && treeHasOutlet(tree)) {
         pushToast({
           kind: 'warning',
-          title: 'Only one content outlet',
-          body: 'The copied nodes include a content outlet and this document already has one.',
+          title: translateNow('site.notices.outlet.title'),
+          body: translateNow('site.notices.outlet.pasted'),
           location: 'site-editor',
         })
         return null

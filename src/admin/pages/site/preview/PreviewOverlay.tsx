@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useRef } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import type { Page, SiteDocument } from '@core/page-tree'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import { useEditorStore, selectActivePage } from '@site/store/store'
@@ -38,6 +39,7 @@ interface PreviewDocumentProps {
 }
 
 function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocumentProps) {
+  const t = useT()
   const reportedErrorRef = useRef<string | null>(null)
   const { html, error, refresh } = useRuntimePreviewDocument(
     site,
@@ -54,7 +56,7 @@ function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocument
     reportedErrorRef.current = error
     pushToast({
       kind: 'error',
-      title: "Couldn't build preview",
+      title: translateNow('site.preview.toastTitle'),
       body: error,
       location: 'preview-overlay',
     })
@@ -64,9 +66,9 @@ function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocument
     return (
       <EmptyState
         variant="centered"
-        title="Preview unavailable"
+        title={t('site.preview.unavailable')}
         description={error}
-        action={<Button variant="secondary" onClick={refresh}>Retry preview</Button>}
+        action={<Button variant="secondary" onClick={refresh}>{t('site.preview.retry')}</Button>}
         role="alert"
         data-testid="preview-error"
       />
@@ -77,8 +79,8 @@ function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocument
     return (
       <EmptyState
         variant="centered"
-        title="Building preview…"
-        description="Resolving dynamic content and page assets."
+        title={t('site.preview.building')}
+        description={t('site.preview.buildingDescription')}
         data-testid="preview-loading"
       />
     )
@@ -88,7 +90,7 @@ function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocument
     <iframe
       srcDoc={html}
       sandbox=""
-      title={`Preview: ${page.title}`}
+      title={t('site.preview.iframeTitle', { title: page.title })}
       data-testid="preview-iframe"
       className={styles.iframe}
     />
@@ -96,6 +98,7 @@ function PreviewDocument({ site, page, templatePreviewContext }: PreviewDocument
 }
 
 export function PreviewOverlay() {
+  const t = useT()
   const open = useEditorStore((s) => s.previewOpen)
   const closePreview = useEditorStore((s) => s.closePreview)
   const site = useEditorStore((s) => s.site)
@@ -141,7 +144,7 @@ export function PreviewOverlay() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Page preview"
+        aria-label={t('site.preview.dialogLabel')}
         data-testid="preview-overlay"
         onKeyDown={handleKeyDown}
         className={styles.dialogWrapper}
@@ -152,7 +155,7 @@ export function PreviewOverlay() {
           <div className={styles.header}>
             <EyeSolidIcon size={14} color="var(--text-muted)" className={styles.headerIcon} />
             <span className={styles.headerTitle}>
-              Preview — {activePage.title}
+              {t('site.preview.headerTitle', { title: activePage.title })}
             </span>
 
             {/* Close button */}
@@ -161,10 +164,10 @@ export function PreviewOverlay() {
               variant="ghost"
               size="lg"
               onClick={closePreview}
-              aria-label="Close preview"
+              aria-label={t('site.preview.closeLabel')}
             >
               <CloseIcon size={12} color="currentColor" aria-hidden="true" />
-              Close
+              {t('common.close')}
             </Button>
           </div>
 

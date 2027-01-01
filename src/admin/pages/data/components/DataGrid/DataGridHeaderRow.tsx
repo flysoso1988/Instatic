@@ -4,6 +4,7 @@
  * (label-less) actions column header.
  */
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Checkbox } from '@ui/components/Checkbox'
 import type { DataField } from '@core/data/schemas'
 import { DataGridHeaderCell } from './DataGridHeaderCell'
@@ -36,6 +37,7 @@ export function DataGridHeaderRow({
   checkboxStickyLeft,
   onPrimaryResizeStart,
 }: DataGridHeaderRowProps): ReactElement {
+  const t = useT()
   return (
     <div role="row" className={styles.headerRow}>
       {/* Leading checkbox column header */}
@@ -44,13 +46,13 @@ export function DataGridHeaderRow({
         className={styles.headerCell}
         data-sticky="checkbox"
         style={checkboxStickyLeft}
-        aria-label="Select all rows"
+        aria-label={t('data.grid.selectAllRows')}
       >
         <Checkbox
           boxSize="sm"
           checked={headerChecked}
           onCheckedChange={() => onToggleAll(!allChecked)}
-          aria-label={allChecked ? 'Deselect all rows' : 'Select all rows'}
+          aria-label={allChecked ? t('data.grid.deselectAllRows') : t('data.grid.selectAllRows')}
         />
       </div>
 
@@ -72,7 +74,7 @@ export function DataGridHeaderRow({
       })}
 
       {/* Trailing actions column header — no visible label */}
-      <div role="columnheader" className={styles.headerCell} aria-label="Actions" />
+      <div role="columnheader" className={styles.headerCell} aria-label={t('data.grid.actionsColumn')} />
     </div>
   )
 }

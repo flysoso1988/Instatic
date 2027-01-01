@@ -7,6 +7,7 @@ import { cn } from '@ui/cn'
 import { Tooltip } from '@ui/components/Tooltip'
 import { LockSolidIcon } from 'pixel-art-icons/icons/lock-solid'
 import { ProblemBadge } from '@site/diagnostics'
+import { useT } from '@admin/i18n'
 import {
   TreeChevron,
   TreeIconSlot,
@@ -60,6 +61,7 @@ export function ExplorerFolderRow({
   onKeyDown,
   dropPosition,
 }: ExplorerFolderRowProps) {
+  const t = useT()
   const draggable = useDraggable({
     id: `site-explorer-drag-folder:${sectionId}:${folder.id}`,
     disabled: renameActive,
@@ -110,7 +112,7 @@ export function ExplorerFolderRow({
           <TreeIconSlot icon={FolderGlyphIcon} iconSize={12} />
           <InlineRenameInput
             value={renameValue}
-            ariaLabel={`Rename ${folder.name}`}
+            ariaLabel={t('site.explorer.aria.rename', { name: folder.name })}
             onCommit={onCommitRename}
             onCancel={onCancelRename}
           />
@@ -190,6 +192,7 @@ export function ExplorerItemRow<TTarget>({
   onKeyDown,
   dropPosition,
 }: ExplorerItemRowProps<TTarget>) {
+  const t = useT()
   const [previewAnchor, setPreviewAnchor] = useState<HTMLElement | null>(null)
   const previewOpenTimerRef = useRef<number | null>(null)
   const previewCloseTimerRef = useRef<number | null>(null)
@@ -297,7 +300,7 @@ export function ExplorerItemRow<TTarget>({
             <TreeIconSlot icon={item.icon} iconSize={12} />
             <InlineRenameInput
               value={renameValue}
-              ariaLabel={`Rename ${item.label}`}
+              ariaLabel={t('site.explorer.aria.rename', { name: item.label })}
               onCommit={onCommitRename}
               onCancel={onCancelRename}
             />
@@ -333,7 +336,7 @@ export function ExplorerItemRow<TTarget>({
               {item.meta && <TreeMeta className={styles.itemMeta} title={item.meta}>{item.meta}</TreeMeta>}
             </TreeLabelGroup>
             {item.access && (
-              <Tooltip content={`${item.access}. Change it in Page settings.`}>
+              <Tooltip content={t('site.explorer.accessHint', { access: item.access })}>
                 <span role="img" aria-label={item.access} className={styles.accessMarker}>
                   <LockSolidIcon size={10} aria-hidden="true" />
                 </span>

@@ -4,6 +4,7 @@
  * Composes the DataSidebar, DataCanvas, and DataInspector through
  * AdminWorkspaceCanvasLayout. Capability resolution mirrors ContentPage.
  */
+import { t as translateNow, useT } from '@admin/i18n'
 import { readDisplayTitle } from '@core/data/cells'
 import { useEffect, useRef, useState } from 'react'
 import { AdminWorkspaceCanvasLayout } from '@admin/layouts/AdminWorkspaceCanvasLayout'
@@ -53,6 +54,7 @@ function hasDraftChanges(row: DataRow): boolean {
 // ---------------------------------------------------------------------------
 
 export function DataPage() {
+  const t = useT()
   const navigate = useNavigate()
   // Strict accessor — DataPage only renders inside `AuthenticatedAdmin`,
   // which gates the entire tree on a non-null session user. A null here
@@ -120,7 +122,11 @@ export function DataPage() {
       workspace.selectRow(newRow.id)
     } catch (err) {
       console.error('[DataPage] Add row failed:', err)
-      pushToast({ kind: 'error', title: 'Could not add row', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('data.page.addRowFailed'),
+        body: getErrorMessage(err, translateNow('data.page.unknownError')),
+      })
     }
   }
 
@@ -129,7 +135,11 @@ export function DataPage() {
       await workspace.duplicateRow(row)
     } catch (err) {
       console.error('[DataPage] Duplicate row failed:', err)
-      pushToast({ kind: 'error', title: 'Could not duplicate row', body: getErrorMessage(err, 'Unknown error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('data.page.duplicateRowFailed'),
+        body: getErrorMessage(err, translateNow('data.page.unknownError')),
+      })
     }
   }
 
@@ -156,7 +166,7 @@ export function DataPage() {
       const draft = activeDraftRef.current
       const flushedRow = draft?.isDirty ? await draft.flush() : null
       if (draft?.isDirty && !flushedRow) {
-        throw new Error('The active row draft could not be saved')
+        throw new Error(translateNow('data.page.publishBlockedDraft'))
       }
 
       const rows = flushedRow
@@ -173,8 +183,8 @@ export function DataPage() {
       setPublishState('published')
       pushToast({
         kind: 'success',
-        title: 'Data published',
-        body: `${publishableRows.length} row${publishableRows.length === 1 ? '' : 's'} published.`,
+        title: translateNow('data.page.publishedTitle'),
+        body: translateNow('data.page.publishedBody', { count: publishableRows.length }),
         location: 'data-workspace',
       })
     } catch (err) {
@@ -182,8 +192,8 @@ export function DataPage() {
       setPublishState('error')
       pushToast({
         kind: 'error',
-        title: 'Data publish failed',
-        body: getErrorMessage(err, 'Could not publish data'),
+        title: translateNow('data.page.publishFailedTitle'),
+        body: getErrorMessage(err, translateNow('data.page.publishFailedFallback')),
         location: 'data-workspace',
       })
     }
@@ -192,10 +202,10 @@ export function DataPage() {
   function handleDeleteRow(rowId: string): void {
     const table = workspace.selectedTable
     const row = workspace.rows.find((r) => r.id === rowId)
-    const label = row && table ? readDisplayTitle(row.cells, table) : 'row'
+    const label = row && table ? readDisplayTitle(row.cells, table) : translateNow('data.page.rowFallback')
 
     confirmDelete({
-      title: `Delete "${label}"?`,
+      title: translateNow('data.page.deleteRowTitle', { name: label }),
       commit: () => {
         workspace.deleteRow(rowId).catch((err) => {
           console.error('[DataPage] Delete row failed:', err)
@@ -226,11 +236,11 @@ export function DataPage() {
     if (!table) return
 
     confirmDelete({
-      title: `Delete table "${table.pluralLabel}"?`,
+      title: translateNow('data.table.deleteTitle', { name: table.pluralLabel }),
       description: table.rowCount > 0
-        ? `This table still has ${table.rowCount} row${table.rowCount === 1 ? '' : 's'}. Delete the rows first.`
-        : 'This cannot be undone.',
-      confirmLabel: 'Delete table',
+        ? translateNow('data.table.deleteBlockedWarning', { count: table.rowCount })
+        : translateNow('data.table.deleteNoUndo'),
+      confirmLabel: translateNow('data.actions.deleteTable'),
       commit: () => {
         runStepUp(() => workspace.deleteTable(tableId)).catch((err) => {
           if (err instanceof Error && err.message === StepUpCancelledMessage) return
@@ -272,7 +282,7 @@ export function DataPage() {
   const publishBusy = publishState === 'publishing'
   const publishMenuItems: PublishActionMenuItem[] = [{
     id: 'save-draft',
-    label: 'Save draft',
+    label: t('data.actions.saveDraft'),
     icon: SaveSolidIcon,
     disabled: !activeDraftDirty || isSavingDraft || publishBusy,
     onSelect: () => { void handleSaveActiveDraft() },
@@ -282,12 +292,12 @@ export function DataPage() {
   // disabled, with the reason inline.
   const branchGate = useBranchPublishGate()
   const publishStatus = activeDraft?.saveError
-    ? { label: 'Draft save failed', tone: 'danger' as const }
+    ? { label: t('data.page.statusSaveFailed'), tone: 'danger' as const }
     : isSavingDraft
-      ? { label: 'Saving draft', tone: 'neutral' as const }
+      ? { label: t('data.page.statusSavingDraft'), tone: 'neutral' as const }
       : hasPublishableChanges
-        ? { label: activeDraftDirty ? 'Unsaved draft' : 'Draft changes', tone: 'warning' as const }
-        : { label: 'Published', tone: 'success' as const }
+        ? { label: activeDraftDirty ? t('data.page.statusUnsavedDraft') : t('data.page.statusDraftChanges'), tone: 'warning' as const }
+        : { label: t('data.page.published'), tone: 'success' as const }
   const PublishDataIcon = publishBusy
     ? LoaderIcon
     : publishState === 'error'
@@ -344,15 +354,15 @@ export function DataPage() {
             statusLabel={publishStatus.label}
             statusTone={publishStatus.tone}
             statusAriaLabel={branchGate.reason ?? undefined}
-            publishLabel={publishBusy ? 'Publishing' : !hasPublishableChanges && !branchGate.onBranch ? 'Published' : 'Publish data'}
+            publishLabel={publishBusy ? t('data.page.publishing') : !hasPublishableChanges && !branchGate.onBranch ? t('data.page.published') : t('data.page.publish')}
             publishAriaLabel={
               branchGate.reason
-                ? `Cannot publish: ${branchGate.reason}`
-                : !hasPublishableChanges ? 'Data published' : 'Publish data'
+                ? t('data.page.cannotPublish', { reason: branchGate.reason })
+                : !hasPublishableChanges ? t('data.page.dataPublished') : t('data.page.publish')
             }
             publishTitle={
               branchGate.reason
-                ?? (!hasPublishableChanges ? 'Data published' : `Publish changes to ${selectedTable.pluralLabel}`)
+                ?? (!hasPublishableChanges ? t('data.page.dataPublished') : t('data.page.publishChangesTitle', { name: selectedTable.pluralLabel }))
             }
             publishState={publishBusy ? 'busy' : publishState === 'error' ? 'error' : !hasPublishableChanges && !branchGate.onBranch ? 'success' : 'idle'}
             publishBusy={publishBusy}
@@ -360,8 +370,8 @@ export function DataPage() {
             publishIcon={PublishDataIcon}
             onPublish={handlePublishData}
             menuItems={publishMenuItems}
-            menuLabel="Data publishing actions"
-            triggerLabel="More data publishing actions"
+            menuLabel={t('data.page.publishMenuLabel')}
+            triggerLabel={t('data.page.publishTriggerLabel')}
           />
         ) : null}
         contentSidebar={(

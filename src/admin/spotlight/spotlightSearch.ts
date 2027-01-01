@@ -16,6 +16,7 @@
  * commands. Used for keyboard-navigation index tracking and rendering.
  */
 
+import type { Locale } from '@admin/i18n'
 import type { Command, CommandContext, CommandGroup, SpotlightProvider } from './types'
 import { rankCommands, type ScoredCommand } from './matcher'
 import { filterCommands, getAllCommands, getScope } from './commandRegistry'
@@ -101,11 +102,12 @@ export function getCappedResults(
   query: string,
   commandContext: CommandContext | null,
   scopeId?: string,
+  locale?: Locale,
 ): Array<{ command: Command; score: number; matchRanges: Array<[number, number]> }> {
   const commands = getCommandsForScope(scopeId)
   const filtered = commandContext ? filterCommands(commands, commandContext) : commands
   const recentIds = readRecentCommands()
-  const scored = rankCommands(filtered, query, commandContext ?? makeFallbackCtx(), recentIds)
+  const scored = rankCommands(filtered, query, commandContext ?? makeFallbackCtx(), recentIds, locale)
   // Take top N by score first (so the most relevant commands win), then
   // reorder for visual grouping. Reordering after the slice keeps the
   // "top-N most relevant" semantics intact while making the linear list
@@ -128,13 +130,14 @@ export function computeHighlightedRowId(
   highlightedIndex: number,
   scopeId?: string,
   asyncResults?: Record<string, Command[]>,
+  locale?: Locale,
 ): string | null {
   if (asyncResults && scopeId) {
-    const merged = getMergedCommandList(query, commandContext, scopeId, asyncResults)
+    const merged = getMergedCommandList(query, commandContext, scopeId, asyncResults, locale)
     const cmd = merged[highlightedIndex]
     return cmd ? rowId(cmd.id) : null
   }
-  const capped = getCappedResults(query, commandContext, scopeId)
+  const capped = getCappedResults(query, commandContext, scopeId, locale)
   const cmd = capped[highlightedIndex]?.command
   return cmd ? rowId(cmd.id) : null
 }
@@ -150,12 +153,13 @@ export function getCommandAtIndex(
   index: number,
   scopeId?: string,
   asyncResults?: Record<string, Command[]>,
+  locale?: Locale,
 ): Command | null {
   if (asyncResults && scopeId) {
-    const merged = getMergedCommandList(query, commandContext, scopeId, asyncResults)
+    const merged = getMergedCommandList(query, commandContext, scopeId, asyncResults, locale)
     return merged[index] ?? null
   }
-  const capped = getCappedResults(query, commandContext, scopeId)
+  const capped = getCappedResults(query, commandContext, scopeId, locale)
   return capped[index]?.command ?? null
 }
 
@@ -218,8 +222,9 @@ export function getMergedCommandList(
   commandContext: CommandContext | null,
   scopeId: string,
   asyncResults: Record<string, Command[]>,
+  locale?: Locale,
 ): Command[] {
-  const staticCommands = getCappedResults(query, commandContext, scopeId).map(
+  const staticCommands = getCappedResults(query, commandContext, scopeId, locale).map(
     (s) => s.command,
   )
   const asyncGroups = getOrderedAsyncGroups(scopeId, asyncResults)

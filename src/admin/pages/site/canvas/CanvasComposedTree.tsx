@@ -27,6 +27,7 @@
  */
 
 import { use, useEffect, type ReactNode } from 'react'
+import { useT } from '@admin/i18n'
 import type { BaseNode, Page } from '@core/page-tree'
 import { classNamesForClassIds } from '@core/page-tree'
 import { useEditorStore } from '@site/store/store'
@@ -46,6 +47,7 @@ interface CanvasComposedTreeProps {
 }
 
 export function CanvasComposedTree({ page }: CanvasComposedTreeProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const isVcMode = useEditorStore((s) => s.activeDocument?.kind === 'visualComponent')
   const styleRules = useEditorStore((s) => s.site?.styleRules ?? null)
@@ -81,7 +83,11 @@ export function CanvasComposedTree({ page }: CanvasComposedTreeProps) {
         rootNodeId={wrapper.rootNodeId}
         classes={styleRules}
         outletSlot={composed}
-        readonly={{ label: `${wrapper.title} template`, kind: 'page', targetId: wrapper.id }}
+        readonly={{
+          label: t('site.canvas.composer.readonlyLabel', { title: wrapper.title }),
+          kind: 'page',
+          targetId: wrapper.id,
+        }}
         templateContext={templateContext}
       />
     )

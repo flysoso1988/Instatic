@@ -5,6 +5,7 @@
  * command/scope/provider definitions. No React imports here — pure types.
  */
 
+import type { TranslateParams, TranslationKey } from '@admin/i18n'
 import type { AdminWorkspace } from '@admin/workspace'
 import type { CmsCurrentUser } from '@core/persistence'
 
@@ -46,11 +47,20 @@ export interface CommandShortcut {
 export interface CommandArg {
   id: string
   label: string
+  labelKey?: TranslationKey
+  labelParams?: TranslateParams
   type: 'text' | 'select' | 'pick'  // 'pick' = nested scope
   placeholder?: string
+  placeholderKey?: TranslationKey
+  placeholderParams?: TranslateParams
   required?: boolean
   /** For 'select' — static option list. For 'pick' — provider scope id. */
-  options?: ReadonlyArray<{ value: string; label: string; sublabel?: string }>
+  options?: ReadonlyArray<{
+    value: string
+    label?: string
+    labelKey?: TranslationKey
+    sublabel?: string
+  }>
   scope?: string  // for type: 'pick'
 }
 
@@ -102,8 +112,18 @@ export interface Command {
   id: CommandId
   /** Primary label shown in the result row. */
   title: string
+  /** Translation key for the primary label; resolves for the active locale. */
+  titleKey?: TranslationKey
+  titleParams?: TranslateParams
+  /** Extra title params resolved from translation keys for the active locale. */
+  titleParamKeys?: Record<string, TranslationKey>
   /** Optional secondary line beneath the label. */
   subtitle?: string
+  /** Translation key for the secondary line; resolves for the active locale. */
+  subtitleKey?: TranslationKey
+  subtitleParams?: TranslateParams
+  /** Extra subtitle params resolved from translation keys for the active locale. */
+  subtitleParamKeys?: Record<string, TranslationKey>
   group: CommandGroup
   /** pixel-art-icons icon name, e.g. "save-solid". */
   iconName?: string
@@ -162,7 +182,9 @@ export interface Command {
 export interface SpotlightProvider {
   id: string
   /** Becomes the group header in results. */
-  label: string
+  label?: string
+  /** Translation key for the group header; resolves for the active locale. */
+  labelKey?: TranslationKey
   /** Returns up to ~25 entries; can return [] cheaply. */
   search: (
     query: string,
@@ -176,7 +198,9 @@ export interface SpotlightProvider {
 export interface Scope {
   id: string         // 'root' | 'pages' | 'modules' | …
   title?: string     // header text in argument mode
+  titleKey?: TranslationKey
   placeholder?: string
+  placeholderKey?: TranslationKey
   /** Synchronous static commands offered by this scope. */
   commands: () => Command[]
   /** Async providers — called with debounced query + AbortSignal. */

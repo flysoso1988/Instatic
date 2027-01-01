@@ -36,6 +36,7 @@ import { StylesheetModeRows } from './StylesheetModeRows'
 import { SiteStylesheetRows } from './SiteStylesheetRows'
 import { ImportStepper } from '../shared/ImportStepper'
 import { withSiteImportCategoryTints } from '../shared/importCategoryAccent'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { FontTokenRows } from './FontTokenRows'
 import { DetailHead } from './DetailHead'
 import {
@@ -57,7 +58,7 @@ import styles from './AnalyzeStep.module.css'
 type Category = 'pages' | 'styles' | 'media' | 'colors' | 'fonts' | 'scripts' | 'skipped'
 interface CategoryDef {
   id: Exclude<Category, 'skipped'>
-  label: string
+  labelKey: TranslationKey
   accent: RailAccent
   tint: string
 }
@@ -65,12 +66,12 @@ interface CategoryDef {
 type BaseCategoryDef = Omit<CategoryDef, 'accent' | 'tint'>
 
 const CATEGORIES: CategoryDef[] = withSiteImportCategoryTints<BaseCategoryDef>([
-  { id: 'pages', label: 'Pages' },
-  { id: 'styles', label: 'Style rules' },
-  { id: 'media', label: 'Media' },
-  { id: 'colors', label: 'Color tokens' },
-  { id: 'fonts', label: 'Fonts' },
-  { id: 'scripts', label: 'Scripts' },
+  { id: 'pages', labelKey: 'site.import.analyze.categories.pages' },
+  { id: 'styles', labelKey: 'site.import.analyze.categories.styles' },
+  { id: 'media', labelKey: 'site.import.analyze.categories.media' },
+  { id: 'colors', labelKey: 'site.import.analyze.categories.colors' },
+  { id: 'fonts', labelKey: 'site.import.analyze.categories.fonts' },
+  { id: 'scripts', labelKey: 'site.import.analyze.categories.scripts' },
 ])
 
 /** How many selector rows to render per expanded group before collapsing into a "+N more" line. */
@@ -106,6 +107,7 @@ export function AnalyzeStep({
   onAddFiles,
   onSlugOverride,
 }: AnalyzeStepProps) {
+  const t = useT()
   // A stylesheet-only import has no pages to review; open where its content is.
   const [active, setActive] = useState<Category>(
     plan.pages.length === 0 && plan.stylesheets.length > 0 ? 'styles' : 'pages',
@@ -222,7 +224,7 @@ export function AnalyzeStep({
         {/* Left navigator */}
         <aside className={styles.nav}>
           <p className={styles.navLead}>
-            Importing into <strong>{siteName}</strong>
+            {t('site.import.analyze.importingInto')} <strong>{siteName}</strong>
           </p>
           <div className={styles.navList}>
             {CATEGORIES.map((c) => (
@@ -236,7 +238,7 @@ export function AnalyzeStep({
                 onClick={() => setActive(c.id)}
               >
                 <span className={styles.navDot} style={{ '--tint': c.tint } as CSSProperties} />
-                <span className={styles.navLabel}>{c.label}</span>
+                <span className={styles.navLabel}>{t(c.labelKey)}</span>
                 <span className={styles.navCount}>{counts[c.id]}</span>
                 <span className={styles.navState} data-on={includeOn[c.id] ? 'true' : undefined} />
               </button>
@@ -249,8 +251,8 @@ export function AnalyzeStep({
                 <DragAndDropSolidIcon size={15} />
               </span>
               <span className={styles.addFilesText}>
-                <span className={styles.addFilesTitle}>Add more files</span>
-                <span className={styles.addFilesSub}>Drop HTML, CSS, JS or assets, or browse</span>
+                <span className={styles.addFilesTitle}>{t('site.import.analyze.addMoreFiles')}</span>
+                <span className={styles.addFilesSub}>{t('site.import.analyze.addMoreFilesSub')}</span>
               </span>
             </button>
             <button
@@ -260,7 +262,7 @@ export function AnalyzeStep({
               onClick={() => setActive('skipped')}
             >
               <WarningDiamondSolidIcon size={13} className={styles.navWarnIcon} />
-              <span className={styles.navLabel}>Can&rsquo;t import</span>
+              <span className={styles.navLabel}>{t('site.import.analyze.cantImport')}</span>
               <span className={styles.navCount}>{skipped.length}</span>
               <span />
             </button>
@@ -284,7 +286,7 @@ export function AnalyzeStep({
         type="file"
         multiple
         className={styles.hiddenInput}
-        aria-label="Add import files"
+        aria-label={t('site.import.analyze.addFilesAria')}
         onChange={(e) => onPicked(e.target.files)}
       />
 
@@ -294,7 +296,7 @@ export function AnalyzeStep({
             <span className={styles.dropIcon}>
               <DragAndDropSolidIcon size={26} />
             </span>
-            <h3 className={styles.dropTitle}>Drop to add files</h3>
+            <h3 className={styles.dropTitle}>{t('site.import.analyze.dropToAddFiles')}</h3>
           </div>
         </div>
       )}
@@ -307,14 +309,14 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Pages"
-          sub="Confirm which pages import and set their routes"
+          title={t('site.import.analyze.categories.pages')}
+          sub={t('site.import.analyze.pagesSub')}
           count={selectedPages}
           total={plan.pages.length}
           onAll={() => patch({ pagesIncluded: new Set(plan.pages.map((p) => p.source)) })}
           onNone={() => patch({ pagesIncluded: new Set() })}
         />
-        {plan.pages.length === 0 && <p className={styles.empty}>No pages in this import.</p>}
+        {plan.pages.length === 0 && <p className={styles.empty}>{t('site.import.analyze.noPages')}</p>}
         <div className={styles.rows}>
           {plan.pages.map((page) => {
             const on = selection.pagesIncluded.has(page.source)
@@ -326,12 +328,12 @@ export function AnalyzeStep({
                   checked={on}
                   boxSize="sm"
                   onCheckedChange={() => togglePage(page.source)}
-                  aria-label={`Include page ${page.title}`}
+                  aria-label={t('site.import.analyze.includePageAria', { title: page.title })}
                 />
                 <div className={styles.info}>
                   <span className={styles.title}>{page.title}</span>
                   <span className={styles.meta}>
-                    {page.source} · {rules} {rules === 1 ? 'rule' : 'rules'}
+                    {page.source} · {t('site.import.analyze.rulesCount', { count: rules })}
                   </span>
                 </div>
                 <Input
@@ -340,8 +342,8 @@ export function AnalyzeStep({
                   value={slug}
                   disabled={!on}
                   className={styles.route}
-                  placeholder="page-slug"
-                  aria-label={`Route for ${page.title}`}
+                  placeholder={t('site.import.analyze.routePlaceholder')}
+                  aria-label={t('site.import.analyze.routeAria', { title: page.title })}
                   onChange={(e) => onSlugOverride(page.source, e.target.value)}
                 />
               </div>
@@ -357,10 +359,10 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Style rules"
+          title={t('site.import.analyze.categories.styles')}
           sub={plan.linkedStylesheets.length > 0
-            ? 'Pick how each stylesheet imports — editable rules, or a file kept as-is'
-            : 'Stylesheets no page links import as site stylesheet files'}
+            ? t('site.import.analyze.stylesSubLinked')
+            : t('site.import.analyze.stylesSubUnlinked')}
           count={selection.styleRulesIncluded.size}
           total={plan.styleRules.length}
           hideBulk={plan.styleRules.length === 0}
@@ -380,11 +382,15 @@ export function AnalyzeStep({
           onToggleStylesheet={toggleStylesheet}
         />
         {plan.styleRules.length === 0 && plan.stylesheets.length === 0 && (
-          <p className={styles.empty}>No styles in this import.</p>
+          <p className={styles.empty}>{t('site.import.analyze.noStyles')}</p>
         )}
         {plan.styleRules.length > 0 && (
           <div className={styles.toolbar}>
-            <SearchBar value={query} onValueChange={setQuery} placeholder="Search selectors…" />
+            <SearchBar
+              value={query}
+              onValueChange={setQuery}
+              placeholder={t('site.import.analyze.searchSelectors')}
+            />
           </div>
         )}
         <div className={styles.rows}>
@@ -405,7 +411,9 @@ export function AnalyzeStep({
                     className={styles.chevron}
                     data-open={isOpen ? 'true' : undefined}
                     onClick={() => setOpenGroup(isOpen && !q ? null : group.source)}
-                    aria-label={isOpen ? `Collapse ${group.label}` : `Expand ${group.label}`}
+                    aria-label={isOpen
+                      ? t('site.import.analyze.collapseGroup', { label: group.label })
+                      : t('site.import.analyze.expandGroup', { label: group.label })}
                   >
                     <ChevronRightIcon size={11} />
                   </button>
@@ -413,10 +421,12 @@ export function AnalyzeStep({
                     checked={allOn}
                     boxSize="sm"
                     onCheckedChange={() => toggleRuleGroup(group.indices, allOn)}
-                    aria-label={`Include all rules in ${group.label}`}
+                    aria-label={t('site.import.analyze.includeAllRules', { label: group.label })}
                   />
                   <span className={styles.groupFile}>{group.label}</span>
-                  <span className={styles.meta}>{group.indices.length} rules</span>
+                  <span className={styles.meta}>
+                    {t('site.import.analyze.groupRulesCount', { count: group.indices.length })}
+                  </span>
                 </div>
                 {isOpen && (
                   <div className={styles.groupRules}>
@@ -428,7 +438,7 @@ export function AnalyzeStep({
                             checked={on}
                             boxSize="sm"
                             onCheckedChange={() => toggleRule(i)}
-                            aria-label={`Include rule ${ruleText(plan, i)}`}
+                            aria-label={t('site.import.analyze.includeRuleAria', { rule: ruleText(plan, i) })}
                           />
                           <span className={styles.ruleName} data-off={on ? undefined : 'true'}>
                             {ruleText(plan, i)}
@@ -438,7 +448,7 @@ export function AnalyzeStep({
                     })}
                     {hidden > 0 && (
                       <div className={styles.ruleMore}>
-                        + {hidden} more in {group.label}
+                        {t('site.import.analyze.moreInGroup', { count: hidden, label: group.label })}
                       </div>
                     )}
                   </div>
@@ -455,33 +465,33 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Media"
-          sub="Uploaded to the Media library"
+          title={t('site.import.analyze.categories.media')}
+          sub={t('site.import.analyze.mediaSub')}
           count={selection.assetsIncluded.size}
           total={plan.assets.length}
           onAll={() => patch({ assetsIncluded: new Set(plan.assets.map((a) => a.sourcePath)) })}
           onNone={() => patch({ assetsIncluded: new Set() })}
         />
         {mediaGroups.length === 0 ? (
-          <p className={styles.empty}>No media files in this import.</p>
+          <p className={styles.empty}>{t('site.import.analyze.noMedia')}</p>
         ) : (
           <div className={styles.tileGrid}>
             {mediaGroups.map((g) => {
               const allOn = g.sourcePaths.every((p) => selection.assetsIncluded.has(p))
               return (
-                <div key={g.label} className={styles.mediaTile}>
+                <div key={g.labelKey} className={styles.mediaTile}>
                   <span className={styles.thumb} aria-hidden="true" />
                   <div className={styles.info}>
-                    <span className={styles.title}>{g.label}</span>
+                    <span className={styles.title}>{t(g.labelKey)}</span>
                     <span className={styles.meta}>
-                      {g.sourcePaths.length} {g.sourcePaths.length === 1 ? 'file' : 'files'}
+                      {t('site.import.analyze.filesCount', { count: g.sourcePaths.length })}
                     </span>
                   </div>
                   <Switch
                     checked={allOn}
                     switchSize="sm"
                     onCheckedChange={() => toggleAssetGroup(g.sourcePaths, allOn)}
-                    aria-label={`Include ${g.label}`}
+                    aria-label={t('site.import.analyze.includeMediaAria', { label: t(g.labelKey) })}
                   />
                 </div>
               )
@@ -496,14 +506,14 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Color tokens"
-          sub="Root custom properties become palette tokens"
+          title={t('site.import.analyze.categories.colors')}
+          sub={t('site.import.analyze.colorsSub')}
           count={plan.colors.length}
           total={plan.colors.length}
           hideBulk
         />
         {plan.colors.length === 0 ? (
-          <p className={styles.empty}>No colour tokens found.</p>
+          <p className={styles.empty}>{t('site.import.analyze.noColors')}</p>
         ) : (
           <div className={styles.colorGrid}>
             {plan.colors.map((c) => (
@@ -536,8 +546,8 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Fonts"
-          sub="Installed families and root font variables"
+          title={t('site.import.analyze.categories.fonts')}
+          sub={t('site.import.analyze.fontsSub')}
           count={includedFontCount + includedFontTokenCount}
           total={plan.fonts.length + plan.googleFonts.length + plan.fontTokens.length}
           onAll={() => patch({
@@ -549,7 +559,7 @@ export function AnalyzeStep({
           onNone={() => patch({ fontsIncluded: new Set() })}
         />
         {plan.fonts.length === 0 && plan.googleFonts.length === 0 && plan.fontTokens.length === 0 ? (
-          <p className={styles.empty}>No installable fonts or font tokens in this import.</p>
+          <p className={styles.empty}>{t('site.import.analyze.noFonts')}</p>
         ) : (
           <div className={styles.rows}>
             {plan.fonts.map((f) => (
@@ -560,14 +570,14 @@ export function AnalyzeStep({
                 <div className={styles.info}>
                   <span className={styles.title}>{f.family}</span>
                   <span className={styles.meta}>
-                    {f.files.length} {f.files.length === 1 ? 'file' : 'files'}
+                    {t('site.import.analyze.filesCount', { count: f.files.length })}
                   </span>
                 </div>
                 <Switch
                   checked={selection.fontsIncluded.has(f.family)}
                   switchSize="sm"
                   onCheckedChange={() => toggleFont(f.family)}
-                  aria-label={`Include font ${f.family}`}
+                  aria-label={t('site.import.analyze.includeFontAria', { family: f.family })}
                 />
               </div>
             ))}
@@ -584,8 +594,14 @@ export function AnalyzeStep({
                     <span className={styles.title}>{f.family}</span>
                     <span className={styles.meta}>
                       {requested
-                        ? <>Google font · {f.variants.length} {f.variants.length === 1 ? 'variant' : 'variants'} · {f.subsets.join(', ')}</>
-                        : `Only used by ${f.stylesheetPaths.join(', ')}, which ${f.stylesheetPaths.length === 1 ? 'is' : 'are'} switched off`}
+                        ? t('site.import.analyze.googleFontMeta', {
+                            count: f.variants.length,
+                            subsets: f.subsets.join(', '),
+                          })
+                        : t('site.import.analyze.googleFontOnlyUsedBy', {
+                            paths: f.stylesheetPaths.join(', '),
+                            count: f.stylesheetPaths.length,
+                          })}
                     </span>
                   </div>
                   <Switch
@@ -593,7 +609,7 @@ export function AnalyzeStep({
                     disabled={!requested}
                     switchSize="sm"
                     onCheckedChange={() => toggleFont(f.family)}
-                    aria-label={`Include font ${f.family}`}
+                    aria-label={t('site.import.analyze.includeFontAria', { family: f.family })}
                   />
                 </div>
               )
@@ -609,15 +625,15 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Scripts"
-          sub="Attached where the source HTML linked them"
+          title={t('site.import.analyze.categories.scripts')}
+          sub={t('site.import.analyze.scriptsSub')}
           count={selection.scriptsIncluded.size}
           total={plan.scripts.length}
           onAll={() => patch({ scriptsIncluded: new Set(plan.scripts.map((s) => s.path)) })}
           onNone={() => patch({ scriptsIncluded: new Set() })}
         />
         {plan.scripts.length === 0 ? (
-          <p className={styles.empty}>No scripts in this import.</p>
+          <p className={styles.empty}>{t('site.import.analyze.noScripts')}</p>
         ) : (
           <div className={styles.rows}>
             {plan.scripts.map((s) => (
@@ -633,7 +649,7 @@ export function AnalyzeStep({
                   checked={selection.scriptsIncluded.has(s.path)}
                   switchSize="sm"
                   onCheckedChange={() => toggleScript(s.path)}
-                  aria-label={`Include script ${s.path}`}
+                  aria-label={t('site.import.analyze.includeScriptAria', { path: s.path })}
                 />
               </div>
             ))}
@@ -647,15 +663,15 @@ export function AnalyzeStep({
     return (
       <>
         <DetailHead
-          title="Can’t import"
-          sub="Dropped; your pages are unaffected"
+          title={t('site.import.analyze.skippedTitle')}
+          sub={t('site.import.analyze.skippedSub')}
           count={skipped.length}
           total={skipped.length}
           warn
           hideBulk
         />
         {skipped.length === 0 ? (
-          <p className={styles.empty}>Nothing was skipped; everything imports cleanly.</p>
+          <p className={styles.empty}>{t('site.import.analyze.nothingSkipped')}</p>
         ) : (
           <div className={styles.rows}>
             {skipped.map((s) => (
@@ -663,7 +679,7 @@ export function AnalyzeStep({
                 <WarningDiamondSolidIcon size={13} className={styles.navWarnIcon} />
                 <div className={styles.info}>
                   <span className={styles.skipLabel}>{s.label}</span>
-                  <span className={styles.meta}>{s.reason}</span>
+                  <span className={styles.meta}>{t(s.reasonKey)}</span>
                 </div>
                 <span className={styles.chip}>{s.kind}</span>
               </div>

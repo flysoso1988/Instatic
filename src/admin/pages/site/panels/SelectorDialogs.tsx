@@ -6,6 +6,7 @@ import { Input } from '@ui/components/Input'
 import dialogStyles from '../../../shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 import styles from './SelectorDialogs.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 
 type SelectorDialogMode = 'auto' | 'class' | 'ambient'
 
@@ -20,10 +21,10 @@ function selectorInputValue(className: string) {
   return className ? `.${className}` : ''
 }
 
-function selectorFieldLabel(mode: SelectorDialogMode) {
-  if (mode === 'class') return 'Class name'
-  if (mode === 'ambient') return 'CSS selector'
-  return 'Selector'
+function selectorFieldLabelKey(mode: SelectorDialogMode): TranslationKey {
+  if (mode === 'class') return 'site.dialogs.selector.className'
+  if (mode === 'ambient') return 'site.dialogs.selector.cssSelector'
+  return 'site.dialogs.selector.selector'
 }
 
 function selectorPlaceholder(mode: SelectorDialogMode) {
@@ -47,12 +48,13 @@ export function SelectorNameDialog({
   onSubmit: (value: string) => void
   mode?: SelectorDialogMode
 }) {
+  const t = useT()
   const isClassNameMode = mode === 'class'
   const [name, setName] = useState(isClassNameMode ? selectorInputValue(initialValue) : initialValue)
   const [error, setError] = useState<string | null>(null)
   const trimmedValue = isClassNameMode ? normalizeClassNameInput(name) : name.trim()
   const nameInputId = useId()
-  const fieldLabel = selectorFieldLabel(mode)
+  const fieldLabel = t(selectorFieldLabelKey(mode))
   const fieldPlaceholder = selectorPlaceholder(mode)
 
   function handleSubmit(event: FormEvent) {
@@ -61,7 +63,10 @@ export function SelectorNameDialog({
     try {
       onSubmit(trimmedValue)
     } catch (err) {
-      setError(getErrorMessage(err, 'Unable to save selector').replace(/^\[[^\]]+\]\s*/, ''))
+      setError(
+        getErrorMessage(err, translateNow('site.dialogs.selector.saveFailed'))
+          .replace(/^\[[^\]]+\]\s*/, ''),
+      )
     }
   }
 
@@ -74,7 +79,7 @@ export function SelectorNameDialog({
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -122,29 +127,32 @@ export function DeleteSelectorDialog({
   onCancel: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   const selectorLabel = styleRuleSelector(cls)
 
   return (
     <Dialog
       open
       onClose={onCancel}
-      title="Delete selector"
+      title={t('site.dialogs.selector.deleteSelector')}
       tone="danger"
       size="sm"
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="destructive" size="sm" type="button" onClick={onDelete}>
-            Delete selector
+            {t('site.dialogs.selector.deleteSelector')}
           </Button>
         </>
       }
     >
       <p className={styles.dialogCopy}>
-        Delete <span className={styles.dialogStrong}>{selectorLabel}</span>?
-        {usage !== null && ` This selector is ${usage.toLowerCase()}.`}
+        {t('site.dialogs.selector.deletePrefix')}{' '}
+        <span className={styles.dialogStrong}>{selectorLabel}</span>?
+        {usage !== null
+          && ` ${t('site.dialogs.selector.usageSuffix', { usage: usage.toLowerCase() })}`}
       </p>
     </Dialog>
   )

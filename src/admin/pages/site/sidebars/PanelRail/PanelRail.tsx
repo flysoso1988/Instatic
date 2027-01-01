@@ -14,11 +14,12 @@ import { cn } from '@ui/cn'
 import { assignRailAccents, railTintVar, type RailAccent } from '@ui/railAccent'
 import { pluginRuntime } from '@core/plugins/runtime'
 import { resolvePluginPanelIcon } from './pluginPanelIcons'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import styles from './PanelRail.module.css'
 
 interface PrimaryRailItem {
   id: LeftSidebarPanelId
-  label: string
+  label: TranslationKey
   icon: IconComponent
   iconName: string
 }
@@ -41,25 +42,25 @@ interface RailItem {
 const PRIMARY_RAIL_ITEMS: PrimaryRailItem[] = [
   {
     id: 'explorer',
-    label: 'Explorer',
+    label: 'site.sidebars.panels.explorer',
     icon: DatabaseSolidIcon,
     iconName: 'database-solid',
   },
   {
     id: 'framework',
-    label: 'Framework',
+    label: 'site.sidebars.panels.framework',
     icon: ColorsSwatchSolidIcon,
     iconName: 'colors-swatch',
   },
   {
     id: 'selectors',
-    label: 'Selectors',
+    label: 'site.sidebars.panels.selectors',
     icon: PaintBucketSolidIcon,
     iconName: 'paint-bucket',
   },
   {
     id: 'dependencies',
-    label: 'Dependencies',
+    label: 'site.sidebars.panels.dependencies',
     icon: BoxStackSolidIcon,
     iconName: 'box-stack',
   },
@@ -68,7 +69,7 @@ const PRIMARY_RAIL_ITEMS: PrimaryRailItem[] = [
 const GLOBAL_RAIL_ITEMS: PrimaryRailItem[] = [
   {
     id: 'agent',
-    label: 'AI assistant',
+    label: 'site.sidebars.panels.agent',
     icon: AiSettingsSolidIcon,
     iconName: 'ai-settings-solid',
   },
@@ -96,6 +97,7 @@ export function PanelRail({
   canUseAiChat = true,
   railOnly = false,
 }: PanelRailProps) {
+  const t = useT()
   const explorerOpen = useEditorStore((s) => s.explorerPanelOpen)
   const selectorsOpen = useEditorStore((s) => s.selectorsPanelOpen)
   const frameworkOpen = useEditorStore((s) => s.frameworkPanelOpen)
@@ -142,7 +144,7 @@ export function PanelRail({
   const visibleGlobalItems = canUseAiChat ? GLOBAL_RAIL_ITEMS : []
 
   function railIdentity(item: PrimaryRailItem) {
-    return `${workspace}:${item.id}:${item.label}`
+    return `${workspace}:${item.id}:${t(item.label)}`
   }
 
   function revealBuiltInPanel(panelId: LeftSidebarPanelId) {
@@ -158,6 +160,7 @@ export function PanelRail({
   function toRailItem(item: PrimaryRailItem, accent: RailAccent): RailItem {
     return {
       ...item,
+      label: t(item.label),
       open: panelOpenById[item.id] && !railOnly,
       detached: panelOpenById[item.id] && leftPanelModes[item.id] === 'floating',
       onToggle: () => {
@@ -182,7 +185,7 @@ export function PanelRail({
   )
   const globalAccents = assignRailAccents(
     visibleGlobalItems,
-    (item) => `global:${item.id}:${item.label}`,
+    (item) => `global:${item.id}:${t(item.label)}`,
   )
   const primaryItems: RailItem[] = visiblePrimaryItems.map((item, index) => (
     toRailItem(item, primaryAccents[index] ?? 'mint')
@@ -233,7 +236,11 @@ export function PanelRail({
           if (result?.message) pushToast({ kind: 'success', title: result.message })
         } catch (err) {
           console.error('[PanelRail] Plugin command failed:', err)
-          pushToast({ kind: 'error', title: command.label, body: getErrorMessage(err, 'Command failed') })
+          pushToast({
+            kind: 'error',
+            title: command.label,
+            body: getErrorMessage(err, translateNow('site.sidebars.commandFailed')),
+          })
         }
       },
     })
@@ -241,7 +248,7 @@ export function PanelRail({
 
   return (
     <nav
-      aria-label="Panel dock"
+      aria-label={t('site.sidebars.panelDock')}
       className={styles.rail}
       data-testid="panel-rail"
     >
@@ -271,16 +278,21 @@ export function PanelRail({
 }
 
 function RailButton({ item }: { item: RailItem }) {
+  const t = useT()
   const RailIcon = item.icon
-  const name = item.open === undefined ? item.label : `${item.label} panel`
-  const accessibleName = item.open === undefined ? name : `${item.open ? 'Close' : 'Open'} ${name}`
+  const name = item.open === undefined
+    ? item.label
+    : t('site.sidebars.namedPanel', { name: item.label })
+  const accessibleName = item.open === undefined
+    ? name
+    : t(item.open ? 'site.sidebars.closePanel' : 'site.sidebars.openPanel', { name })
   const style = {
     '--rail-icon-tint': railTintVar(item.accent),
   } as CSSProperties
   const title = item.disabled
     ? item.disabledTitle
     : item.shortcutLabel
-      ? `${name} (${item.shortcutLabel})`
+      ? t('site.sidebars.namedPanelShortcut', { name, shortcut: item.shortcutLabel })
       : name
 
   return (

@@ -10,14 +10,15 @@
 
 import type { Command } from '../types'
 import { queuePendingAction } from '../pendingAction'
+import { defineArg, defineCommand } from '../localize'
 
 export function getPagesCommands(): Command[] {
   return [
     // ── Switch to page ───────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'pages.switchPage',
-      title: 'Switch to page…',
-      subtitle: 'Navigate to a different page',
+      titleKey: 'spotlight.commands.pages.switchPage.title',
+      subtitleKey: 'spotlight.commands.pages.switchPage.subtitle',
       group: 'pages',
       iconName: 'file-text-solid',
       keywords: ['page', 'switch', 'navigate', 'go', 'open'],
@@ -26,7 +27,7 @@ export function getPagesCommands(): Command[] {
       run: (ctx) => {
         ctx.pushScope('pages')
       },
-    },
+    }),
 
     // ── New page ─────────────────────────────────────────────────────────────
     // Available everywhere. When the user is already on the site workspace
@@ -34,23 +35,23 @@ export function getPagesCommands(): Command[] {
     // they're on a different workspace (Content, Account, …) we queue a
     // pending action and navigate — SitePage's pending-action consumer
     // runs `addPage` on mount once the site has loaded.
-    {
+    defineCommand({
       id: 'pages.newPage',
-      title: 'New page…',
-      subtitle: 'Create a new page in the current site',
+      titleKey: 'spotlight.commands.pages.newPage.title',
+      subtitleKey: 'spotlight.commands.pages.newPage.subtitle',
       group: 'pages',
       iconName: 'file-plus-solid',
       keywords: ['page', 'add', 'new', 'create'],
       workspaces: ['any'],
       capability: 'pages.edit',
       args: [
-        {
+        defineArg({
           id: 'title',
-          label: 'Page title',
+          labelKey: 'spotlight.commands.pages.newPage.argLabel',
+          placeholderKey: 'spotlight.commands.pages.newPage.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. About Us',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const title = ctx.args['title']?.trim()
@@ -73,13 +74,13 @@ export function getPagesCommands(): Command[] {
         queuePendingAction('site.newPage', { title })
         ctx.navigate('/admin/site')
       },
-    },
+    }),
 
     // ── Rename current page ──────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'pages.renamePage',
-      title: 'Rename current page…',
-      subtitle: 'Change the title of the active page',
+      titleKey: 'spotlight.commands.pages.renamePage.title',
+      subtitleKey: 'spotlight.commands.pages.renamePage.subtitle',
       group: 'pages',
       iconName: 'edit-solid',
       keywords: ['page', 'rename', 'title', 'slug'],
@@ -87,13 +88,13 @@ export function getPagesCommands(): Command[] {
       capability: 'pages.edit',
       when: (ctx) => Boolean(ctx.editor?.activePageId),
       args: [
-        {
+        defineArg({
           id: 'title',
-          label: 'New title',
+          labelKey: 'spotlight.commands.pages.renamePage.argLabel',
+          placeholderKey: 'spotlight.commands.pages.renamePage.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. About Us',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const title = ctx.args['title']?.trim()
@@ -107,13 +108,13 @@ export function getPagesCommands(): Command[] {
           console.error('[spotlight] renamePage failed:', err)
         }
       },
-    },
+    }),
 
     // ── Duplicate current page ───────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'pages.duplicatePage',
-      title: 'Duplicate current page…',
-      subtitle: 'Create a copy of the active page',
+      titleKey: 'spotlight.commands.pages.duplicatePage.title',
+      subtitleKey: 'spotlight.commands.pages.duplicatePage.subtitle',
       group: 'pages',
       iconName: 'copy-solid',
       keywords: ['page', 'duplicate', 'copy', 'clone'],
@@ -121,13 +122,13 @@ export function getPagesCommands(): Command[] {
       capability: 'pages.edit',
       when: (ctx) => Boolean(ctx.editor?.activePageId),
       args: [
-        {
+        defineArg({
           id: 'title',
-          label: 'Copy title',
+          labelKey: 'spotlight.commands.pages.duplicatePage.argLabel',
+          placeholderKey: 'spotlight.commands.pages.duplicatePage.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. About Us (copy)',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const title = ctx.args['title']?.trim()
@@ -141,13 +142,13 @@ export function getPagesCommands(): Command[] {
           console.error('[spotlight] duplicatePage failed:', err)
         }
       },
-    },
+    }),
 
     // ── Delete current page ──────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'pages.deletePage',
-      title: 'Delete current page',
-      subtitle: 'Permanently remove the active page',
+      titleKey: 'spotlight.commands.pages.deletePage.title',
+      subtitleKey: 'spotlight.commands.pages.deletePage.subtitle',
       group: 'pages',
       iconName: 'trash-solid',
       keywords: ['page', 'delete', 'remove', 'destroy'],
@@ -165,6 +166,6 @@ export function getPagesCommands(): Command[] {
           console.error('[spotlight] deletePage failed:', err)
         }
       },
-    },
+    }),
   ]
 }

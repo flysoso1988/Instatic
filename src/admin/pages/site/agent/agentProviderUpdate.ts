@@ -13,6 +13,7 @@ import {
 } from '@admin/ai/api'
 import { ApiError } from '@core/http'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 const PROVIDER_UPDATE_TIMEOUT_MS = 10_000
 
@@ -60,7 +61,7 @@ async function updateWithTimeout(
     )
   } catch (err) {
     if (controller.signal.aborted) {
-      throw new Error('Model change timed out. Try again.', { cause: err })
+      throw new Error(translateNow('site.agent.modelChangeTimedOut'), { cause: err })
     }
     throw err
   } finally {
@@ -97,7 +98,7 @@ export async function persistConversationProvider(
     }
   } catch (err) {
     console.error('[AgentProviderUpdate] Failed to update provider:', err)
-    let message = getErrorMessage(err, 'Failed to update conversation provider.')
+    let message = getErrorMessage(err, translateNow('site.agent.providerUpdateFailedBody'))
 
     // Only a handler-originated 4xx is a definite terminal rejection. Network
     // failures, timeouts, and proxy/origin 5xx responses can race a late commit.
@@ -136,7 +137,7 @@ export async function persistConversationProvider(
       }
     }
 
-    message = `${message} The server state could not be confirmed; choose a model again.`
+    message = `${message} ${translateNow('site.agent.serverStateUnconfirmed')}`
     return { kind: 'rejected', message, selection: null }
   }
 }

@@ -6,11 +6,12 @@
  */
 import { useState } from 'react'
 import { Button } from '@ui/components/Button'
-import type { MergeChange, MergeFieldChange, MergeResolution } from '@core/branches'
+import type { MergeChange, MergeFieldChange, MergeResolution, MergeSchemaField } from '@core/branches'
 import { countDiffLines, diffLines } from '@core/utils/lineDiff'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { TagPill } from '@ui/components/TagPill'
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
+import { t as translateNow, useT } from '@admin/i18n'
 import { PageCompare } from './PageCompare'
 import { ACTION_TONE, ACTION_WORD, changeKindLabel, treeChangeLines, isPageChange } from './reviewFormat'
 import styles from './BranchReviewPage.module.css'
@@ -24,14 +25,28 @@ interface ReviewChangeCardProps {
 }
 
 function describeConflicts(conflicts: readonly string[]): string {
-  if (conflicts.includes('(deleted)')) return 'Deleted on one side, changed on the other.'
+  if (conflicts.includes('(deleted)')) return translateNow('branch.review.conflictDeleted')
   const fields = conflicts.slice(0, 3).map((path) => path.replace(/^cells\./, '')).join(', ')
   return conflicts.length > 3
-    ? `Both sides changed ${fields} and ${conflicts.length - 3} more.`
-    : `Both sides changed ${fields}.`
+    ? translateNow('branch.review.conflictMore', { fields, count: conflicts.length - 3 })
+    : translateNow('branch.review.conflictBoth', { fields })
+}
+
+function schemaStatusLabel(status: MergeSchemaField['status']): string {
+  switch (status) {
+    case 'same':
+      return translateNow('branch.review.schemaStatus.same')
+    case 'new':
+      return translateNow('branch.review.schemaStatus.new')
+    case 'changed':
+      return translateNow('branch.review.schemaStatus.changed')
+    case 'removed':
+      return translateNow('branch.review.schemaStatus.removed')
+  }
 }
 
 function ConflictStrip({ change, resolution, canResolve, onResolve }: Omit<ReviewChangeCardProps, 'branchId'>) {
+  const t = useT()
   if (change.conflicts.length === 0) return null
   return (
     <div className={styles.conflictStrip} data-resolved={resolution ? 'true' : 'false'} data-testid={`review-conflict-${change.key}`}>
@@ -39,20 +54,20 @@ function ConflictStrip({ change, resolution, canResolve, onResolve }: Omit<Revie
       <span className={styles.conflictText}>
         <strong>
           {resolution
-            ? resolution === 'into' ? 'Resolved: keeping main.' : 'Resolved: taking the branch.'
-            : 'Conflict.'}
+            ? resolution === 'into' ? t('branch.review.resolvedKeepingMain') : t('branch.review.resolvedTakingBranch')
+            : t('branch.review.conflictLabel')}
         </strong>{' '}
         {describeConflicts(change.conflicts)}
-        {!canResolve && ' A branch manager decides which side wins.'}
+        {!canResolve && t('branch.review.managerDecides')}
       </span>
       {canResolve && (
         <SegmentedControl
           value={resolution}
           size="xs"
-          aria-label={`Resolve ${change.label}`}
+          aria-label={t('branch.resolveAria', { label: change.label })}
           options={[
-            { value: 'into', label: 'Keep main' },
-            { value: 'from', label: 'Take branch' },
+            { value: 'into', label: t('branch.review.keepMain') },
+            { value: 'from', label: t('branch.review.takeBranch') },
           ]}
           onChange={onResolve}
         />
@@ -64,15 +79,16 @@ function ConflictStrip({ change, resolution, canResolve, onResolve }: Omit<Revie
 const FIELD_PAGE_SIZE = 25
 
 function FieldTable({ fields, action }: { fields: MergeFieldChange[]; action: MergeChange['action'] }) {
+  const t = useT()
   const [visibleCount, setVisibleCount] = useState(FIELD_PAGE_SIZE)
-  if (fields.length === 0) return <p className={styles.cardEmpty}>No field-level difference to show.</p>
+  if (fields.length === 0) return <p className={styles.cardEmpty}>{t('branch.review.noFieldDiff')}</p>
   return (
     <table className={styles.fieldTable}>
       <thead>
         <tr>
-          <th>Field</th>
-          <th>Main</th>
-          <th>Branch</th>
+          <th>{t('branch.review.colField')}</th>
+          <th>{t('branch.compare.main')}</th>
+          <th>{t('branch.compare.branch')}</th>
         </tr>
       </thead>
       <tbody>
@@ -80,10 +96,10 @@ function FieldTable({ fields, action }: { fields: MergeFieldChange[]; action: Me
           <tr key={field.id} className={styles.fieldRow} data-changed="true" data-conflict={field.conflict ? 'true' : 'false'}>
             <td className={styles.fieldName}>{field.label}</td>
             <td className={styles.cellBefore}>
-              {field.before ?? <span className={styles.cellEmpty}>{action === 'create' ? 'none' : 'empty'}</span>}
+              {field.before ?? <span className={styles.cellEmpty}>{action === 'create' ? t('branch.review.cellNone') : t('branch.review.cellEmpty')}</span>}
             </td>
             <td className={styles.cellAfter}>
-              {field.after ?? <span className={styles.cellEmpty}>{action === 'delete' ? 'removed' : 'empty'}</span>}
+              {field.after ?? <span className={styles.cellEmpty}>{action === 'delete' ? t('branch.review.cellRemoved') : t('branch.review.cellEmpty')}</span>}
             </td>
           </tr>
         ))}
@@ -93,7 +109,7 @@ function FieldTable({ fields, action }: { fields: MergeFieldChange[]; action: Me
           <tr>
             <td colSpan={3}>
               <Button variant="ghost" size="sm" onClick={() => setVisibleCount(count => count + FIELD_PAGE_SIZE)}>
-                Show more changes ({fields.length - visibleCount} remaining)
+                {t('branch.review.showMore', { count: fields.length - visibleCount })}
               </Button>
             </td>
           </tr>
@@ -105,24 +121,25 @@ function FieldTable({ fields, action }: { fields: MergeFieldChange[]; action: Me
 
 function fieldLines(fields: MergeFieldChange[]): string[] {
   return fields.map((field) => {
-    if (field.before === null) return `${field.label}: set to “${field.after ?? ''}”`
-    if (field.after === null) return `${field.label}: cleared (was “${field.before}”)`
-    return `${field.label}: “${field.before}” → “${field.after}”`
+    if (field.before === null) return translateNow('branch.review.fieldSet', { field: field.label, value: field.after ?? '' })
+    if (field.after === null) return translateNow('branch.review.fieldCleared', { field: field.label, value: field.before })
+    return translateNow('branch.review.fieldChanged', { field: field.label, before: field.before, after: field.after })
   })
 }
 
 export function ReviewChangeCard({ branchId, change, resolution, canResolve, onResolve }: ReviewChangeCardProps) {
+  const t = useT()
   const { detail } = change
   const header = (
     <div className={styles.cardHead}>
       <TagPill label={changeKindLabel(change)} size="xs" />
       <strong className={detail.kind === 'file' ? styles.mono : undefined}>{change.label}</strong>
       {detail.kind === 'file' && detail.pathBefore && (
-        <span className={styles.cardPath}>was {detail.pathBefore}</span>
+        <span className={styles.cardPath}>{t('branch.review.wasPath', { path: detail.pathBefore })}</span>
       )}
       <span className={styles.spacer} />
       {detail.kind === 'file' && !detail.binary && <FileCounts before={detail.before ?? ''} after={detail.after ?? ''} />}
-      <TagPill label={ACTION_WORD[change.action]} size="xs" tone={ACTION_TONE[change.action]} />
+      <TagPill label={t(ACTION_WORD[change.action])} size="xs" tone={ACTION_TONE[change.action]} />
     </div>
   )
 
@@ -136,7 +153,7 @@ export function ReviewChangeCard({ branchId, change, resolution, canResolve, onR
         action={change.action}
         tree={detail.tree}
         fieldLines={fieldLines(detail.fields)}
-        mainLabel={change.conflicts.length > 0 ? 'Main, as it is now' : 'Main'}
+        mainLabel={change.conflicts.length > 0 ? t('branch.compare.mainNow') : t('branch.compare.main')}
       />
     )
   } else if (detail.kind === 'row') {
@@ -161,7 +178,7 @@ export function ReviewChangeCard({ branchId, change, resolution, canResolve, onR
               <span className={styles.schemaType}>{field.type}</span>
               <TagPill
                 className={styles.schemaStatus}
-                label={field.status === 'same' ? 'unchanged' : field.status}
+                label={schemaStatusLabel(field.status)}
                 size="xs"
                 muted={field.status === 'same'}
                 tone={field.status === 'new' ? 'success' : field.status === 'changed' ? 'warning' : field.status === 'removed' ? 'danger' : undefined}
@@ -174,7 +191,7 @@ export function ReviewChangeCard({ branchId, change, resolution, canResolve, onR
   } else if (detail.kind === 'site') {
     body = <FieldTable fields={detail.fields} action={change.action} />
   } else if (detail.binary) {
-    body = <p className={styles.cardEmpty}>Binary asset ({detail.fileType}); no text to compare.</p>
+    body = <p className={styles.cardEmpty}>{t('branch.review.binaryAsset', { type: detail.fileType })}</p>
   } else {
     body = <LineDiff before={detail.before ?? ''} after={detail.after ?? ''} />
   }

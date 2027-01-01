@@ -9,6 +9,7 @@
  */
 
 import { sha256Hex } from '@core/utils/sha256'
+import { t as translateNow } from '@admin/i18n'
 import { LLMS_DOCUMENT_PATH } from '@core/files/llmsDocument'
 import { nanoid } from 'nanoid'
 import type { StoreApi } from 'zustand'
@@ -555,7 +556,7 @@ export function buildSiteHelpers(
               return {
                 kind: 'site-document-kept',
                 path: LLMS_DOCUMENT_PATH,
-                message: 'Kept the existing llms.txt because it was created or edited locally.',
+                message: translateNow('site.import.warnings.llmsKept'),
               }
             }
             file.content = content

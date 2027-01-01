@@ -9,6 +9,7 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 /** Mirrors `SITE_WRITE_CAPABILITIES` in editor.ts — any holder can import HTML. */
 const SITE_WRITE_CAPABILITIES = [
@@ -19,10 +20,10 @@ const SITE_WRITE_CAPABILITIES = [
 
 export function getImportHtmlCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'editor.importHtml',
-      title: 'Import HTML',
-      subtitle: 'Parse HTML and insert as page nodes',
+      titleKey: 'spotlight.commands.importHtml.importHtml.title',
+      subtitleKey: 'spotlight.commands.importHtml.importHtml.subtitle',
       group: 'editor',
       iconName: 'code',
       keywords: ['import', 'html', 'paste', 'code'],
@@ -34,6 +35,6 @@ export function getImportHtmlCommands(): Command[] {
         const { useEditorStore } = await import('@site/store/store')
         useEditorStore.getState().openImportHtmlModal()
       },
-    },
+    }),
   ]
 }

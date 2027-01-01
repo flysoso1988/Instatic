@@ -37,6 +37,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import type { Breakpoint, Page } from '@core/page-tree'
+import { useT } from '@admin/i18n'
 import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
 import { CanvasComposedTree } from './CanvasComposedTree'
 import { BreakpointSelectionOverlay } from './BreakpointSelectionOverlay'
@@ -269,11 +270,16 @@ function LiveResizeHandle({
   onPointerUp,
   onPointerCancel,
 }: LiveResizeHandleProps) {
+  const t = useT()
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Resize live frame from ${side}`}
+      aria-label={t('site.canvas.liveSurface.resizeFrom', {
+        side: side === 'left'
+          ? t('site.canvas.liveSurface.sideLeft')
+          : t('site.canvas.liveSurface.sideRight'),
+      })}
       data-side={side}
       data-testid={`canvas-live-resize-${side}`}
       className={styles.resizeHandle}

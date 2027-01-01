@@ -50,13 +50,29 @@ import {
 import { cmsAdapter } from '@core/persistence/cms'
 import { applyFrameworkPreset } from '@core/framework'
 import { reconcileFrameworkClasses } from '@site/store/slices/site/framework/reconcile'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './OnboardingPanel.module.css'
 
 interface StepDef {
   id: OnboardingStepId
-  title: string
-  desc: string
-  cta: string
+  titleKey:
+    | 'dashboard.onboarding.steps.frameworkTitle'
+    | 'dashboard.onboarding.steps.homePageTitle'
+    | 'dashboard.onboarding.steps.emailTitle'
+    | 'dashboard.onboarding.steps.teamTitle'
+    | 'dashboard.onboarding.steps.pluginTitle'
+  descKey:
+    | 'dashboard.onboarding.steps.frameworkDesc'
+    | 'dashboard.onboarding.steps.homePageDesc'
+    | 'dashboard.onboarding.steps.emailDesc'
+    | 'dashboard.onboarding.steps.teamDesc'
+    | 'dashboard.onboarding.steps.pluginDesc'
+  ctaKey:
+    | 'dashboard.onboarding.steps.frameworkCta'
+    | 'dashboard.onboarding.steps.homePageCta'
+    | 'dashboard.onboarding.steps.emailCta'
+    | 'dashboard.onboarding.steps.teamCta'
+    | 'dashboard.onboarding.steps.pluginCta'
   icon: PixelArtIconComponent
   action:
     | { kind: 'navigate'; to: string }
@@ -66,41 +82,41 @@ interface StepDef {
 const STEPS: readonly StepDef[] = [
   {
     id: 'framework',
-    title: 'Choose your styling base',
-    desc: 'Start from Core Framework’s variables or its full set of utility classes, or leave it out and write your own CSS.',
-    cta: 'Choose',
+    titleKey: 'dashboard.onboarding.steps.frameworkTitle',
+    descKey: 'dashboard.onboarding.steps.frameworkDesc',
+    ctaKey: 'dashboard.onboarding.steps.frameworkCta',
     icon: CodeIcon,
     action: { kind: 'framework-import' },
   },
   {
     id: 'homePage',
-    title: 'Build and publish your home page',
-    desc: 'It starts empty. Add content in the site editor, then publish to put it live.',
-    cta: 'Open editor',
+    titleKey: 'dashboard.onboarding.steps.homePageTitle',
+    descKey: 'dashboard.onboarding.steps.homePageDesc',
+    ctaKey: 'dashboard.onboarding.steps.homePageCta',
     icon: FileTextSolidIcon,
     action: { kind: 'navigate', to: '/admin/site' },
   },
   {
     id: 'email',
-    title: 'Set up email',
-    desc: 'Connect a mail provider so password resets and invitations can be sent.',
-    cta: 'Set up email',
+    titleKey: 'dashboard.onboarding.steps.emailTitle',
+    descKey: 'dashboard.onboarding.steps.emailDesc',
+    ctaKey: 'dashboard.onboarding.steps.emailCta',
     icon: MailSolidIcon,
     action: { kind: 'navigate', to: '/admin/email' },
   },
   {
     id: 'team',
-    title: 'Invite your team',
-    desc: 'Add the people who work on this site and choose what each of them can do.',
-    cta: 'Invite a user',
+    titleKey: 'dashboard.onboarding.steps.teamTitle',
+    descKey: 'dashboard.onboarding.steps.teamDesc',
+    ctaKey: 'dashboard.onboarding.steps.teamCta',
     icon: UsersSolidIcon,
     action: { kind: 'navigate', to: '/admin/users?invite' },
   },
   {
     id: 'plugin',
-    title: 'Install a plugin',
-    desc: 'Upload a plugin to add features such as forms, analytics or commerce.',
-    cta: 'Open plugins',
+    titleKey: 'dashboard.onboarding.steps.pluginTitle',
+    descKey: 'dashboard.onboarding.steps.pluginDesc',
+    ctaKey: 'dashboard.onboarding.steps.pluginCta',
     icon: PackageSolidIcon,
     action: { kind: 'navigate', to: '/admin/plugins' },
   },
@@ -122,13 +138,8 @@ interface OnboardingPanelProps {
   onFrameworkImported: () => void
 }
 
-function stateLabel(state: StepState): string {
-  if (state === 'done') return 'Completed'
-  if (state === 'next') return 'Up next'
-  return 'Not started'
-}
-
 export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: OnboardingPanelProps) {
+  const t = useT()
   const navigate = useAdminNavigate()
   const [frameworkImportOpen, setFrameworkImportOpen] = useState(false)
 
@@ -140,7 +151,7 @@ export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: Onboa
     capabilities: { canRemove: true },
     apply: async (target) => {
       const loaded = await cmsAdapter.loadSite('default')
-      if (!loaded) throw new Error('Site is not ready yet — finish setup first.')
+      if (!loaded) throw new Error(translateNow('dashboard.onboarding.siteNotReady'))
       const { site, shellSeq } = loaded
       const next = applyFrameworkPreset(site.settings, target)
       site.settings.framework = next.framework
@@ -191,6 +202,12 @@ export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: Onboa
   const total = STEPS.length
   const allDone = done === total
 
+  function stateLabel(state: StepState): string {
+    if (state === 'done') return t('dashboard.onboarding.stepDone')
+    if (state === 'next') return t('dashboard.onboarding.stepNext')
+    return t('dashboard.onboarding.stepTodo')
+  }
+
   function runStep(step: StepDef) {
     if (step.action.kind === 'navigate') {
       navigate(step.action.to)
@@ -205,28 +222,26 @@ export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: Onboa
         <div className={styles.headBlock}>
           <LiquidProgressRing value={done} total={total} />
           <h2 className={styles.headTitle}>
-            {allDone ? 'You’re all set' : 'Finish setting up your site'}
+            {allDone ? t('dashboard.onboarding.allDoneTitle') : t('dashboard.onboarding.title')}
           </h2>
           <p className={styles.headDesc}>
-            {allDone
-              ? `${done} of ${total} steps complete. If Instatic is useful to you, a star helps others find it.`
-              : `${done} of ${total} steps complete. Take them in any order. Your site is live the moment you publish a page.`}
+            {t(allDone ? 'dashboard.onboarding.allDoneDesc' : 'dashboard.onboarding.desc', { done, total })}
           </p>
         </div>
         <div className={styles.headFoot}>
           {/* Not setup steps: nothing here counts toward progress. */}
           <Button variant="primary" size="sm" onClick={() => openExternal(GITHUB_URL)}>
             <StarSolidIcon size={11} aria-hidden="true" />
-            Star on GitHub
+            {t('dashboard.onboarding.star')}
           </Button>
           <Button variant="primary" size="sm" onClick={() => openExternal(PRO_URL)}>
             <SparklesSolidIcon size={11} aria-hidden="true" />
-            Explore Instatic Pro
+            {t('dashboard.onboarding.pro')}
           </Button>
         </div>
         <div className={styles.headDismiss}>
           <Button variant="secondary" size="sm" onClick={onDismiss}>
-            Dismiss
+            {t('dashboard.onboarding.dismiss')}
           </Button>
         </div>
       </header>
@@ -249,10 +264,10 @@ export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: Onboa
               </span>
               <div className={styles.stepBody}>
                 <div className={styles.stepTitle}>
-                  <span className={styles.stepIndex}>STEP {String(i + 1).padStart(2, '0')}</span>
-                  <span>{step.title}</span>
+                  <span className={styles.stepIndex}>{t('dashboard.onboarding.stepLabel', { number: String(i + 1).padStart(2, '0') })}</span>
+                  <span>{t(step.titleKey)}</span>
                 </div>
-                <div className={styles.stepDesc}>{step.desc}</div>
+                <div className={styles.stepDesc}>{t(step.descKey)}</div>
               </div>
               <div className={styles.stepCta}>
                 <span className={styles.stepHint} data-state={state}>
@@ -263,7 +278,7 @@ export function OnboardingPanel({ facts, onDismiss, onFrameworkImported }: Onboa
                   size="sm"
                   onClick={() => runStep(step)}
                 >
-                  {step.cta}
+                  {t(step.ctaKey)}
                   <ChevronRightIcon size={10} aria-hidden="true" />
                 </Button>
               </div>

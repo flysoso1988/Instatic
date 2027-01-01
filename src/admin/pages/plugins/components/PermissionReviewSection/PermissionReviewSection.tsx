@@ -48,6 +48,7 @@
  * what it says in the site's name.
  */
 import { Alert } from '@ui/components/Alert'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { lt as semverLt } from 'semver'
 import { Button } from '@ui/components/Button'
 import {
@@ -120,10 +121,10 @@ function mailTemplateStatus(
   return approved(before) === approved(template) ? 'existing' : 'changed'
 }
 
-const MAIL_TEMPLATE_BADGE: Record<MailTemplateStatus, string> = {
-  new: 'New',
-  changed: 'Changed',
-  existing: 'Already approved',
+const MAIL_TEMPLATE_BADGE: Record<MailTemplateStatus, TranslationKey> = {
+  new: 'plugins.permission.mailBadge.new',
+  changed: 'plugins.permission.mailBadge.changed',
+  existing: 'plugins.permission.mailBadge.existing',
 }
 
 type HostDiffStatus = 'new' | 'existing' | 'dropped'
@@ -169,17 +170,17 @@ function statusBadgeClass(status: PermissionDiffStatus): string {
   return styles.badgeDropped
 }
 
-function statusBadgeLabel(status: PermissionDiffStatus): string {
-  if (status === 'new') return 'New'
-  if (status === 'existing') return 'Already approved'
-  return 'No longer requested'
+function statusBadgeKey(status: PermissionDiffStatus): TranslationKey {
+  if (status === 'new') return 'plugins.permission.badgeNew'
+  if (status === 'existing') return 'plugins.permission.badgeExisting'
+  return 'plugins.permission.badgeDropped'
 }
 
-const APP_SCOPE_BADGE: Record<PluginAppScopeChange, { label: string; className: string }> = {
-  new: { label: 'New', className: styles.badgeNew },
-  changed: { label: 'Reworded', className: styles.badgeNew },
-  unchanged: { label: 'Unchanged', className: styles.badgeExisting },
-  removed: { label: 'Removed', className: styles.badgeDropped },
+const APP_SCOPE_BADGE: Record<PluginAppScopeChange, { labelKey: TranslationKey; className: string }> = {
+  new: { labelKey: 'plugins.permission.scopeBadge.new', className: styles.badgeNew },
+  changed: { labelKey: 'plugins.permission.scopeBadge.changed', className: styles.badgeNew },
+  unchanged: { labelKey: 'plugins.permission.scopeBadge.unchanged', className: styles.badgeExisting },
+  removed: { labelKey: 'plugins.permission.scopeBadge.removed', className: styles.badgeDropped },
 }
 
 /** The row tint the permission rows use, for an app scope's change. */
@@ -196,6 +197,7 @@ export function PermissionReviewSection({
   onCancel,
   onConfirm,
 }: PermissionReviewSectionProps) {
+  const t = useT()
   // Three cases, not two. `upgradeFromVersion` is now set whenever the plugin
   // is already installed, so compare it to tell an upgrade from a reinstall of
   // the same build — and from a downgrade, which the server refuses outright
@@ -237,7 +239,7 @@ export function PermissionReviewSection({
   const originGroups = [
     {
       kind: 'scripts',
-      phrase: 'May load scripts from',
+      phraseKey: 'plugins.permission.phraseScripts' as const,
       rows: diffHostList(
         pending.manifest.frontend?.origins?.scripts ?? [],
         pending.previousFrontendOrigins?.scripts,
@@ -246,7 +248,7 @@ export function PermissionReviewSection({
     },
     {
       kind: 'frames',
-      phrase: 'May embed frames from',
+      phraseKey: 'plugins.permission.phraseFrames' as const,
       rows: diffHostList(
         pending.manifest.frontend?.origins?.frames ?? [],
         pending.previousFrontendOrigins?.frames,
@@ -264,7 +266,7 @@ export function PermissionReviewSection({
         body: template.body,
         variables: template.variables,
       },
-      { 'site.name': 'Your site', 'site.url': '', ...sampleMailVariables(template.variables) },
+      { 'site.name': t('plugins.permission.sampleSiteName'), 'site.url': '', ...sampleMailVariables(template.variables) },
     ),
   }))
   const changedMailCount = isUpgrade ? mailTemplates.filter((row) => row.status !== 'existing').length : 0
@@ -288,72 +290,79 @@ export function PermissionReviewSection({
       <div>
         <h2 id="plugin-permissions-title">
           {isReinstall
-            ? `Reinstall ${pending.manifest.name}`
+            ? t('plugins.permission.headingReinstall', { name: pending.manifest.name })
             : isDowngrade
-              ? `Cannot downgrade ${pending.manifest.name}`
+              ? t('plugins.permission.headingDowngrade', { name: pending.manifest.name })
               : isUpgrade
-                ? `Update ${pending.manifest.name}`
-                : `Review ${pending.manifest.name}`}
+                ? t('plugins.permission.headingUpgrade', { name: pending.manifest.name })
+                : t('plugins.permission.headingReview', { name: pending.manifest.name })}
         </h2>
         <p>
           {isReinstall
-            ? `Version ${pending.manifest.version} is already installed. Reinstalling replaces its files in place and re-runs the plugin's lifecycle; settings and stored data are preserved.`
+            ? t('plugins.permission.descReinstall', { version: pending.manifest.version })
             : isDowngrade
-              ? `${pending.manifest.name} is installed at ${installedVersion}. Downgrades are refused — uninstall it first if you need to go back to ${pending.manifest.version}.`
+              ? t('plugins.permission.descDowngrade', {
+                  name: pending.manifest.name,
+                  installed: installedVersion ?? '',
+                  version: pending.manifest.version,
+                })
               : isUpgrade
-                ? `Updating from ${installedVersion} to ${pending.manifest.version}. Existing settings and stored data are preserved; the plugin runs its migrate hook before re-activating.`
+                ? t('plugins.permission.descUpgrade', {
+                    installed: installedVersion ?? '',
+                    version: pending.manifest.version,
+                  })
                 : rows.length > 0
-                  ? `${pending.manifest.name} requests access before activation.`
-                  : `${pending.manifest.name} is ready to install.`}
+                  ? t('plugins.permission.descRequestsAccess', { name: pending.manifest.name })
+                  : t('plugins.permission.descReady', { name: pending.manifest.name })}
         </p>
       </div>
 
       {runsUnsandboxedCode && (
         <Alert tone="danger" data-testid="unsandboxed-code-alert">
           <span>
-            This plugin runs its own JavaScript <strong>directly in the admin
-            window, outside the plugin sandbox</strong>
+            {t('plugins.permission.unsandboxedLead')}
+            <strong>{t('plugins.permission.unsandboxedStrong')}</strong>
             {hasEditorEntrypoint && hasAppPages
-              ? ' (an editor entrypoint and admin app pages)'
+              ? t('plugins.permission.unsandboxedBoth')
               : hasAppPages
-                ? ' (admin app pages)'
-                : ' (an editor entrypoint)'}
-            . That code has the same access as the admin UI itself — your
-            admin session, every admin API, and this browser tab. Only
-            continue if you trust the plugin author.
+                ? t('plugins.permission.unsandboxedPages')
+                : t('plugins.permission.unsandboxedEditor')}
+            {t('plugins.permission.unsandboxedTail')}
           </span>
         </Alert>
       )}
 
       {isUpgrade && newCount > 0 && (
         <Alert tone="warning" data-testid="permission-diff-alert">
-          This update requests <strong>{newCount} new permission{newCount === 1 ? '' : 's'}</strong>.
-          Review the highlighted rows below before continuing.
+          {t('plugins.permission.diffRequestsPrefix')}
+          <strong>{t('plugins.permission.diffCount', { count: newCount })}</strong>
+          {t('plugins.permission.diffRequestsSuffix')}
         </Alert>
       )}
 
       {withdrawnAppScopeCount > 0 && (
         <Alert tone="warning" data-testid="app-scope-diff-alert">
-          This {isReinstall ? 'reinstall' : 'update'} rewords or removes{' '}
+          {t('plugins.permission.scopeDiffBefore', {
+            action: isReinstall
+              ? t('plugins.permission.scopeActionReinstall')
+              : t('plugins.permission.scopeActionUpdate'),
+          })}
           <strong>
-            {withdrawnAppScopeCount} thing{withdrawnAppScopeCount === 1 ? '' : 's'} apps were allowed to do
-          </strong>{' '}
-          through the plugin. Members who allowed an app one of them are signed out of that app and will be
-          asked again, and it is taken off your registered apps until you give it back under Users, Site
-          members, Apps.
+            {t('plugins.permission.scopeDiffCount', { count: withdrawnAppScopeCount })}
+          </strong>
+          {t('plugins.permission.scopeDiffAfter')}
         </Alert>
       )}
 
       {isUpgrade && newCount === 0 && rows.length > 0 && !appScopesDiffer && (
         <Alert data-testid="permission-diff-noop">
-          No new permissions in this update.
+          {t('plugins.permission.noNew')}
         </Alert>
       )}
 
       {rows.length === 0 && (
         <Alert data-testid="permission-review-empty">
-          No permissions requested — this plugin is purely declarative and
-          gets no access to CMS data, editor state, or the network.
+          {t('plugins.permission.noPermissions')}
         </Alert>
       )}
 
@@ -370,7 +379,7 @@ export function PermissionReviewSection({
                 <strong>{permissionLabel(row.permission)}</strong>
                 {isUpgrade && (
                   <span className={`${styles.badge} ${statusBadgeClass(row.status)}`}>
-                    {statusBadgeLabel(row.status)}
+                    {t(statusBadgeKey(row.status))}
                   </span>
                 )}
               </div>
@@ -395,10 +404,9 @@ export function PermissionReviewSection({
             data-testid="permission-review-network-hosts"
           >
             <div className={styles.networkHeader}>
-              <strong>External hosts</strong>
+              <strong>{t('plugins.permission.externalHostsTitle')}</strong>
               <span className={styles.description}>
-                The plugin will connect to these hosts from the server and
-                from published pages. Hosts not listed here are blocked.
+                {t('plugins.permission.externalHostsDescription')}
               </span>
             </div>
             <ul className={styles.list}>
@@ -413,7 +421,7 @@ export function PermissionReviewSection({
                     <code>{row.host}</code>
                     {isUpgrade && (
                       <span className={`${styles.badge} ${statusBadgeClass(row.status)}`}>
-                        {statusBadgeLabel(row.status)}
+                        {t(statusBadgeKey(row.status))}
                       </span>
                     )}
                   </div>
@@ -427,10 +435,9 @@ export function PermissionReviewSection({
       {appScopeRows.length > 0 && (
         <div className={styles.networkSection} data-testid="permission-review-app-scopes">
           <div className={styles.networkHeader}>
-            <strong>Access for apps</strong>
+            <strong>{t('plugins.permission.appScopesTitle')}</strong>
             <span className={styles.description}>
-              An app a site member signs in to can be allowed to do these through the plugin. Nothing is
-              allowed until you give it to an app under Users, Site members, Apps, and the member agrees.
+              {t('plugins.permission.appScopesDescription')}
             </span>
           </div>
           <ul className={styles.list}>
@@ -446,12 +453,14 @@ export function PermissionReviewSection({
                   <span>{scope.description}</span>
                   {comparesAppScopes && (
                     <span className={`${styles.badge} ${APP_SCOPE_BADGE[scope.status].className}`}>
-                      {APP_SCOPE_BADGE[scope.status].label}
+                      {t(APP_SCOPE_BADGE[scope.status].labelKey)}
                     </span>
                   )}
                 </div>
                 {scope.was !== undefined && (
-                  <span className={styles.description}>Members allowed it as: {scope.was}</span>
+                  <span className={styles.description}>
+                    {t('plugins.permission.membersAllowedAs', { wording: scope.was })}
+                  </span>
                 )}
                 <span className={styles.description}>
                   <code>{`plugin:${pending.manifest.id}:${scope.name}`}</code>
@@ -468,16 +477,18 @@ export function PermissionReviewSection({
           data-testid="permission-review-frontend-origins"
         >
           <div className={styles.networkHeader}>
-            <strong>Third-party code on published pages</strong>
+            <strong>{t('plugins.permission.frontendOriginsTitle')}</strong>
             <span className={styles.description}>
-              Visitors' browsers may load code or frames from these hosts on
-              your published pages. Other hosts stay blocked.
+              {t('plugins.permission.frontendOriginsDescription')}
             </span>
           </div>
           {isUpgrade && newOriginCount > 0 && (
             <Alert tone="warning" data-testid="frontend-origins-diff-alert">
-              This update adds <strong>{newOriginCount} new third-party host{newOriginCount === 1 ? '' : 's'}</strong> on
-              published pages.
+              {t('plugins.permission.frontendOriginsAlertPrefix')}
+              <strong>
+                {t('plugins.permission.frontendOriginsAlertCount', { count: newOriginCount })}
+              </strong>
+              {t('plugins.permission.frontendOriginsAlertSuffix')}
             </Alert>
           )}
           <ul className={styles.list}>
@@ -492,18 +503,19 @@ export function PermissionReviewSection({
                 >
                   <div className={styles.label}>
                     <span>
-                      {group.phrase} <code>{row.host}</code>
+                      {t(group.phraseKey)} <code>{row.host}</code>
                     </span>
                     {isUpgrade && (
                       <span className={`${styles.badge} ${statusBadgeClass(row.status)}`}>
-                        {statusBadgeLabel(row.status)}
+                        {t(statusBadgeKey(row.status))}
                       </span>
                     )}
                   </div>
                   {row.host.startsWith('*.') && row.status !== 'dropped' && (
                     <span className={styles.wildcardWarning} data-testid="frontend-origin-wildcard-warning">
-                      Any subdomain of <code>{row.host.slice(2)}</code>, not one host. Approve it only if a
-                      single company controls every subdomain there.
+                      {t('plugins.permission.wildcardBefore')}
+                      <code>{row.host.slice(2)}</code>
+                      {t('plugins.permission.wildcardAfter')}
                     </span>
                   )}
                 </li>
@@ -517,19 +529,20 @@ export function PermissionReviewSection({
         <div className={styles.networkSection} data-testid="permission-review-mail-templates">
           <div className={styles.networkHeader}>
             <strong>
-              Adds {mailTemplates.length} email template{mailTemplates.length === 1 ? '' : 's'}
+              {t('plugins.permission.mailTemplatesCount', { count: mailTemplates.length })}
             </strong>
             <span className={styles.description}>
-              These are the only emails the plugin can send. They are sent from your site's address, and you
-              can reword each one under Email → Templates.
+              {t('plugins.permission.mailTemplatesDescription')}
             </span>
           </div>
           {changedMailCount > 0 && (
             <Alert tone="warning" data-testid="mail-templates-diff-alert">
               <span>
-                This update adds or changes{' '}
-                <strong>{changedMailCount} email template{changedMailCount === 1 ? '' : 's'}</strong>. Read the
-                highlighted ones before continuing.
+                {t('plugins.permission.mailTemplatesChangedPrefix')}
+                <strong>
+                  {t('plugins.permission.mailTemplatesChangedCount', { count: changedMailCount })}
+                </strong>
+                {t('plugins.permission.mailTemplatesChangedSuffix')}
               </span>
             </Alert>
           )}
@@ -546,17 +559,17 @@ export function PermissionReviewSection({
                   <span>{template.label}</span>
                   {isUpgrade && (
                     <span className={`${styles.badge} ${status === 'existing' ? styles.badgeExisting : styles.badgeNew}`}>
-                      {MAIL_TEMPLATE_BADGE[status]}
+                      {t(MAIL_TEMPLATE_BADGE[status])}
                     </span>
                   )}
                 </div>
                 <span className={styles.description}>{template.description}</span>
                 <details className={styles.mailPreview} open={isUpgrade && status !== 'existing'}>
-                  <summary>Read the email</summary>
+                  <summary>{t('plugins.permission.readEmail')}</summary>
                   <p className={styles.mailSubject}>{preview.subject}</p>
                   <iframe
                     className={styles.mailBody}
-                    title={`${template.label} email`}
+                    title={t('plugins.permission.emailFrameTitle', { label: template.label })}
                     sandbox=""
                     srcDoc={preview.html}
                   />
@@ -573,7 +586,7 @@ export function PermissionReviewSection({
           size="sm"
           onClick={onCancel}
         >
-          <span>Cancel</span>
+          <span>{t('common.cancel')}</span>
         </Button>
         <Button
           variant="primary"
@@ -587,19 +600,22 @@ export function PermissionReviewSection({
           <span>
             {uploading
               ? isReinstall
-                ? 'Reinstalling'
+                ? t('plugins.permission.actionReinstalling')
                 : isUpgrade
-                  ? 'Updating'
-                  : 'Installing'
+                  ? t('plugins.permission.actionUpdating')
+                  : t('plugins.permission.actionInstalling')
               : isDowngrade
-                ? 'Downgrade not allowed'
+                ? t('plugins.permission.downgradeNotAllowed')
                 : isReinstall
-                  ? `Reinstall ${pending.manifest.version}`
+                  ? t('plugins.permission.actionReinstallVersion', { version: pending.manifest.version })
                   : isUpgrade
                     ? newCount > 0 || changedMailCount > 0
-                      ? `Approve ${newCount + changedMailCount} new and update to ${pending.manifest.version}`
-                      : `Update to ${pending.manifest.version}`
-                    : 'Approve and Install'}
+                      ? t('plugins.permission.actionApproveAndUpdate', {
+                          count: newCount + changedMailCount,
+                          version: pending.manifest.version,
+                        })
+                      : t('plugins.permission.actionUpdateTo', { version: pending.manifest.version })
+                    : t('plugins.permission.actionApproveInstall')}
           </span>
         </Button>
       </div>

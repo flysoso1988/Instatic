@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
@@ -36,7 +37,10 @@ function singularFromPlural(value: string): string {
 }
 
 function errorMessage(err: unknown, noun: 'table' | 'collection'): string {
-  return getErrorMessage(err, `Could not create ${noun}`).replace(/^\[[^\]]+\]\s*/, '')
+  const fallback = translateNow(
+    noun === 'collection' ? 'data.newTable.createFailedCollection' : 'data.newTable.createFailedTable',
+  )
+  return getErrorMessage(err, fallback).replace(/^\[[^\]]+\]\s*/, '')
 }
 
 // ---------------------------------------------------------------------------
@@ -51,17 +55,17 @@ interface NewTableDialogProps {
   variant?: 'table' | 'collection'
 }
 
-const KIND_OPTIONS: ReadonlyArray<{ value: DataTableKind; label: string }> = [
-  { value: 'data', label: 'Data table' },
-  { value: 'postType', label: 'Post type' },
+const KIND_OPTIONS: ReadonlyArray<{ value: DataTableKind; labelKey: TranslationKey }> = [
+  { value: 'data', labelKey: 'data.newTable.kindDataTable' },
+  { value: 'postType', labelKey: 'data.newTable.kindPostType' },
 ]
 
-const KIND_DESCRIPTIONS: Record<DataTableKind, string> = {
-  data: 'A grid of structured records — products, FAQs, team members, etc.',
-  postType: 'Authored content with title, body, slug, and publish workflow.',
-  page: 'System table for page content (managed internally).',
-  component: 'System table for visual component definitions (managed internally).',
-  layout: 'System table for saved layout snapshots (managed internally).',
+const KIND_DESCRIPTIONS: Record<DataTableKind, TranslationKey> = {
+  data: 'data.newTable.kindDataDesc',
+  postType: 'data.newTable.kindPostTypeDesc',
+  page: 'data.newTable.kindPageDesc',
+  component: 'data.newTable.kindComponentDesc',
+  layout: 'data.newTable.kindLayoutDesc',
 }
 
 const FORM_ID = 'new-table-dialog-form'
@@ -78,6 +82,7 @@ export function NewTableDialog({
   tables,
   variant = 'table',
 }: NewTableDialogProps) {
+  const t = useT()
   const isCollection = variant === 'collection'
   const initialKind: DataTableKind = isCollection ? 'postType' : 'data'
   const [name, setName] = useState('')
@@ -121,6 +126,7 @@ export function NewTableDialog({
   const primaryFieldId = primaryFieldsByKind[editableKind]
 
   const canCreate = Boolean(trimmedName && effectiveSlug && fields.length > 0 && primaryFieldId && !saving)
+  const kindOptions = KIND_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))
 
   function resetForm() {
     setName('')
@@ -175,7 +181,9 @@ export function NewTableDialog({
       console.error(`[NewTableDialog] ${isCollection ? 'Collection' : 'Table'} creation failed:`, err)
       pushToast({
         kind: 'error',
-        title: isCollection ? 'Collection creation failed' : 'Table creation failed',
+        title: translateNow(
+          isCollection ? 'data.newTable.collectionCreateFailedTitle' : 'data.newTable.tableCreateFailedTitle',
+        ),
         body: message,
         location: isCollection ? 'content-workspace' : 'data-workspace',
       })
@@ -187,8 +195,8 @@ export function NewTableDialog({
     <Dialog
       open={open}
       onClose={handleClose}
-      title={isCollection ? 'New collection' : 'New table'}
-      eyebrow="Data model"
+      title={t(isCollection ? 'data.newTable.titleCollection' : 'data.newTable.titleTable')}
+      eyebrow={t('data.newTable.eyebrow')}
       size="2xl"
       initialFocusRef={inputRef}
       className={styles.dialog}
@@ -196,7 +204,7 @@ export function NewTableDialog({
       footer={
         <>
           <Button variant="ghost" size="sm" type="button" onClick={handleClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -205,7 +213,7 @@ export function NewTableDialog({
             form={FORM_ID}
             disabled={!canCreate}
           >
-            {saving ? 'Creating…' : 'Create'}
+            {saving ? t('data.newTable.creating') : t('data.newTable.create')}
           </Button>
         </>
       }
@@ -218,24 +226,24 @@ export function NewTableDialog({
                 <div className={styles.kindPicker}>
                   <SegmentedControl
                     value={kind}
-                    options={KIND_OPTIONS}
+                    options={kindOptions}
                     onChange={setKind}
                     fullWidth
-                    aria-label="Table kind"
+                    aria-label={t('data.newTable.kindAria')}
                   />
-                  <span className={styles.caption}>{KIND_DESCRIPTIONS[kind]}</span>
+                  <span className={styles.caption}>{t(KIND_DESCRIPTIONS[kind])}</span>
                 </div>
               )}
 
               <div className={styles.field}>
-                <label htmlFor={nameId} className={styles.label}>Name</label>
+                <label htmlFor={nameId} className={styles.label}>{t('data.table.name')}</label>
                 <Input
                   id={nameId}
                   ref={inputRef}
                   fieldSize="sm"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  placeholder="Projects"
+                  placeholder={t('data.newTable.namePlaceholder')}
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -243,7 +251,7 @@ export function NewTableDialog({
 
               {kind === 'postType' && (
                 <div className={styles.field}>
-                  <label htmlFor={slugId} className={styles.label}>Slug</label>
+                  <label htmlFor={slugId} className={styles.label}>{t('data.table.slug')}</label>
                   <Input
                     id={slugId}
                     fieldSize="sm"
@@ -252,17 +260,17 @@ export function NewTableDialog({
                       setSlugTouched(true)
                       setSlug(slugify(event.target.value))
                     }}
-                    placeholder={SLUG_PLACEHOLDER}
+                    placeholder={t('data.newTable.slugPlaceholder')}
                     autoComplete="off"
                     spellCheck={false}
                   />
                   <span className={styles.caption}>
                     {slugTouched
-                      ? `Entry URLs use /${effectiveSlug || SLUG_PLACEHOLDER}/…`
-                      : 'Generated from the name; edit to change entry URLs.'}
+                      ? t('data.newTable.slugUrlHint', { slug: effectiveSlug || SLUG_PLACEHOLDER })
+                      : t('data.newTable.slugGeneratedHint')}
                   </span>
                   <div className={styles.routePreview}>
-                    <span>Entry URL pattern</span>
+                    <span>{t('data.newTable.urlPattern')}</span>
                     <code>/{effectiveSlug || SLUG_PLACEHOLDER}/entry-slug</code>
                   </div>
                 </div>
@@ -270,7 +278,7 @@ export function NewTableDialog({
 
               <div className={styles.labelGrid}>
                 <div className={styles.field}>
-                  <label htmlFor={singularId} className={styles.label}>Singular label</label>
+                  <label htmlFor={singularId} className={styles.label}>{t('data.table.singularLabel')}</label>
                   <Input
                     id={singularId}
                     fieldSize="sm"
@@ -279,13 +287,13 @@ export function NewTableDialog({
                       setSingularTouched(true)
                       setSingularLabel(event.target.value)
                     }}
-                    placeholder="Project"
+                    placeholder={t('data.newTable.singularPlaceholder')}
                     autoComplete="off"
                     spellCheck={false}
                   />
                 </div>
                 <div className={styles.field}>
-                  <label htmlFor={pluralId} className={styles.label}>Plural label</label>
+                  <label htmlFor={pluralId} className={styles.label}>{t('data.table.pluralLabel')}</label>
                   <Input
                     id={pluralId}
                     fieldSize="sm"
@@ -294,7 +302,7 @@ export function NewTableDialog({
                       setPluralTouched(true)
                       setPluralLabel(event.target.value)
                     }}
-                    placeholder="Projects"
+                    placeholder={t('data.newTable.namePlaceholder')}
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -318,7 +326,7 @@ export function NewTableDialog({
                 }))
               }
             }}
-            title="Record structure"
+            title={t('data.newTable.recordStructure')}
             primaryFieldId={primaryFieldId}
             onPrimaryFieldChange={(fieldId) => {
               setPrimaryFieldsByKind((current) => ({

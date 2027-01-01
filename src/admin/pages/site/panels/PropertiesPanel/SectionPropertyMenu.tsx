@@ -6,20 +6,23 @@ import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { cssPropertyLabel, getCSSPropertyDefaultValue } from './cssControlTypes'
 import { EFFECT_KINDS, EFFECT_LABELS, NEW_BLUR, NEW_SHADOW, changeShadow, readBlur, writeBlur } from './effectsModel'
 import { hasStyleValue } from './styleValueUtils'
+import { useT } from '@admin/i18n'
 
 interface SectionPropertyMenuProps {
   sectionTitle: string
+  isEffects: boolean
   properties: ReadonlyArray<keyof CSSPropertyBag>
   currentStyles: Record<string, unknown>
   storedStyles: Record<string, unknown>
   onAdd: (property: keyof CSSPropertyBag, value: string | number) => void
 }
 
-export function SectionPropertyMenu({ sectionTitle, properties, currentStyles, storedStyles, onAdd }: SectionPropertyMenuProps) {
+export function SectionPropertyMenu({ sectionTitle, isEffects, properties, currentStyles, storedStyles, onAdd }: SectionPropertyMenuProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const available = properties.filter((prop) => !hasStyleValue(storedStyles[prop]))
-  const label = `Add ${sectionTitle.toLowerCase()} property`
+  const label = t('site.properties.propertyMenu.addProperty', { section: sectionTitle.toLowerCase() })
   return (
     <>
       <Button
@@ -31,7 +34,7 @@ export function SectionPropertyMenu({ sectionTitle, properties, currentStyles, s
         tooltip={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={available.length === 0 && sectionTitle !== 'Effects'}
+        disabled={available.length === 0 && !isEffects}
         onClick={() => setOpen(!open)}
       >
         <PlusIcon size={14} />
@@ -41,10 +44,10 @@ export function SectionPropertyMenu({ sectionTitle, properties, currentStyles, s
           anchorRef={trigger}
           triggerRef={trigger}
           align="end"
-          ariaLabel={`${sectionTitle} properties`}
+          ariaLabel={t('site.properties.propertyMenu.listAria', { section: sectionTitle })}
           onClose={() => setOpen(false)}
         >
-          {sectionTitle === 'Effects' && EFFECT_KINDS.map((kind) => {
+          {isEffects && EFFECT_KINDS.map((kind) => {
             const shadow = kind === 'dropShadow' || kind === 'innerShadow'
             const prop = shadow ? 'boxShadow' : kind === 'layerBlur' ? 'filter' : 'backdropFilter'
             return (
@@ -56,7 +59,7 @@ export function SectionPropertyMenu({ sectionTitle, properties, currentStyles, s
                   if (value) onAdd(prop, value)
                   setOpen(false)
                 }}>
-                {EFFECT_LABELS[kind]}
+                {t(EFFECT_LABELS[kind])}
               </ContextMenuItem>
             )
           })}

@@ -9,6 +9,7 @@
  * `/slug` subtitle (post-type tables), with a status dot for postType.
  */
 import type { CSSProperties, ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Checkbox } from '@ui/components/Checkbox'
 import { cn } from '@ui/cn'
@@ -80,9 +81,10 @@ export function DataGridRow({
   primaryStickyLeft,
   checkboxStickyLeft,
 }: DataGridRowProps): ReactElement {
+  const t = useT()
   const isPostType = table.kind === 'postType'
 
-  const primaryActionLabel = isPostType ? 'Edit in Content' : 'Open'
+  const primaryActionLabel = isPostType ? t('data.actions.editInContent') : t('data.actions.open')
   const PrimaryActionIcon = isPostType ? EditSolidIcon : OpenSolidIcon
 
   // Resolve primary title + subtitle.
@@ -119,7 +121,7 @@ export function DataGridRow({
           boxSize="sm"
           checked={checked}
           onCheckedChange={onCheckedChange}
-          aria-label={checked ? `Deselect row ${row.id}` : `Select row ${row.id}`}
+          aria-label={checked ? t('data.grid.deselectRow', { id: row.id }) : t('data.grid.selectRow', { id: row.id })}
         />
       </div>
 
@@ -139,7 +141,7 @@ export function DataGridRow({
                 <span
                   className={styles.statusDot}
                   data-status={row.status}
-                  aria-label={`Status: ${row.status}`}
+                  aria-label={t('data.grid.statusAria', { status: row.status })}
                 />
               )}
               <span className={styles.primaryStack}>
@@ -200,8 +202,8 @@ export function DataGridRow({
               variant="ghost"
               size="xs"
               iconOnly
-              aria-label="Delete row"
-              tooltip="Delete row"
+              aria-label={t('data.actions.deleteRow')}
+              tooltip={t('data.actions.deleteRow')}
               tone="danger"
               dangerHover
               onClick={(e) => {

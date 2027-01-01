@@ -21,6 +21,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
 } from 'react'
+import { useT } from '@admin/i18n'
 import type {
   DataRow,
   DataRowStatus,
@@ -103,6 +104,7 @@ export function DataGrid({
   onSetRowStatus,
   onExportRows,
 }: DataGridProps): ReactElement {
+  const t = useT()
   const isPostType = table.kind === 'postType'
   const isPageTable = table.kind === 'page'
   // Posts, Pages and Components all share the published/draft/archived
@@ -338,7 +340,7 @@ export function DataGrid({
       {error != null && (
         <div role="alert" className={styles.errorState}>
           <p className={styles.errorText}>{error}</p>
-          <p className={styles.errorHint}>Check your connection and try again.</p>
+          <p className={styles.errorHint}>{t('data.grid.errorHint')}</p>
         </div>
       )}
 
@@ -350,7 +352,7 @@ export function DataGrid({
             role="grid"
             className={styles.grid}
             style={gridStyle}
-            aria-label={`${table.pluralLabel} data grid`}
+            aria-label={t('data.grid.ariaLabel', { table: table.pluralLabel })}
             aria-rowcount={rowCount}
             aria-busy={loading}
           >

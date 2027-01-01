@@ -99,6 +99,25 @@ export const DEFAULT_MODULE_INSERTER_PREFERENCE: ModuleInserterPreference = {
 }
 
 // ---------------------------------------------------------------------------
+// Admin UI locale
+// ---------------------------------------------------------------------------
+
+/**
+ * Locale codes the admin interface ships catalogs for. Kept in `@core` so the
+ * user-preference wire schema (validated on both server and client) and the
+ * admin i18n runtime share one source of truth.
+ */
+export const ADMIN_LOCALES = ['en', 'zh-CN'] as const
+
+export type AdminLocale = (typeof ADMIN_LOCALES)[number]
+
+const LocalePreferenceSchema = Type.Object({
+  locale: Type.Union(ADMIN_LOCALES.map((locale) => Type.Literal(locale))),
+})
+
+export type LocalePreference = Static<typeof LocalePreferenceSchema>
+
+// ---------------------------------------------------------------------------
 // Whitelist
 // ---------------------------------------------------------------------------
 
@@ -117,6 +136,7 @@ export const DEFAULT_MODULE_INSERTER_PREFERENCE: ModuleInserterPreference = {
 export const USER_PREFERENCE_KEYS = [
   'dashboard-layout',
   'module-inserter',
+  'locale',
 ] as const
 
 export type UserPreferenceKey = (typeof USER_PREFERENCE_KEYS)[number]
@@ -130,6 +150,7 @@ export type UserPreferenceKey = (typeof USER_PREFERENCE_KEYS)[number]
 export const USER_PREFERENCE_SCHEMAS = {
   'dashboard-layout': DashboardLayoutSchema,
   'module-inserter': ModuleInserterPreferenceSchema,
+  locale: LocalePreferenceSchema,
 } as const satisfies Record<UserPreferenceKey, TSchema>
 
 type UserPreferenceValue<K extends UserPreferenceKey> = Static<

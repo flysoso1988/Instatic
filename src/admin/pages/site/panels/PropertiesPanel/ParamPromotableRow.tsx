@@ -26,6 +26,7 @@ import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
 import { LinkIcon } from 'pixel-art-icons/icons/link'
 import type { VCParam } from '@core/visualComponents'
+import { useT } from '@admin/i18n'
 import styles from './ParamPromotableRow.module.css'
 
 // ---------------------------------------------------------------------------
@@ -61,6 +62,7 @@ export function ParamPromotableRow({
   isOverride,
   onChange,
 }: ParamPromotableRowProps) {
+  const t = useT()
   const [exposeOpen, setExposeOpen] = useState(false)
   const [newParamName, setNewParamName] = useState(propKey)
   const [newParamNameError, setNewParamNameError] = useState<string | null>(null)
@@ -218,8 +220,8 @@ export function ParamPromotableRow({
         variant="ghost"
         size="micro"
         iconOnly
-        aria-label={`Expose ${propKey} as param`}
-        tooltip="Expose as component param"
+        aria-label={t('site.properties.paramPromotable.exposeAria', { propKey })}
+        tooltip={t('site.properties.paramPromotable.exposeTooltip')}
         onClick={() => setExposeOpen((o) => !o)}
         className={styles.exposeButton}
       >
@@ -229,7 +231,7 @@ export function ParamPromotableRow({
       {exposeOpen && (
         <div
           role="menu"
-          aria-label={`${propKey} param binding`}
+          aria-label={t('site.properties.paramPromotable.bindingMenuAria', { propKey })}
           className={styles.exposeMenu}
           tabIndex={-1}
           onKeyDown={(e) => {
@@ -239,7 +241,7 @@ export function ParamPromotableRow({
           {/* Bind to existing compatible param */}
           {compatibleParams.length > 0 && (
             <div className={styles.exposeMenuSection}>
-              <span className={styles.exposeMenuLabel}>Bind to param</span>
+              <span className={styles.exposeMenuLabel}>{t('site.properties.paramPromotable.bindToParam')}</span>
               {compatibleParams.map((param) => (
                 <Button
                   key={param.id}
@@ -262,15 +264,15 @@ export function ParamPromotableRow({
 
           {/* Create new param */}
           <div className={styles.exposeMenuSection}>
-            <span className={styles.exposeMenuLabel}>Create param</span>
+            <span className={styles.exposeMenuLabel}>{t('site.properties.paramPromotable.createParam')}</span>
             <div className={styles.createParamForm}>
               <Input
                 fieldSize="xs"
                 value={newParamName}
-                placeholder="paramName"
+                placeholder={t('site.properties.paramPromotable.paramNamePlaceholder')}
                 onChange={handleNewParamNameChange}
                 onKeyDown={handleCreateParamKeyDown}
-                aria-label="New param name"
+                aria-label={t('site.properties.paramPromotable.newParamNameAria')}
                 invalid={!!newParamNameError}
                 autoFocus
               />
@@ -286,7 +288,7 @@ export function ParamPromotableRow({
                   onClick={handleCreateParam}
                   disabled={!!newParamNameError || !newParamName}
                 >
-                  Add param
+                  {t('site.properties.paramPromotable.addParam')}
                 </Button>
               </div>
             </div>

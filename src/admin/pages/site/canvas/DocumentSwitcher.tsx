@@ -12,6 +12,7 @@
  */
 
 import { type CSSProperties } from 'react'
+import { useT } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import { isTemplatePage } from '@core/templates'
 import { Select } from '@ui/components/Select'
@@ -37,6 +38,7 @@ const MAX_SWITCHER_PX = 180
 const CHEVRON_ALLOWANCE_PX = 20
 
 export function DocumentSwitcher({ current }: { current: DocumentSwitcherCurrent }) {
+  const t = useT()
   const pages = useEditorStore((s) => s.site?.pages ?? null)
   const components = useEditorStore((s) => s.site?.visualComponents ?? null)
   const openPageInCanvas = useEditorStore((s) => s.openPageInCanvas)
@@ -72,26 +74,30 @@ export function DocumentSwitcher({ current }: { current: DocumentSwitcherCurrent
         menuMinWidth={220}
         value=""
         placeholder={current.label}
-        aria-label="Switch document"
+        aria-label={t('site.canvas.switcher.aria')}
         data-testid="document-switcher"
         onChange={(event) => handleChange(event.target.value)}
       >
         {regularPages.length > 0 && (
-          <optgroup label="Pages">
+          <optgroup label={t('site.canvas.switcher.pages')}>
             {regularPages.map((p) => (
-              <option key={p.id} value={`page:${p.id}`}>{p.title || p.slug || 'Untitled page'}</option>
+              <option key={p.id} value={`page:${p.id}`}>
+                {p.title || p.slug || t('site.canvas.switcher.untitledPage')}
+              </option>
             ))}
           </optgroup>
         )}
         {templates.length > 0 && (
-          <optgroup label="Templates">
+          <optgroup label={t('site.canvas.switcher.templates')}>
             {templates.map((p) => (
-              <option key={p.id} value={`page:${p.id}`}>{p.title || p.slug || 'Untitled template'}</option>
+              <option key={p.id} value={`page:${p.id}`}>
+                {p.title || p.slug || t('site.canvas.switcher.untitledTemplate')}
+              </option>
             ))}
           </optgroup>
         )}
         {vcs.length > 0 && (
-          <optgroup label="Components">
+          <optgroup label={t('site.canvas.switcher.components')}>
             {vcs.map((c) => (
               <option key={c.id} value={`vc:${c.id}`}>{c.name}</option>
             ))}

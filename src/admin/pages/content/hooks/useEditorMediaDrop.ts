@@ -27,6 +27,7 @@ import type { Editor } from '@tiptap/core'
 import { MEDIA_UPLOAD_PLACEHOLDER_NAME } from '../nodes/MediaUploadPlaceholder'
 import type { MediaUploadKind } from '../nodes/MediaUploadPlaceholderTypes'
 import { mediaKindOf, uploadMediaInline } from './uploadMediaInline'
+import { t as translateNow } from '@admin/i18n'
 import { getErrorMessage } from '@core/utils/errorMessage'
 
 interface PendingUpload {
@@ -156,7 +157,7 @@ export function useEditorMediaDrop(editorRef: { current: Editor | null }): UseEd
           finalisePending(uploadId)
           return
         }
-        const message = getErrorMessage(err, 'Upload failed')
+        const message = getErrorMessage(err, translateNow('content.errors.uploadFailed'))
         updatePlaceholder(editor, uploadId, { status: 'failed', error: message, progress: 1 })
         // Keep the preview URL alive so the failed-state thumbnail still
         // renders. The user clicks the X to dismiss → that path revokes.

@@ -7,11 +7,11 @@
  */
 import { useEffect, useState } from 'react'
 import { ArchiveRestoreSolidIcon } from 'pixel-art-icons/icons/archive-restore-solid'
+import { t as translateNow, useFormat, useT, type TFunction } from '@admin/i18n'
 import type { DataRow, DataRowVersionSummary } from '@core/data/schemas'
 import { isAbortError } from '@core/http'
 import { listCmsDataRowVersions, restoreCmsDataRowVersion } from '@core/persistence'
 import { getErrorMessage } from '@core/utils/errorMessage'
-import { formatRelativeTimeAgo } from '@core/utils/relativeTime'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { Skeleton } from '@ui/components/Skeleton'
@@ -31,14 +31,50 @@ interface VersionHistoryDialogProps {
   onRestored?: (row: DataRow) => void
 }
 
-function publishedLabel(version: DataRowVersionSummary): string {
+type FormatDate = (
+  value: Date | number | string,
+  options?: Intl.DateTimeFormatOptions,
+) => string
+
+function publishedAge(epochMs: number, t: TFunction, formatDate: FormatDate): string {
+  const minutes = Math.floor((Date.now() - epochMs) / 60_000)
+  if (minutes < 1) return t('shared.versionHistory.relative.justNow')
+  if (minutes < 60) return t('shared.versionHistory.relative.minutesAgo', { count: minutes })
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t('shared.versionHistory.relative.hoursAgo', { count: hours })
+  const days = Math.floor(hours / 24)
+  if (days < 7) return t('shared.versionHistory.relative.daysAgo', { count: days })
+  return formatDate(epochMs)
+}
+
+function publishedLabel(
+  version: DataRowVersionSummary,
+  t: TFunction,
+  formatDate: FormatDate,
+): string {
   const when = new Date(version.publishedAt)
-  const absolute = Number.isNaN(when.getTime()) ? '' : when.toLocaleString()
-  const by = version.publishedByName ? ` by ${version.publishedByName}` : ''
-  return `Published ${formatRelativeTimeAgo(when.getTime())}${by}${absolute ? ` · ${absolute}` : ''}`
+  const valid = !Number.isNaN(when.getTime())
+  const relative = valid ? publishedAge(when.getTime(), t, formatDate) : ''
+  const absolute = valid
+    ? formatDate(when, {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+      })
+    : ''
+  const by = version.publishedByName
+    ? t('shared.versionHistory.publishedBy', { name: version.publishedByName })
+    : ''
+  const published = t('shared.versionHistory.publishedWhen', { when: relative })
+  return `${published}${by}${absolute ? ` · ${absolute}` : ''}`
 }
 
 export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRestored }: VersionHistoryDialogProps) {
+  const t = useT()
+  const format = useFormat()
   const [versions, setVersions] = useState<DataRowVersionSummary[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -53,7 +89,7 @@ export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRes
       .catch((err: unknown) => {
         if (isAbortError(err) || controller.signal.aborted) return
         console.error('[versions] failed to load version history:', err)
-        setLoadError(getErrorMessage(err, 'Could not load version history'))
+        setLoadError(getErrorMessage(err, translateNow('shared.versionHistory.loadFailed')))
       })
     return () => controller.abort()
   }, [rowId])
@@ -67,12 +103,19 @@ export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRes
       onClose()
       pushToast({
         kind: 'success',
-        title: `Restored version ${version.versionNumber}`,
-        body: `The ${entityLabel} draft now matches version ${version.versionNumber}. Publish or merge when you're ready.`,
+        title: translateNow('shared.versionHistory.restoredTitle', { number: version.versionNumber }),
+        body: translateNow('shared.versionHistory.restoredBody', {
+          entity: entityLabel,
+          number: version.versionNumber,
+        }),
       })
     } catch (err) {
       console.error('[versions] restore failed:', err)
-      pushToast({ kind: 'error', title: 'Could not restore the version', body: getErrorMessage(err, 'Unknown version error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('shared.versionHistory.restoreFailed'),
+        body: getErrorMessage(err, translateNow('shared.versionHistory.restoreFailedFallback')),
+      })
     } finally {
       setRestoring(null)
       setConfirming(null)
@@ -83,51 +126,62 @@ export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRes
     <Dialog
       open
       onClose={onClose}
-      title="Version history"
+      title={t('shared.versionHistory.title')}
       eyebrow={title ?? undefined}
       size="md"
       footer={(
         <Button variant="primary" size="sm" type="button" onClick={onClose}>
-          Done
+          {t('common.done')}
         </Button>
       )}
     >
       {loadError ? (
         <p className={styles.error} role="alert">{loadError}</p>
       ) : !versions ? (
-        <div className={styles.loading} aria-busy="true" aria-label="Loading versions">
+        <div
+          className={styles.loading}
+          aria-busy="true"
+          aria-label={t('shared.versionHistory.loading')}
+        >
           <Skeleton width="70%" height={14} radius={999} />
           <Skeleton width="55%" height={14} radius={999} />
         </div>
       ) : versions.length === 0 ? (
         <p className={styles.empty} data-testid="version-history-empty">
-          This {entityLabel} has not been published yet, so there is nothing to restore.
+          {t('shared.versionHistory.empty', { entity: entityLabel })}
         </p>
       ) : (
-        <ul className={styles.list} aria-label="Published versions" data-testid="version-history-list">
+        <ul
+          className={styles.list}
+          aria-label={t('shared.versionHistory.listAria')}
+          data-testid="version-history-list"
+        >
           {versions.map((version, index) => {
             const isLatest = index === 0
             const isConfirming = confirming === version.id
+            const published = publishedLabel(version, t, format.date)
             return (
               <li key={version.id} className={cn(styles.row, isConfirming && styles.rowConfirm)} data-testid={`version-row-${version.versionNumber}`}>
                 <span className={styles.icon} aria-hidden="true"><ArchiveRestoreSolidIcon size={12} /></span>
                 <span className={styles.main}>
                   <span className={styles.label}>
-                    Version {version.versionNumber}
-                    {isLatest && <TagPill label="Latest" size="xs" className={styles.pill} />}
+                    {t('shared.versionHistory.versionLabel', { number: version.versionNumber })}
+                    {isLatest && (
+                      <TagPill label={t('shared.versionHistory.latest')} size="xs" className={styles.pill} />
+                    )}
                   </span>
                   <span className={styles.meta}>
                     {isConfirming
-                      ? `Replace the current draft with version ${version.versionNumber}? Unpublished edits on the draft are lost.`
+                      ? t('shared.versionHistory.confirmReplace', { number: version.versionNumber })
                       : version.restorable
-                        ? publishedLabel(version)
-                        : `${publishedLabel(version)} · Its content is no longer stored, so it can't be restored.`}
+                        ? published
+                        : `${published} · ${t('shared.versionHistory.notRestorable')}`}
                   </span>
                 </span>
                 {isConfirming ? (
                   <span className={styles.actions}>
                     <Button variant="ghost" size="xs" type="button" onClick={() => setConfirming(null)} disabled={restoring !== null}>
-                      Cancel
+                      {t('common.cancel')}
                     </Button>
                     <Button
                       variant="primary"
@@ -137,7 +191,7 @@ export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRes
                       data-testid={`version-restore-confirm-${version.versionNumber}`}
                       onClick={() => { void restore(version) }}
                     >
-                      Restore
+                      {t('shared.versionHistory.restore')}
                     </Button>
                   </span>
                 ) : (
@@ -149,7 +203,7 @@ export function VersionHistoryDialog({ rowId, entityLabel, title, onClose, onRes
                     disabled={!version.restorable}
                     onClick={() => setConfirming(version.id)}
                   >
-                    Restore
+                    {t('shared.versionHistory.restore')}
                   </Button>
                 )}
               </li>

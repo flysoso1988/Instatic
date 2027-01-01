@@ -6,6 +6,7 @@
  * falls outside both buckets (manually inserted, future upload pipeline, etc.)
  * we still render something useful instead of breaking the window.
  */
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { ImagesSolidIcon } from 'pixel-art-icons/icons/images-solid'
 import { ExternalLinkSolidIcon } from 'pixel-art-icons/icons/external-link-solid'
@@ -18,19 +19,20 @@ interface FallbackViewerProps {
 }
 
 export function FallbackViewer({ publicPath, filename, mimeType }: FallbackViewerProps) {
+  const t = useT()
   return (
     <div className={styles.root}>
       <ImagesSolidIcon size={48} />
       <p className={styles.title}>{filename}</p>
-      <p className={styles.meta}>{mimeType || 'Unknown type'}</p>
+      <p className={styles.meta}>{mimeType || t('media.viewer.unknownType')}</p>
       <Button
         variant="secondary"
         size="sm"
         onClick={() => window.open(publicPath, '_blank', 'noopener,noreferrer')}
-        aria-label={`Open ${filename} in a new tab`}
+        aria-label={t('media.viewer.openInNewTabAria', { name: filename })}
       >
         <ExternalLinkSolidIcon size={13} />
-        <span>Open in new tab</span>
+        <span>{t('media.viewer.openInNewTab')}</span>
       </Button>
     </div>
   )

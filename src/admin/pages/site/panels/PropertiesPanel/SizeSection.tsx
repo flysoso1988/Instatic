@@ -7,6 +7,7 @@ import { LockSolidIcon } from 'pixel-art-icons/icons/lock-solid'
 import { TokenAwareInput } from '@site/property-controls/TokenAwareInput'
 import { useSpacingTokens } from '@site/property-controls/tokenUtils'
 import { hasStyleValue } from './styleValueUtils'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './SizeSection.module.css'
 
 // ---------------------------------------------------------------------------
@@ -16,18 +17,18 @@ import styles from './SizeSection.module.css'
 type SizeMode = 'fixed' | 'relative' | 'fill' | 'fit' | 'viewport'
 type Dimension = 'width' | 'height'
 
-const MODE_OPTIONS: ReadonlyArray<{ value: SizeMode; label: string }> = [
-  { value: 'fixed', label: 'Fixed' },
-  { value: 'relative', label: 'Relative' },
-  { value: 'fill', label: 'Fill' },
-  { value: 'fit', label: 'Fit Content' },
+const MODE_OPTIONS: ReadonlyArray<{ value: SizeMode; labelKey: TranslationKey }> = [
+  { value: 'fixed', labelKey: 'site.properties.size.modes.fixed' },
+  { value: 'relative', labelKey: 'site.properties.size.modes.relative' },
+  { value: 'fill', labelKey: 'site.properties.size.modes.fill' },
+  { value: 'fit', labelKey: 'site.properties.size.modes.fitContent' },
 ]
 
 /* Height additionally offers Viewport (100vh) — per the redesign's height
    mode list; a viewport-height WIDTH is niche enough to type by hand. */
-const HEIGHT_MODE_OPTIONS: ReadonlyArray<{ value: SizeMode; label: string }> = [
+const HEIGHT_MODE_OPTIONS: ReadonlyArray<{ value: SizeMode; labelKey: TranslationKey }> = [
   ...MODE_OPTIONS,
-  { value: 'viewport', label: 'Viewport' },
+  { value: 'viewport', labelKey: 'site.properties.size.modes.viewport' },
 ]
 
 /** Values that mean "size to content" — CSS spellings of Figma's Fit. */
@@ -78,6 +79,7 @@ export function SizeSection({
   onPreview,
   onClearPreview,
 }: SizeSectionProps) {
+  const t = useT()
   const [linked, setLinked] = useState(false)
   // Modes chosen while the dimension has no convertible value yet (e.g.
   // "Relative" picked on an unset width) — the next typed number honours it.
@@ -176,13 +178,15 @@ export function SizeSection({
         iconOnly
         className={styles.ratioLock}
         pressed={linked}
-        aria-label={linked ? 'Unlink width and height' : 'Link width and height'}
+        aria-label={linked
+          ? t('site.properties.size.unlinkDimensions')
+          : t('site.properties.size.linkDimensions')}
         tooltip={
           linkable || linked
             ? linked
-              ? 'Unlock aspect ratio'
-              : 'Lock aspect ratio'
-            : 'Ratio lock needs numeric width and height in the same unit'
+              ? t('site.properties.size.unlockRatio')
+              : t('site.properties.size.lockRatio')
+            : t('site.properties.size.ratioNeedsNumeric')
         }
         disabled={!linkable && !linked}
         onClick={() => setLinked(!linked)}
@@ -244,8 +248,11 @@ function DimensionRow({
   onPreview,
   onClearPreview,
 }: DimensionRowProps) {
+  const t = useT()
   const isSet = hasStyleValue(storedValue)
-  const label = dimension === 'width' ? 'Width' : 'Height'
+  const label = dimension === 'width'
+    ? t('site.properties.size.width')
+    : t('site.properties.size.height')
   const rawMode = modeOverride ?? detectMode(isSet ? storedValue : currentValue)
   // Width has no Viewport option — a vh-valued width falls back to Fixed so
   // the select never holds a value outside its option list.
@@ -273,12 +280,12 @@ function DimensionRow({
         <Select
           value={mode}
           fieldSize="sm"
-          aria-label={`${label} sizing mode`}
+          aria-label={t('site.properties.size.sizingMode', { dimension: label })}
           onChange={(event) => onModeChange(dimension, event.target.value as SizeMode)}
         >
           {(dimension === 'height' ? HEIGHT_MODE_OPTIONS : MODE_OPTIONS).map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.labelKey)}
             </option>
           ))}
         </Select>

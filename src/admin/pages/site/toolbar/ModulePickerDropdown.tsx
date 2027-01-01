@@ -22,6 +22,7 @@ import { AppGridPlusGlyphIcon } from 'pixel-art-icons/icons/app-grid-plus-glyph'
 import { Button } from '@ui/components/Button'
 import { ModuleInserterDialog } from '@site/module-picker/ModuleInserterDialog'
 import { useInsertInserterItem } from '@site/hooks/useInsertInserterItem'
+import { useT } from '@admin/i18n'
 
 interface ModulePickerDropdownProps {
   triggerClassName?: string
@@ -32,6 +33,7 @@ export function ModulePickerDropdown({
   triggerClassName,
   triggerTestId = 'toolbar-add-module-btn',
 }: ModulePickerDropdownProps = {}) {
+  const t = useT()
   const phone = useMobileViewport()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -48,15 +50,15 @@ export function ModulePickerDropdown({
         iconOnly={!phone}
         accentFill
         className={triggerClassName}
-        aria-label="Add to canvas"
+        aria-label={t('site.toolbar.addToCanvas')}
         aria-haspopup="dialog"
         aria-expanded={open}
-        tooltip="Add to canvas"
+        tooltip={t('site.toolbar.addToCanvas')}
         onClick={handleOpen}
         data-testid={triggerTestId}
       >
         <AppGridPlusGlyphIcon size={13} aria-hidden="true" />
-        {phone && 'Add'}
+        {phone && t('site.toolbar.add')}
       </Button>
 
       {open && (

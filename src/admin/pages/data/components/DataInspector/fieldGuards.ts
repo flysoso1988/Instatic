@@ -8,6 +8,7 @@
  *     deletable; editable for description/required only.
  *   - Custom non-built-in fields: fully editable and deletable.
  */
+import { t as translateNow, type TranslationKey } from '@admin/i18n'
 import {
   POST_TYPE_MANDATORY_FIELD_IDS,
   type DataField,
@@ -16,23 +17,23 @@ import {
 } from '@core/data/schemas'
 import { isPostTypeBuiltInFieldId } from '@core/data/fields'
 
-export const FIELD_TYPE_LABELS: Record<DataFieldType, string> = {
-  text: 'Text',
-  longText: 'Long text',
-  richText: 'Rich text',
-  number: 'Number',
-  boolean: 'Boolean',
-  date: 'Date',
-  dateTime: 'Date & time',
-  select: 'Select',
-  multiSelect: 'Multi-select',
-  url: 'URL',
-  email: 'Email',
-  media: 'Media',
-  relation: 'Relation',
-  repeater: 'Repeater',
-  pageTree: 'Page tree',
-  fieldSchema: 'Field schema',
+export const FIELD_TYPE_LABEL_KEYS: Record<DataFieldType, TranslationKey> = {
+  text: 'data.fieldTypes.text',
+  longText: 'data.fieldTypes.longText',
+  richText: 'data.fieldTypes.richText',
+  number: 'data.fieldTypes.number',
+  boolean: 'data.fieldTypes.boolean',
+  date: 'data.fieldTypes.date',
+  dateTime: 'data.fieldTypes.dateTime',
+  select: 'data.fieldTypes.select',
+  multiSelect: 'data.fieldTypes.multiSelect',
+  url: 'data.fieldTypes.url',
+  email: 'data.fieldTypes.email',
+  media: 'data.fieldTypes.media',
+  relation: 'data.fieldTypes.relation',
+  repeater: 'data.fieldTypes.repeater',
+  pageTree: 'data.fieldTypes.pageTree',
+  fieldSchema: 'data.fieldTypes.fieldSchema',
 }
 
 export function isMandatoryField(fieldId: string): boolean {
@@ -72,12 +73,12 @@ export function isFieldDeletable(field: DataField, table: DataTable): boolean {
 
 /** Tooltip text for a disabled delete button, if applicable. */
 export function deleteTooltip(field: DataField, table: DataTable): string | undefined {
-  if (field.id === table.primaryFieldId) return 'Cannot delete the primary field'
+  if (field.id === table.primaryFieldId) return translateNow('data.fields.deletePrimary')
   if (table.kind === 'postType' && isMandatoryField(field.id)) {
-    return 'Required by all post types — cannot be deleted'
+    return translateNow('data.fields.deleteMandatory')
   }
   if (isSystemBuiltInField(field, table)) {
-    return 'Built-in field on a system table — cannot be deleted'
+    return translateNow('data.fields.deleteSystemBuiltIn')
   }
   return undefined
 }

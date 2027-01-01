@@ -19,6 +19,7 @@ import {
   writeWorkspaceLayout,
 } from '@admin/state/workspaceLayoutStorage'
 import { Button } from '@ui/components/Button'
+import { useT } from '@admin/i18n'
 import { UploadIcon } from 'pixel-art-icons/icons/upload'
 import { MediaSidebar, type MediaSidebarPanelId } from './components/MediaSidebar/MediaSidebar'
 import { MediaCanvas } from './components/MediaCanvas/MediaCanvas'
@@ -40,6 +41,7 @@ function readPersistedMediaPanel(): MediaSidebarPanelId | null {
 }
 
 export function MediaPage() {
+  const t = useT()
   const workspace = useMediaWorkspace()
   // Initial value pulls from the per-workspace stored layout so the rail
   // remembers the last panel the user had open in the Media workspace.
@@ -89,11 +91,11 @@ export function MediaPage() {
       variant="ghost"
       size="sm"
       onClick={() => setUploadQueueOpen((open) => !open)}
-      aria-label="Toggle upload queue"
+      aria-label={t('media.page.toggleUploadQueue')}
       pressed={uploadQueueOpen}
     >
       <UploadIcon size={13} />
-      <span>Uploads</span>
+      <span>{t('media.page.uploads')}</span>
       {workspace.uploadQueue.active && (
         <span aria-hidden="true" style={{ marginLeft: 4 }}>·</span>
       )}

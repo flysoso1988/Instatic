@@ -5,6 +5,7 @@ import type { TemplateRenderDataContext } from '@core/templates/dynamicBindings'
  * first opens, so it stays out of the Site editor body bundle.
  */
 import { Suspense, lazy } from 'react'
+import { useT } from '@admin/i18n'
 import type { PageSeo } from '@core/page-tree'
 import { Tab, TabPanel } from '@ui/components/Tabs'
 import { SearchSolidIcon } from 'pixel-art-icons/icons/search-solid'
@@ -16,9 +17,10 @@ const PageSeoEditor = lazy(() =>
 )
 
 export function PageSeoTabs() {
+  const t = useT()
   return <>
-    <Tab value="search"><SearchSolidIcon size={14} aria-hidden="true" />Search &amp; social</Tab>
-    <Tab value="head"><CodeIcon size={14} aria-hidden="true" />Head tags</Tab>
+    <Tab value="search"><SearchSolidIcon size={14} aria-hidden="true" />{t('shared.pageSeo.tabSearchSocial')}</Tab>
+    <Tab value="head"><CodeIcon size={14} aria-hidden="true" />{t('shared.pageSeo.tabHeadTags')}</Tab>
   </>
 }
 
@@ -33,15 +35,16 @@ interface PageSeoTabPanelsProps {
 }
 
 export function PageSeoTabPanels({ value, inherited, previewContext, onChange, pageTitle, note }: PageSeoTabPanelsProps) {
+  const t = useT()
   return (
     <>
       <TabPanel value="search">
-        <Suspense fallback={<SkeletonBlock minHeight={320} ariaLabel="Loading search settings" />}>
+        <Suspense fallback={<SkeletonBlock minHeight={320} ariaLabel={t('shared.pageSeo.loadingSearch')} />}>
           <PageSeoEditor inherited={inherited} previewContext={previewContext} section="search" value={value} onChange={onChange} pageTitle={pageTitle} note={note} />
         </Suspense>
       </TabPanel>
       <TabPanel value="head">
-        <Suspense fallback={<SkeletonBlock minHeight={320} ariaLabel="Loading head tags" />}>
+        <Suspense fallback={<SkeletonBlock minHeight={320} ariaLabel={t('shared.pageSeo.loadingHead')} />}>
           <PageSeoEditor inherited={inherited} previewContext={previewContext} section="head" value={value} onChange={onChange} pageTitle={pageTitle} note={note} />
         </Suspense>
       </TabPanel>

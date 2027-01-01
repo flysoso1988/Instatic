@@ -16,6 +16,7 @@
  * primitives for visual consistency with the other plugin dialogs.
  */
 import { useState } from 'react'
+import { useT, useFormat, t as translateNow, type TFunction, type TranslationKey } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
@@ -53,7 +54,7 @@ async function runScheduleAction<T>(
     refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setActionError(getErrorMessage(err, 'Action failed'))
+    setActionError(getErrorMessage(err, translateNow('plugins.schedules.errors.actionFailed')))
   } finally {
     setBusyScheduleId(null)
   }
@@ -72,6 +73,7 @@ export function PluginSchedulesDialog({
   canManageLifecycle,
   onClose,
 }: PluginSchedulesDialogProps) {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const {
     data,
@@ -79,7 +81,7 @@ export function PluginSchedulesDialog({
     error: loadError,
     refresh,
   } = useAsyncResource(() => listCmsPluginSchedules(pluginId), [pluginId], {
-    fallbackError: 'Failed to load schedules',
+    fallbackError: t('plugins.schedules.errors.loadFailed'),
   })
   const [busyScheduleId, setBusyScheduleId] = useState<string | null>(null)
   // Errors from Run-now / Pause / Resume actions live alongside the load
@@ -95,21 +97,21 @@ export function PluginSchedulesDialog({
     <Dialog
       open
       onClose={onClose}
-      eyebrow="Scheduled jobs"
+      eyebrow={t('plugins.schedules.eyebrow')}
       title={pluginName}
       size="lg"
       loading={loading}
     >
       {error && (
-        <pluginAdminUi.Alert tone="danger" title="Could not load schedules">
+        <pluginAdminUi.Alert tone="danger" title={t('plugins.schedules.loadErrorTitle')}>
           {error}
         </pluginAdminUi.Alert>
       )}
 
       {!loading && data && data.schedules.length === 0 && (
         <pluginAdminUi.EmptyState
-          title="No schedules registered"
-          body="This plugin has not called api.cms.schedule.register() during activate. Schedules show up here automatically once a plugin registers them."
+          title={t('plugins.schedules.emptyTitle')}
+          body={t('plugins.schedules.emptyBody')}
         />
       )}
 
@@ -164,6 +166,8 @@ function ScheduleRow({
   onPause,
   onResume,
 }: ScheduleRowProps) {
+  const t = useT()
+  const format = useFormat()
   return (
     <div className={styles.scheduleRow}>
       <div className={styles.scheduleHeader}>
@@ -172,22 +176,22 @@ function ScheduleRow({
       </div>
 
       <dl className={styles.scheduleMeta}>
-        <dt>Cadence</dt>
-        <dd>{cadenceLabel(schedule.cadence)}</dd>
-        <dt>Last run</dt>
-        <dd>{schedule.lastRunAt ? formatDateTime(schedule.lastRunAt) : '—'}</dd>
-        <dt>Next run</dt>
+        <dt>{t('plugins.schedules.cadenceLabel')}</dt>
+        <dd>{cadenceLabel(schedule.cadence, t)}</dd>
+        <dt>{t('plugins.schedules.lastRun')}</dt>
+        <dd>{schedule.lastRunAt ? formatDateTime(schedule.lastRunAt, format) : '—'}</dd>
+        <dt>{t('plugins.schedules.nextRun')}</dt>
         <dd>
           {!schedule.enabled
-            ? '— (cancelled)'
+            ? t('plugins.schedules.nextCancelled')
             : schedule.paused
-              ? '— (paused)'
-              : formatDateTime(schedule.nextRunAt)}
+              ? t('plugins.schedules.nextPaused')
+              : formatDateTime(schedule.nextRunAt, format)}
         </dd>
         {schedule.consecutiveFailures > 0 && (
           <>
-            <dt>Failures</dt>
-            <dd>{schedule.consecutiveFailures} in a row</dd>
+            <dt>{t('plugins.schedules.failures')}</dt>
+            <dd>{t('plugins.schedules.failuresInRow', { count: schedule.consecutiveFailures })}</dd>
           </>
         )}
       </dl>
@@ -205,15 +209,15 @@ function ScheduleRow({
             onClick={onRunNow}
             disabled={busy}
           >
-            {busy ? 'Working...' : 'Run now'}
+            {busy ? t('plugins.schedules.working') : t('plugins.schedules.runNow')}
           </Button>
           {schedule.paused ? (
             <Button variant="secondary" size="sm" type="button" onClick={onResume} disabled={busy}>
-              Resume
+              {t('plugins.schedules.resume')}
             </Button>
           ) : (
             <Button variant="secondary" size="sm" type="button" onClick={onPause} disabled={busy}>
-              Pause
+              {t('plugins.schedules.pause')}
             </Button>
           )}
         </div>
@@ -221,12 +225,12 @@ function ScheduleRow({
 
       {recent.length > 0 && (
         <>
-          <h5 className={styles.recentRunsHeading}>Recent runs</h5>
+          <h5 className={styles.recentRunsHeading}>{t('plugins.schedules.recentRuns')}</h5>
           <ul className={styles.recentRuns}>
             {recent.slice(0, 5).map((run) => (
               <li key={run.id} data-status={run.status}>
-                <span>{formatDateTime(run.startedAt)}</span>
-                <span>{run.error ?? formatStatus(run.status)}</span>
+                <span>{formatDateTime(run.startedAt, format)}</span>
+                <span>{run.error ?? t(formatStatus(run.status))}</span>
                 <span>{run.durationMs != null ? `${run.durationMs}ms` : '—'}</span>
               </li>
             ))}
@@ -238,21 +242,22 @@ function ScheduleRow({
 }
 
 function StatusBadge({ schedule }: { schedule: CmsPluginScheduleSummary }) {
+  const t = useT()
   if (!schedule.enabled) {
-    return <span className={`${styles.statusBadge} ${styles.statusPaused}`}>Cancelled</span>
+    return <span className={`${styles.statusBadge} ${styles.statusPaused}`}>{t('plugins.schedules.status.cancelled')}</span>
   }
   if (schedule.paused) {
-    return <span className={`${styles.statusBadge} ${styles.statusPaused}`}>Paused</span>
+    return <span className={`${styles.statusBadge} ${styles.statusPaused}`}>{t('plugins.schedules.status.paused')}</span>
   }
   switch (schedule.lastStatus) {
     case 'ok':
-      return <span className={`${styles.statusBadge} ${styles.statusOk}`}>Healthy</span>
+      return <span className={`${styles.statusBadge} ${styles.statusOk}`}>{t('plugins.schedules.status.healthy')}</span>
     case 'error':
-      return <span className={`${styles.statusBadge} ${styles.statusError}`}>Error</span>
+      return <span className={`${styles.statusBadge} ${styles.statusError}`}>{t('plugins.schedules.status.error')}</span>
     case 'timeout':
-      return <span className={`${styles.statusBadge} ${styles.statusTimeout}`}>Timeout</span>
+      return <span className={`${styles.statusBadge} ${styles.statusTimeout}`}>{t('plugins.schedules.status.timeout')}</span>
     default:
-      return <span className={`${styles.statusBadge} ${styles.statusNever}`}>Pending</span>
+      return <span className={`${styles.statusBadge} ${styles.statusNever}`}>{t('plugins.schedules.status.pending')}</span>
   }
 }
 
@@ -260,17 +265,19 @@ function StatusBadge({ schedule }: { schedule: CmsPluginScheduleSummary }) {
 // Formatters
 // ---------------------------------------------------------------------------
 
-function formatStatus(status: string): string {
-  if (status === 'ok') return 'Completed'
-  if (status === 'error') return 'Failed'
-  if (status === 'timeout') return 'Timed out'
-  return 'Pending'
+type FormatFn = ReturnType<typeof useFormat>
+
+function formatStatus(status: string): TranslationKey {
+  if (status === 'ok') return 'plugins.schedules.runStatus.completed'
+  if (status === 'error') return 'plugins.schedules.runStatus.failed'
+  if (status === 'timeout') return 'plugins.schedules.runStatus.timedOut'
+  return 'plugins.schedules.runStatus.pending'
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, format: FormatFn): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString(undefined, {
+  return format.date(iso, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -284,21 +291,28 @@ function formatDateTime(iso: string): string {
  * `PluginScheduleCadence` union — kept on the client so we don't make
  * a server round-trip just to format a label.
  */
-function cadenceLabel(cadence: unknown): string {
-  if (!cadence || typeof cadence !== 'object') return 'unknown'
+function cadenceLabel(cadence: unknown, t: TFunction): string {
+  if (!cadence || typeof cadence !== 'object') return t('plugins.schedules.cadence.unknown')
   const c = cadence as Record<string, unknown>
   switch (c.interval) {
     case 'hourly':
-      return 'Every hour'
+      return t('plugins.schedules.cadence.hourly')
     case 'daily':
-      return `Daily at ${String(c.at)} UTC`
+      return t('plugins.schedules.cadence.daily', { at: String(c.at) })
     case 'weekly':
-      return `Weekly on ${String(c.day)} at ${String(c.at)} UTC`
+      return t('plugins.schedules.cadence.weekly', { day: String(c.day), at: String(c.at) })
     case 'monthly':
-      return `Monthly on day ${String(c.dayOfMonth)} at ${String(c.at)} UTC`
-    case 'every':
-      return `Every ${String(c.minutes)} minute${c.minutes === 1 ? '' : 's'}`
+      return t('plugins.schedules.cadence.monthly', {
+        day: String(c.dayOfMonth),
+        at: String(c.at),
+      })
+    case 'every': {
+      const parsed = Number(c.minutes)
+      return t('plugins.schedules.cadence.every', {
+        count: Number.isFinite(parsed) ? parsed : 0,
+      })
+    }
     default:
-      return 'unknown'
+      return t('plugins.schedules.cadence.unknown')
   }
 }

@@ -14,6 +14,7 @@ import { AdminPageLayout } from '@admin/layouts/AdminPageLayout'
 import { useLocation, useNavigate } from '@admin/lib/routing'
 import { hasCapability } from '@admin/access'
 import { useCurrentAdminUser } from '@admin/sessionContext'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { ProvidersTab } from './tabs/ProvidersTab'
 import { DefaultsTab } from './tabs/DefaultsTab'
 import { AuditTab } from './tabs/AuditTab'
@@ -24,15 +25,16 @@ import directory from '@admin/shared/Directory/Directory.module.css'
 
 type Section = 'providers' | 'service' | 'mcp' | 'defaults' | 'audit'
 
-const SECTION_LABELS: Record<Section, string> = {
-  providers: 'API',
-  service: 'CLI',
-  mcp: 'MCP',
-  defaults: 'Defaults',
-  audit: 'Audit',
+const SECTION_LABEL_KEYS: Record<Section, TranslationKey> = {
+  providers: 'ai.tabs.providers',
+  service: 'ai.tabs.service',
+  mcp: 'ai.tabs.mcp',
+  defaults: 'ai.tabs.defaults',
+  audit: 'ai.tabs.audit',
 }
 
 export function AiPage() {
+  const t = useT()
   const location = useLocation()
   const currentUser = useCurrentAdminUser()
   const unrestricted = !currentUser
@@ -68,9 +70,9 @@ export function AiPage() {
     <AdminPageLayout workspace="ai" mode="workspace">
       <Tabs value={activeSection} onChange={selectSection}>
         <div className={directory.workspace}>
-          <TabList ariaLabel="AI settings">
+          <TabList ariaLabel={t('ai.tabs.label')}>
             {availableSections.map((item) => (
-              <Tab key={item} value={item} testId={`ai-nav-${item}`}>{SECTION_LABELS[item]}</Tab>
+              <Tab key={item} value={item} testId={`ai-nav-${item}`}>{t(SECTION_LABEL_KEYS[item])}</Tab>
             ))}
           </TabList>
           {canManage && <>

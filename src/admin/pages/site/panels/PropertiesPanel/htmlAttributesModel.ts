@@ -4,6 +4,7 @@ import {
   isReservedRuntimeDataAttributeName,
   normalizeHtmlAttributeName,
 } from '@core/htmlAttributes'
+import { t as translateNow } from '@admin/i18n'
 
 export interface HtmlAttributeDraftRow {
   id: string
@@ -45,7 +46,7 @@ export function validateHtmlAttributeRows(
     if (!hasName && !hasValue) continue
 
     if (!hasName) {
-      errors[row.id] = 'Add an attribute name.'
+      errors[row.id] = translateNow('site.properties.htmlAttributes.errors.missingName')
       continue
     }
 
@@ -55,7 +56,7 @@ export function validateHtmlAttributeRows(
     }
 
     if (seen.has(name)) {
-      errors[row.id] = 'Attribute names must be unique.'
+      errors[row.id] = translateNow('site.properties.htmlAttributes.errors.duplicateName')
       continue
     }
 
@@ -79,9 +80,13 @@ export function htmlAttributesValueKey(value: unknown): string {
 }
 
 function htmlAttributeNameError(name: string): string {
-  if (name === 'class') return 'Classes are managed in Styles.'
-  if (name === 'style') return 'Inline styles are managed in Styles.'
-  if (isEventHandlerAttributeName(name)) return 'Event handler attributes are not allowed.'
-  if (isReservedRuntimeDataAttributeName(name)) return 'This attribute is reserved by the editor.'
-  return 'Use a safe HTML attribute name.'
+  if (name === 'class') return translateNow('site.properties.htmlAttributes.errors.classManaged')
+  if (name === 'style') return translateNow('site.properties.htmlAttributes.errors.styleManaged')
+  if (isEventHandlerAttributeName(name)) {
+    return translateNow('site.properties.htmlAttributes.errors.eventHandler')
+  }
+  if (isReservedRuntimeDataAttributeName(name)) {
+    return translateNow('site.properties.htmlAttributes.errors.reserved')
+  }
+  return translateNow('site.properties.htmlAttributes.errors.unsafe')
 }

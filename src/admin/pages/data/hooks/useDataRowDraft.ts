@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import type { DataRow, DataRowCells } from '@core/data/schemas'
 import { getErrorMessage } from '@core/utils/errorMessage'
 
@@ -47,7 +48,7 @@ export function useDataRowDraft(
       return savedRow
     } catch (err) {
       console.error('[data-row-draft] Save failed:', err)
-      setSaveError(getErrorMessage(err, 'Could not save row'))
+      setSaveError(getErrorMessage(err, translateNow('data.errors.saveRow')))
       return null
     } finally {
       inFlight.current = null

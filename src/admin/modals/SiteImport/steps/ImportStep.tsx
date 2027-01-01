@@ -32,6 +32,7 @@ import { CheckIcon } from 'pixel-art-icons/icons/check'
 import { WarningDiamondSolidIcon } from 'pixel-art-icons/icons/warning-diamond-solid'
 import type { ImportResult } from '@core/siteImport'
 import type { ImportResult as CmsImportResult } from '@core/data/bundleSchema'
+import { useT, t as translateNow, type TranslationKey } from '@admin/i18n'
 import { ImportStepper } from '../shared/ImportStepper'
 import { withSiteImportCategoryTints } from '../shared/importCategoryAccent'
 import {
@@ -48,31 +49,97 @@ import styles from './ImportStep.module.css'
 
 interface CategoryConfig {
   id: ImportCategoryId
-  label: string
+  labelKey: TranslationKey
   accent: RailAccent
   tint: string
-  unit: string
-  verb: string
+  unitKey: TranslationKey
+  verbKey: TranslationKey
   Icon: typeof FileTextSolidIcon
 }
 
 type BaseCategoryConfig = Omit<CategoryConfig, 'accent' | 'tint'>
 
 const CATEGORIES: CategoryConfig[] = withSiteImportCategoryTints<BaseCategoryConfig>([
-  { id: 'pages', label: 'Pages', unit: 'pages', verb: 'Building pages', Icon: FileTextSolidIcon },
-  { id: 'styles', label: 'Style rules', unit: 'rules', verb: 'Applying style rules', Icon: BracesIcon },
-  { id: 'media', label: 'Media', unit: 'files', verb: 'Uploading media', Icon: ImageSolidIcon },
-  { id: 'colors', label: 'Color tokens', unit: 'tokens', verb: 'Creating color tokens', Icon: PaintBucketSolidIcon },
-  { id: 'fonts', label: 'Fonts', unit: 'fonts', verb: 'Embedding fonts', Icon: HeadingIcon },
-  { id: 'scripts', label: 'Scripts', unit: 'files', verb: 'Attaching scripts', Icon: CodeIcon },
+  {
+    id: 'pages',
+    labelKey: 'site.import.analyze.categories.pages',
+    unitKey: 'site.import.step.units.pages',
+    verbKey: 'site.import.step.verbs.buildingPages',
+    Icon: FileTextSolidIcon,
+  },
+  {
+    id: 'styles',
+    labelKey: 'site.import.analyze.categories.styles',
+    unitKey: 'site.import.step.units.rules',
+    verbKey: 'site.import.step.verbs.applyingStyleRules',
+    Icon: BracesIcon,
+  },
+  {
+    id: 'media',
+    labelKey: 'site.import.analyze.categories.media',
+    unitKey: 'site.import.step.units.files',
+    verbKey: 'site.import.step.verbs.uploadingMedia',
+    Icon: ImageSolidIcon,
+  },
+  {
+    id: 'colors',
+    labelKey: 'site.import.analyze.categories.colors',
+    unitKey: 'site.import.step.units.tokens',
+    verbKey: 'site.import.step.verbs.creatingColorTokens',
+    Icon: PaintBucketSolidIcon,
+  },
+  {
+    id: 'fonts',
+    labelKey: 'site.import.analyze.categories.fonts',
+    unitKey: 'site.import.step.units.fonts',
+    verbKey: 'site.import.step.verbs.embeddingFonts',
+    Icon: HeadingIcon,
+  },
+  {
+    id: 'scripts',
+    labelKey: 'site.import.analyze.categories.scripts',
+    unitKey: 'site.import.step.units.files',
+    verbKey: 'site.import.step.verbs.attachingScripts',
+    Icon: CodeIcon,
+  },
 ])
 
 const CMS_CATEGORIES: CategoryConfig[] = withSiteImportCategoryTints<BaseCategoryConfig>([
-  { id: 'site', label: 'Theme & settings', unit: 'shell', verb: 'Applying site shell', Icon: PaintBucketSolidIcon },
-  { id: 'rows', label: 'Rows', unit: 'rows', verb: 'Importing rows', Icon: FileTextSolidIcon },
-  { id: 'media', label: 'Media', unit: 'files', verb: 'Streaming media', Icon: ImageSolidIcon },
-  { id: 'mediaFolders', label: 'Media folders', unit: 'folders', verb: 'Restoring folders', Icon: HeadingIcon },
-  { id: 'redirects', label: 'Redirects', unit: 'redirects', verb: 'Restoring redirects', Icon: CodeIcon },
+  {
+    id: 'site',
+    labelKey: 'site.import.step.categories.themeSettings',
+    unitKey: 'site.import.step.units.shell',
+    verbKey: 'site.import.step.verbs.applyingSiteShell',
+    Icon: PaintBucketSolidIcon,
+  },
+  {
+    id: 'rows',
+    labelKey: 'site.import.step.categories.rows',
+    unitKey: 'site.import.step.units.rows',
+    verbKey: 'site.import.step.verbs.importingRows',
+    Icon: FileTextSolidIcon,
+  },
+  {
+    id: 'media',
+    labelKey: 'site.import.analyze.categories.media',
+    unitKey: 'site.import.step.units.files',
+    verbKey: 'site.import.step.verbs.streamingMedia',
+    Icon: ImageSolidIcon,
+  },
+  {
+    id: 'mediaFolders',
+    labelKey: 'site.import.step.categories.mediaFolders',
+    unitKey: 'site.import.step.units.folders',
+    verbKey: 'site.import.step.verbs.restoringFolders',
+    Icon: HeadingIcon,
+  },
+  {
+    id: 'redirects',
+    labelKey: 'site.import.step.categories.redirects',
+    unitKey: 'site.import.step.units.redirects',
+    verbKey: 'site.import.step.verbs.restoringRedirects',
+    Icon: CodeIcon,
+  },
 ])
 
 /** `partial`: the run finished but this category fell short of its planned total. */
@@ -98,6 +165,7 @@ export function ImportStep({
   droppedAtRules,
   logOpen,
 }: ImportStepProps) {
+  const t = useT()
   const { phase, categories, currentItem } = progress
   const configs = mode === 'cms' ? CMS_CATEGORIES : CATEGORIES
   const done = phase === 'done'
@@ -138,9 +206,9 @@ export function ImportStep({
             <span className={styles.failedMark}>
               <WarningDiamondSolidIcon size={26} />
             </span>
-            <h3 className={styles.failedTitle}>Import didn’t finish</h3>
+            <h3 className={styles.failedTitle}>{t('site.import.step.failedTitle')}</h3>
             <p className={styles.failedSub}>
-              {progress.errorMessage ?? 'Something went wrong while importing. No changes were applied.'}
+              {progress.errorMessage ?? t('site.import.step.failedFallback')}
             </p>
           </div>
         ) : done ? (
@@ -148,7 +216,7 @@ export function ImportStep({
             <span className={styles.doneMark} data-partial={media.done < media.total ? 'true' : undefined}>
               {media.done < media.total ? <WarningDiamondSolidIcon size={26} /> : <CheckIcon size={28} />}
             </span>
-            <h3 className={styles.doneTitle}>Imported into {siteName}</h3>
+            <h3 className={styles.doneTitle}>{t('site.import.step.doneTitle', { siteName })}</h3>
             {mode === 'cms' && cmsResult && <p className={styles.doneSub}>{cmsSummaryLine(cmsResult)}</p>}
             {mode === 'cms' && cmsResult && cmsResult.rowsImportedAsDraft > 0 && (
               <p className={styles.doneWarn} role="status">
@@ -158,8 +226,10 @@ export function ImportStep({
             {mode !== 'cms' && result && <p className={styles.doneSub}>{summaryLine(result, media)}</p>}
             {mode !== 'cms' && media.done < media.total && (
               <p className={styles.doneWarn} role="status">
-                {media.total - media.done} of {media.total} media files failed to upload. Their pages
-                still point at the original file paths — the import log lists them.
+                {t('site.import.step.mediaFailedWarning', {
+                  failed: media.total - media.done,
+                  total: media.total,
+                })}
               </p>
             )}
           </div>
@@ -171,9 +241,13 @@ export function ImportStep({
                   <activeCfg.Icon size={15} />
                 </span>
                 <span className={styles.activityText}>
-                  <span className={styles.activityTitle}>{activeCfg.verb}</span>
+                  <span className={styles.activityTitle}>{t(activeCfg.verbKey)}</span>
                   <span className={styles.activitySub}>
-                    {activeCount.done} of {activeCount.total} {activeCfg.unit}
+                    {t('site.import.step.activitySub', {
+                      done: activeCount.done,
+                      total: activeCount.total,
+                      unit: t(activeCfg.unitKey),
+                    })}
                   </span>
                 </span>
               </div>
@@ -191,7 +265,9 @@ export function ImportStep({
 
         {!failed && (
           <>
-            <p className={styles.catsLabel}>{done ? 'Imported' : 'Progress'}</p>
+            <p className={styles.catsLabel}>
+              {done ? t('site.import.step.catsLabelDone') : t('site.import.step.catsLabelProgress')}
+            </p>
             <div className={styles.cats}>
               {configs.map((cfg) => {
                 const c = categoryCount(categories, cfg.id)
@@ -216,9 +292,12 @@ export function ImportStep({
                       <cfg.Icon size={15} />
                     </span>
                     <span className={styles.catName}>
-                      <span className={styles.catTitle}>{cfg.label}</span>
+                      <span className={styles.catTitle}>{t(cfg.labelKey)}</span>
                       <span className={styles.catMeta}>
-                        {c.total} {cfg.unit}
+                        {t('site.import.step.unitCount', {
+                          count: c.total,
+                          unit: t(cfg.unitKey),
+                        })}
                       </span>
                     </span>
                     <span className={styles.catCount}>{countText}</span>
@@ -269,19 +348,30 @@ function ImportLog({
   droppedAtRules: number
 }) {
   const counts: string[] = [
-    `${result.pages.length} ${plural(result.pages.length, 'page')} imported`,
-    `${result.styleRules.length} style ${plural(result.styleRules.length, 'rule')} imported`,
+    translateNow('site.import.step.log.pagesImported', { count: result.pages.length }),
+    translateNow('site.import.step.log.styleRulesImported', { count: result.styleRules.length }),
     media.done < media.total
-      ? `${media.done} of ${media.total} ${plural(media.total, 'asset')} uploaded`
-      : `${result.assets.length} ${plural(result.assets.length, 'asset')} uploaded`,
+      ? translateNow('site.import.step.log.mediaUploadedProgress', {
+          count: media.total,
+          done: media.done,
+        })
+      : translateNow('site.import.step.log.mediaAssetsUploaded', { count: result.assets.length }),
   ]
-  if (result.colors.length > 0) counts.push(`${result.colors.length} ${plural(result.colors.length, 'color')} added`)
-  if (result.fonts.length > 0) counts.push(`${result.fonts.length} ${plural(result.fonts.length, 'font')} imported`)
-  if (result.fontTokens.length > 0) {
-    counts.push(`${result.fontTokens.length} font ${plural(result.fontTokens.length, 'token')} imported`)
+  if (result.colors.length > 0) {
+    counts.push(translateNow('site.import.step.log.colorsAdded', { count: result.colors.length }))
   }
-  if (result.scripts.length > 0) counts.push(`${result.scripts.length} ${plural(result.scripts.length, 'script')} imported`)
-  if (droppedAtRules > 0) counts.push(`${droppedAtRules} @-${plural(droppedAtRules, 'rule')} dropped`)
+  if (result.fonts.length > 0) {
+    counts.push(translateNow('site.import.step.log.fontsImported', { count: result.fonts.length }))
+  }
+  if (result.fontTokens.length > 0) {
+    counts.push(translateNow('site.import.step.log.fontTokensImported', { count: result.fontTokens.length }))
+  }
+  if (result.scripts.length > 0) {
+    counts.push(translateNow('site.import.step.log.scriptsImported', { count: result.scripts.length }))
+  }
+  if (droppedAtRules > 0) {
+    counts.push(translateNow('site.import.step.log.atRulesDropped', { count: droppedAtRules }))
+  }
 
   // Only the first 12 warnings are shown, and a stylesheet-heavy import can
   // produce dozens of cosmetic CSS notes — so the ones naming a specific file
@@ -291,8 +381,8 @@ function ImportLog({
   )
 
   return (
-    <section className={styles.log} aria-label="Import log">
-      <p className={styles.logHeading}>Import log</p>
+    <section className={styles.log} aria-label={translateNow('site.import.step.log.heading')}>
+      <p className={styles.logHeading}>{translateNow('site.import.step.log.heading')}</p>
       <ul className={styles.logList}>
         {counts.map((line) => (
           <li key={line} className={styles.logLine}>{line}</li>
@@ -302,7 +392,7 @@ function ImportLog({
         <div className={styles.warnings}>
           <p className={styles.warningsHeading}>
             <WarningDiamondSolidIcon size={12} aria-hidden="true" />
-            {warnings.length} {plural(warnings.length, 'warning')}
+            {translateNow('site.import.step.log.warningsCount', { count: warnings.length })}
           </p>
           <ul className={styles.logList}>
             {warnings.slice(0, 12).map((w) => {
@@ -316,7 +406,9 @@ function ImportLog({
             })}
             {warnings.length > 12 && (
               <li className={styles.warningItem}>
-                <span className={styles.warningMsg}>…and {warnings.length - 12} more</span>
+                <span className={styles.warningMsg}>
+                  {translateNow('site.import.step.log.moreWarnings', { count: warnings.length - 12 })}
+                </span>
               </li>
             )}
           </ul>
@@ -328,18 +420,18 @@ function ImportLog({
 
 function CmsImportLog({ result }: { result: CmsImportResult }) {
   const counts = [
-    `${result.rowsInserted} ${plural(result.rowsInserted, 'row')} added`,
-    `${result.rowsReplaced} ${plural(result.rowsReplaced, 'row')} replaced`,
-    `${result.rowsSkipped} ${plural(result.rowsSkipped, 'row')} skipped`,
-    `${result.rowsImportedAsDraft} published ${plural(result.rowsImportedAsDraft, 'row')} imported as ${result.rowsImportedAsDraft === 1 ? 'a draft' : 'drafts'}`,
-    `${result.mediaImported} media ${plural(result.mediaImported, 'file')} imported`,
-    `${result.mediaFoldersImported} ${plural(result.mediaFoldersImported, 'folder')} imported`,
-    `${result.redirectsImported} ${plural(result.redirectsImported, 'redirect')} imported`,
+    translateNow('site.import.step.log.rowsAdded', { count: result.rowsInserted }),
+    translateNow('site.import.step.log.rowsReplaced', { count: result.rowsReplaced }),
+    translateNow('site.import.step.log.rowsSkipped', { count: result.rowsSkipped }),
+    translateNow('site.import.step.log.publishedRowsAsDraft', { count: result.rowsImportedAsDraft }),
+    translateNow('site.import.step.log.mediaFilesImported', { count: result.mediaImported }),
+    translateNow('site.import.step.log.foldersImported', { count: result.mediaFoldersImported }),
+    translateNow('site.import.step.log.redirectsImported', { count: result.redirectsImported }),
   ]
 
   return (
-    <section className={styles.log} aria-label="Import log">
-      <p className={styles.logHeading}>Import log</p>
+    <section className={styles.log} aria-label={translateNow('site.import.step.log.heading')}>
+      <p className={styles.logHeading}>{translateNow('site.import.step.log.heading')}</p>
       <ul className={styles.logList}>
         {counts.map((line) => (
           <li key={line} className={styles.logLine}>{line}</li>
@@ -355,13 +447,20 @@ function CmsImportLog({ result }: { result: CmsImportResult }) {
 
 function summaryLine(result: ImportResult, media: CategoryCount): string {
   const parts = [
-    `${result.pages.length} ${plural(result.pages.length, 'page')}`,
-    `${result.styleRules.length} ${plural(result.styleRules.length, 'rule')}`,
-    media.done < media.total ? `${media.done} of ${media.total} media` : `${result.assets.length} media`,
+    translateNow('site.import.step.summary.pagesCount', { count: result.pages.length }),
+    translateNow('site.import.step.summary.rulesCount', { count: result.styleRules.length }),
+    media.done < media.total
+      ? translateNow('site.import.step.summary.mediaProgress', {
+          count: media.total,
+          done: media.done,
+        })
+      : translateNow('site.import.step.summary.mediaCount', { count: result.assets.length }),
   ]
-  if (result.colors.length > 0) parts.push(`${result.colors.length} ${plural(result.colors.length, 'token')}`)
+  if (result.colors.length > 0) {
+    parts.push(translateNow('site.import.step.summary.tokensCount', { count: result.colors.length }))
+  }
   if (result.fontTokens.length > 0) {
-    parts.push(`${result.fontTokens.length} font ${plural(result.fontTokens.length, 'token')}`)
+    parts.push(translateNow('site.import.step.summary.fontTokensCount', { count: result.fontTokens.length }))
   }
   return parts.join(' · ')
 }
@@ -371,27 +470,27 @@ function summaryLine(result: ImportResult, media: CategoryCount): string {
  * no published version for them, so nothing would have been served.
  */
 function importedAsDraftNote(count: number): string {
-  return count === 1
-    ? '1 row the bundle marks as published was imported as a draft, because the bundle has no published version of it. Publish it to put it live.'
-    : `${count} rows the bundle marks as published were imported as drafts, because the bundle has no published version of them. Publish them to put them live.`
+  return translateNow('site.import.step.importedAsDraftNote', { count })
 }
 
 function cmsSummaryLine(result: CmsImportResult): string {
   const parts = [
-    `${result.rowsInserted} ${plural(result.rowsInserted, 'row')} added`,
-    `${result.rowsReplaced} ${plural(result.rowsReplaced, 'row')} replaced`,
-    `${result.mediaImported} media`,
+    translateNow('site.import.step.log.rowsAdded', { count: result.rowsInserted }),
+    translateNow('site.import.step.log.rowsReplaced', { count: result.rowsReplaced }),
+    translateNow('site.import.step.summary.mediaCount', { count: result.mediaImported }),
   ]
-  if (result.rowsSkipped > 0) parts.push(`${result.rowsSkipped} ${plural(result.rowsSkipped, 'row')} skipped`)
-  if (result.mediaFoldersImported > 0) parts.push(`${result.mediaFoldersImported} ${plural(result.mediaFoldersImported, 'folder')}`)
-  if (result.redirectsImported > 0) parts.push(`${result.redirectsImported} ${plural(result.redirectsImported, 'redirect')}`)
+  if (result.rowsSkipped > 0) {
+    parts.push(translateNow('site.import.step.log.rowsSkipped', { count: result.rowsSkipped }))
+  }
+  if (result.mediaFoldersImported > 0) {
+    parts.push(translateNow('site.import.step.log.foldersImported', { count: result.mediaFoldersImported }))
+  }
+  if (result.redirectsImported > 0) {
+    parts.push(translateNow('site.import.step.log.redirectsImported', { count: result.redirectsImported }))
+  }
   return parts.join(' · ')
 }
 
 function categoryCount(categories: RunProgress['categories'], id: ImportCategoryId): CategoryCount {
   return categories[id] ?? { done: 0, total: 0 }
-}
-
-function plural(n: number, word: string): string {
-  return n === 1 ? word : `${word}s`
 }

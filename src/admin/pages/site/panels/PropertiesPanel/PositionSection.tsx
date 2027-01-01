@@ -14,6 +14,7 @@ import { TokenAwareInput } from '@site/property-controls/TokenAwareInput'
 import { useSpacingTokens, type Token } from '@site/property-controls/tokenUtils'
 import { getCSSPropertyDefaultValue } from './cssControlTypes'
 import { hasStyleValue, readString } from './styleValueUtils'
+import { useT } from '@admin/i18n'
 import styles from './LayoutSection.module.css'
 
 // ---------------------------------------------------------------------------
@@ -57,6 +58,7 @@ export function PositionSection({
   onPreview,
   onClearPreview,
 }: PositionSectionProps) {
+  const t = useT()
   const hoverPreview = useEditorPreference('hoverPreview')
   const position = readString(currentStyles, 'position')
   const options = position && !POSITION_OPTIONS.some((option) => option === position)
@@ -84,17 +86,17 @@ export function PositionSection({
 
   return (
     <>
-      <LabeledControl label="Type" isSet={hasStyleValue(storedStyles.position)}>
+      <LabeledControl label={t('site.properties.position.type')} isSet={hasStyleValue(storedStyles.position)}>
         <Select
           fieldSize="sm"
-          aria-label="Position type"
+          aria-label={t('site.properties.position.typeAria')}
           data-testid="css-position-switcher"
           value={position ?? ''}
           onChange={(event) => event.target.value ? onChange('position', event.target.value) : onClearProperty('position')}
           onOptionPreview={hoverPreview && onPreview ? (value) => onPreview({ position: value || 'static' } as Partial<CSSPropertyBag>) : undefined}
           onOptionPreviewClear={onClearPreview}
         >
-          <option value="">Default</option>
+          <option value="">{t('site.properties.position.default')}</option>
           {options.map((value) => <option key={value} value={value}>{value}</option>)}
         </Select>
       </LabeledControl>
@@ -103,7 +105,7 @@ export function PositionSection({
           <DirectionInput
             property="top"
             icon={ArrowBarUpIcon}
-            ariaLabel="Top offset"
+            ariaLabel={t('site.properties.position.topOffset')}
             storedValue={storedStyles.top}
             currentValue={currentStyles.top}
             tokens={spacingTokens}
@@ -115,7 +117,7 @@ export function PositionSection({
           <DirectionInput
             property="right"
             icon={ArrowBarRightIcon}
-            ariaLabel="Right offset"
+            ariaLabel={t('site.properties.position.rightOffset')}
             storedValue={storedStyles.right}
             currentValue={currentStyles.right}
             tokens={spacingTokens}
@@ -127,7 +129,7 @@ export function PositionSection({
           <DirectionInput
             property="bottom"
             icon={ArrowBarDownIcon}
-            ariaLabel="Bottom offset"
+            ariaLabel={t('site.properties.position.bottomOffset')}
             storedValue={storedStyles.bottom}
             currentValue={currentStyles.bottom}
             tokens={spacingTokens}
@@ -139,7 +141,7 @@ export function PositionSection({
           <DirectionInput
             property="left"
             icon={ArrowBarLeftIcon}
-            ariaLabel="Left offset"
+            ariaLabel={t('site.properties.position.leftOffset')}
             storedValue={storedStyles.left}
             currentValue={currentStyles.left}
             tokens={spacingTokens}
@@ -206,6 +208,7 @@ function DirectionInput({
   onPreview,
   onClearPreview,
 }: DirectionInputProps) {
+  const t = useT()
   const isSet = hasStyleValue(storedValue)
   const placeholder = !isSet
     ? hasStyleValue(currentValue)
@@ -237,8 +240,8 @@ function DirectionInput({
           variant="ghost"
           size="micro"
           iconOnly
-          aria-label={`Clear ${ariaLabel}`}
-          tooltip={`Clear ${ariaLabel.toLowerCase()}`}
+          aria-label={t('site.properties.position.clearAria', { label: ariaLabel })}
+          tooltip={t('site.properties.position.clearTooltip', { label: ariaLabel.toLowerCase() })}
           onClick={() => onClear(property)}
           className={styles.directionClearBtn}
         >

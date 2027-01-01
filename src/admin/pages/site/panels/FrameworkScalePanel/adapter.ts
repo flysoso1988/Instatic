@@ -15,6 +15,7 @@
 
 import type { IconComponent } from 'pixel-art-icons/types'
 import type { useEditorStore } from '@site/store/store'
+import type { TranslationKey } from '@admin/i18n'
 import type {
   FrameworkScaleManualSize,
   FrameworkSpacingClassGenerator,
@@ -29,8 +30,6 @@ export type GeneratorShape =
   | FrameworkSpacingClassGenerator
 
 export interface ScaleAdapter<G, C> {
-  /** Public name used in the panel header and aria labels. */
-  title: 'Typography' | 'Spacing'
   /** Stable id passed to PanelHeader. */
   panelId: 'typography' | 'spacing'
   /** Read the active group list from the store. */
@@ -43,8 +42,6 @@ export interface ScaleAdapter<G, C> {
   ratioOptions: ReadonlyArray<{ value: string; label: string }>
   /** Available kebab-case CSS properties for the Class Generator. */
   classGeneratorProperties: ReadonlyArray<{ value: string; label: string }>
-  /** Fluid-min / fluid-max field label ("Min Font Size" vs "Min Size"). */
-  baseSizeLabel: string
   /** Read the base size from a group min/max breakpoint config. */
   readBaseSize: (group: G, side: 'min' | 'max') => number
   /** Patch the base size on a group min/max breakpoint config. */
@@ -147,10 +144,20 @@ export interface ScaleAdapter<G, C> {
    */
   extraSections?: ReadonlyArray<{
     id: string
-    title: string
+    titleKey: TranslationKey
     icon?: IconComponent
     defaultOpen?: boolean
     position?: 'top' | 'bottom'
     render: (group: G | null) => React.ReactNode
   }>
+}
+
+export type ScalePanelId = ScaleAdapter<unknown, unknown>['panelId']
+
+/** Message key for copy that names the scale family (typography vs spacing). */
+export function scalePanelKey(
+  panelId: ScalePanelId,
+  kind: 'scaleActions' | 'moduleDisabled' | 'noScales' | 'scalesGroup' | 'addScale' | 'baseSizeLower',
+): TranslationKey {
+  return `site.framework.scale.${kind}.${panelId}` as TranslationKey
 }

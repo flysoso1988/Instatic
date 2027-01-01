@@ -1,5 +1,6 @@
 import { useState, type MouseEvent, type ReactNode, type Ref, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import { t as translateNow, useT } from "@admin/i18n";
 import { registry } from "@core/module-engine";
 import type { VisualComponent } from "@core/visualComponents";
 import type { SavedLayout } from "@core/layouts";
@@ -95,11 +96,12 @@ export function CanvasNotch({
   showHistoryControls = true,
   peek = false,
 }: CanvasNotchProps = {}) {
+  const t = useT();
   return (
     <div
       className={cn(styles.shell, peek && styles.shellPeek)}
       data-compact={compact}
-      aria-label="Insert modules"
+      aria-label={t("site.canvas.notch.aria")}
       data-testid="canvas-notch"
       onClick={stopCanvasInteraction}
     >
@@ -147,6 +149,7 @@ interface FavoriteMenuState {
 }
 
 function FavoriteNotchActions() {
+  const t = useT();
   const insertModule = useInsertModule();
   const { favorites, setFavorites, toggleFavorite } = useModuleInserterPreference();
   const insertionContext = useModuleInsertionContext();
@@ -226,7 +229,7 @@ function FavoriteNotchActions() {
           <ContextMenu
             x={menu.x}
             y={menu.y}
-            ariaLabel={`${menu.item.name} favorite options`}
+            ariaLabel={t("site.canvas.notch.favoriteOptionsAria", { name: menu.item.name })}
             animateExit
             onClose={() => setMenu(null)}
           >
@@ -240,7 +243,7 @@ function FavoriteNotchActions() {
               <span aria-hidden="true">
                 <ArrowLeftIcon size={13} />
               </span>
-              Move left
+              {t("site.canvas.notch.moveLeft")}
             </ContextMenuItem>
             <ContextMenuItem
               disabled={!canMoveRight}
@@ -252,7 +255,7 @@ function FavoriteNotchActions() {
               <span aria-hidden="true">
                 <ArrowRightIcon size={13} />
               </span>
-              Move right
+              {t("site.canvas.notch.moveRight")}
             </ContextMenuItem>
             <ContextMenuSeparator />
             <ContextMenuItem
@@ -265,7 +268,7 @@ function FavoriteNotchActions() {
               <span aria-hidden="true">
                 <CloseIcon size={13} />
               </span>
-              Undock
+              {t("site.canvas.notch.undock")}
             </ContextMenuItem>
           </ContextMenu>,
           document.body,
@@ -316,6 +319,7 @@ function renderActionButton(
   options?: { onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void },
 ) {
   const ActionIcon = action.icon;
+  const addLabel = translateNow("site.canvas.notch.addAction", { label: action.label });
   return (
     <Button
       key={action.id}
@@ -327,9 +331,9 @@ function renderActionButton(
       onClick={action.onClick}
       onContextMenu={options?.onContextMenu}
       disabled={Boolean(action.disabledReason)}
-      aria-label={`Add ${action.label}`}
+      aria-label={addLabel}
       aria-expanded={action.expanded}
-      tooltip={action.disabledReason ?? `Add ${action.label}`}
+      tooltip={action.disabledReason ?? addLabel}
       data-testid={`canvas-notch-${testIdPart(action.label)}-btn`}
     >
       {ActionIcon ? (

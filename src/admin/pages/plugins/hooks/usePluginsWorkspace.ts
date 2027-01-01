@@ -38,6 +38,7 @@ import { checkPluginHostCompatibility } from '@core/plugins/hostCompatibility'
 import { INSTATIC_VERSION } from '@core/version'
 import { ApiError } from '@core/http'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 
 /**
  * Per-install state for the confirmation dialog. The dialog renders different
@@ -229,7 +230,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
     try {
       setPayload(await listCmsPlugins())
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not load plugins'))
+      setError(getErrorMessage(err, translateNow('plugins.errors.loadFailed')))
     }
     setLoading(false)
   }
@@ -299,7 +300,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
     } catch (err) {
       // User dismissed the step-up dialog — treat as no-op, not an error.
       if (!(err instanceof Error && err.message === StepUpCancelledMessage)) {
-        setError(getErrorMessage(err, 'Could not install plugin'))
+        setError(getErrorMessage(err, translateNow('plugins.errors.installFailed')))
       }
     }
     setUploading(false)
@@ -321,7 +322,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
         : parsePluginManifest(JSON.parse(await file.text()))
 
       if (expected && (expected.id !== manifest.id || expected.version !== manifest.version)) {
-        throw new Error('The update package does not match the offered plugin and version.')
+        throw new Error(translateNow('plugins.errors.updateMismatch'))
       }
 
       // Say so before the review dialog rather than after the upload: the
@@ -365,7 +366,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
         ...(existing ? { previousMailTemplates: existing.manifest.mail?.templates ?? [] } : {}),
       })
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not install plugin'))
+      setError(getErrorMessage(err, translateNow('plugins.errors.installFailed')))
     }
     setUploading(false)
   }
@@ -374,7 +375,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
     await runPluginAction(
       plugin.id,
       () => setCmsPluginEnabled(plugin.id, !plugin.enabled),
-      'Could not update plugin',
+      translateNow('plugins.errors.updateFailed'),
     )
   }
 
@@ -388,7 +389,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
     await runPluginAction(
       plugin.id,
       () => restartCmsPlugin(plugin.id),
-      'Could not restart plugin',
+      translateNow('plugins.errors.restartFailed'),
     )
   }
 
@@ -409,8 +410,11 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
         summary.replaced.layouts.length
       pushToast({
         kind: 'success',
-        title: `Installed pack from ${plugin.name}`,
-        body: `${installedCount} item(s) installed, ${replacedCount} replaced.`,
+        title: translateNow('plugins.toast.packInstalledTitle', { plugin: plugin.name }),
+        body: translateNow('plugins.toast.packInstalledBody', {
+          installed: installedCount,
+          replaced: replacedCount,
+        }),
         location: 'plugins:install-pack',
       })
       notifyCmsPluginsChanged()
@@ -421,7 +425,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
       notifyCmsSiteReload()
     } catch (err) {
       if (!(err instanceof Error && err.message === StepUpCancelledMessage)) {
-        setError(getErrorMessage(err, 'Could not install plugin pack'))
+        setError(getErrorMessage(err, translateNow('plugins.errors.packInstallFailed')))
       }
     }
     setBusyPluginId(null)
@@ -440,7 +444,7 @@ export function usePluginsWorkspace(): PluginsWorkspaceVM {
       notifyCmsPluginsChanged()
     } catch (err) {
       if (!(err instanceof Error && err.message === StepUpCancelledMessage)) {
-        const message = getErrorMessage(err, 'Could not remove plugin')
+        const message = getErrorMessage(err, translateNow('plugins.errors.removeFailed'))
         // A 400 from the DELETE endpoint means a lifecycle hook
         // (`deactivate` / `uninstall`) threw, or the entry file could not
         // load — the one failure class where the server offers the

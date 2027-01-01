@@ -1,5 +1,6 @@
 import { styleRuleSelector, type PageNode, type StyleRule } from '@core/page-tree'
 import { readIdentifierEnd, splitSelectorList, stripStatePseudos } from '@site/cssStatePseudo'
+import { t as translateNow } from '@admin/i18n'
 
 type SelectorMatch =
   | { kind: 'direct' }
@@ -66,7 +67,9 @@ export function deriveSelectorPickerModel(input: SelectorPickerModelInput): Sele
       rule,
       match,
       disabled: match === null,
-      disabledReason: match === null ? "Doesn't match this element" : null,
+      disabledReason: match === null
+        ? translateNow('site.properties.selectorPicker.noMatch')
+        : null,
     })
   }
 

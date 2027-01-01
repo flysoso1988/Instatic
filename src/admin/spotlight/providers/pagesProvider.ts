@@ -15,7 +15,7 @@ const MAX_RESULTS = 25
 
 export const pagesProvider: SpotlightProvider = {
   id: 'pages',
-  label: 'Pages',
+  labelKey: 'spotlight.providers.pages',
   debounceMs: 0,
 
   search(query, _ctx, signal): Command[] {

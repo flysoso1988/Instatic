@@ -19,6 +19,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
+import { useT } from '@admin/i18n'
 import styles from './StepUpDialog.module.css'
 
 interface StepUpSubmitInput {
@@ -47,6 +48,7 @@ export function StepUpDialog({
   onSubmit,
   onCancel,
 }: StepUpDialogProps) {
+  const t = useT()
   const [password, setPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const titleId = useId()
@@ -97,17 +99,17 @@ export function StepUpDialog({
         className={styles.dialog}
         data-testid="step-up-dialog"
       >
-        <h2 id={titleId} className={styles.title}>Confirm your password</h2>
+        <h2 id={titleId} className={styles.title}>{t('stepUp.title')}</h2>
         <p className={styles.body}>
           {reason ?? (
             mfaRequired
-              ? 'This action requires your password and a current authentication code.'
-              : 'This action requires a recent password re-entry. You\'ll stay signed in here.'
+              ? t('stepUp.reasonMfa')
+              : t('stepUp.reasonPassword')
           )}
         </p>
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>
-            <label htmlFor={passwordId} className={styles.label}>Password</label>
+            <label htmlFor={passwordId} className={styles.label}>{t('stepUp.password')}</label>
             <Input
               id={passwordId}
               type="password"
@@ -122,7 +124,7 @@ export function StepUpDialog({
           </div>
           {mfaRequired && (
             <div className={styles.field}>
-              <label htmlFor={mfaCodeId} className={styles.label}>Authentication or recovery code</label>
+              <label htmlFor={mfaCodeId} className={styles.label}>{t('stepUp.mfaLabel')}</label>
               <Input
                 id={mfaCodeId}
                 type="text"
@@ -145,7 +147,7 @@ export function StepUpDialog({
               onClick={onCancel}
               data-testid="step-up-cancel"
             >
-              <span>Cancel</span>
+              <span>{t('common.cancel')}</span>
             </Button>
             <Button
               type="submit"
@@ -154,7 +156,7 @@ export function StepUpDialog({
               disabled={confirmDisabled}
               data-testid="step-up-confirm"
             >
-              <span>{submitting ? 'Confirming…' : 'Confirm'}</span>
+              <span>{submitting ? t('common.confirming') : t('common.confirm')}</span>
             </Button>
           </div>
         </form>

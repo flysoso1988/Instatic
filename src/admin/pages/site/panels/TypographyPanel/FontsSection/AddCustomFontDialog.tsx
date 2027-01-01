@@ -40,6 +40,7 @@ import type { FontEntry } from '@core/fonts'
 import { formatVariant, parseVariant } from '@core/fonts'
 import styles from './FontsSection.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 
 interface AddCustomFontDialogProps {
   /** Families already installed (case-insensitive) — blocks duplicate names. */
@@ -57,16 +58,16 @@ interface AddCustomFontDialogProps {
 /** Accepted upload extensions, mirrored in the `<input accept>` attribute. */
 const ACCEPT_EXTENSIONS = '.woff2,.woff,.ttf,.otf'
 
-const WEIGHT_OPTIONS = [
-  { value: '100', label: 'Thin 100' },
-  { value: '200', label: 'ExtraLight 200' },
-  { value: '300', label: 'Light 300' },
-  { value: '400', label: 'Regular 400' },
-  { value: '500', label: 'Medium 500' },
-  { value: '600', label: 'SemiBold 600' },
-  { value: '700', label: 'Bold 700' },
-  { value: '800', label: 'ExtraBold 800' },
-  { value: '900', label: 'Black 900' },
+const WEIGHT_OPTIONS: ReadonlyArray<{ value: string; labelKey: TranslationKey }> = [
+  { value: '100', labelKey: 'site.typography.customFont.weights.thin100' },
+  { value: '200', labelKey: 'site.typography.customFont.weights.extraLight200' },
+  { value: '300', labelKey: 'site.typography.customFont.weights.light300' },
+  { value: '400', labelKey: 'site.typography.customFont.weights.regular400' },
+  { value: '500', labelKey: 'site.typography.customFont.weights.medium500' },
+  { value: '600', labelKey: 'site.typography.customFont.weights.semiBold600' },
+  { value: '700', labelKey: 'site.typography.customFont.weights.bold700' },
+  { value: '800', labelKey: 'site.typography.customFont.weights.extraBold800' },
+  { value: '900', labelKey: 'site.typography.customFont.weights.black900' },
 ]
 
 const DEFAULT_PREVIEW_TEXT = 'The quick brown fox jumps over the lazy dog'
@@ -111,8 +112,12 @@ function displayFontFilename(filename: string): string {
 
 function variantLabel(variant: PickedVariant): string {
   const option = WEIGHT_OPTIONS.find((item) => item.value === String(variant.weight))
-  const label = option?.label ?? `Weight ${variant.weight}`
-  return variant.italic ? `${label} Italic` : label
+  const label = option
+    ? translateNow(option.labelKey)
+    : translateNow('site.typography.customFont.weightFallback', { weight: variant.weight })
+  return variant.italic
+    ? translateNow('site.typography.customFont.italicSuffix', { label })
+    : label
 }
 
 /**
@@ -174,7 +179,7 @@ async function uploadPickedFontFiles(
       return next
     })
   } catch (err) {
-    setUploadError(getErrorMessage(err, 'Font upload failed'))
+    setUploadError(getErrorMessage(err, translateNow('site.typography.customFont.uploadFailed')))
   } finally {
     setUploading(false)
   }
@@ -200,7 +205,7 @@ async function installCustomFont(
     })
     onInstalled(entry)
   } catch (err) {
-    setInstallError(getErrorMessage(err, 'Custom font install failed'))
+    setInstallError(getErrorMessage(err, translateNow('site.typography.customFont.installFailed')))
   } finally {
     setInstalling(false)
   }
@@ -212,6 +217,7 @@ export function AddCustomFontDialog({
   onCancel,
   onInstalled,
 }: AddCustomFontDialogProps) {
+  const t = useT()
   const [family, setFamily] = useState(editEntry?.family ?? '')
   const [assets, setAssets] = useState<CmsMediaAsset[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -243,7 +249,7 @@ export function AddCustomFontDialog({
         if (!cancelled) setAssets(items)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoadError(getErrorMessage(err, 'Failed to load media'))
+        if (!cancelled) setLoadError(getErrorMessage(err, translateNow('site.typography.customFont.loadFailed')))
       })
     return () => {
       cancelled = true
@@ -307,13 +313,15 @@ export function AddCustomFontDialog({
       closeOnBackdrop={!installing}
       closeOnEscape={!installing}
       hideCloseButton={installing}
-      title={editEntry ? `Edit custom font — ${editEntry.family}` : 'Add custom font'}
+      title={editEntry
+        ? t('site.typography.customFont.titleEdit', { family: editEntry.family })
+        : t('site.typography.customFont.title')}
       size="xl"
       bodyClassName={styles.dialogBody}
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel} disabled={installing}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -324,10 +332,14 @@ export function AddCustomFontDialog({
           >
             {installing ? (
               <>
-                <LoaderIcon size={12} aria-hidden="true" /> {editEntry ? 'Saving…' : 'Installing…'}
+                <LoaderIcon size={12} aria-hidden="true" /> {editEntry
+                  ? t('site.typography.customFont.saving')
+                  : t('site.typography.customFont.installing')}
               </>
             ) : (
-              editEntry ? 'Save changes' : 'Install font'
+              editEntry
+                ? t('site.typography.customFont.saveChanges')
+                : t('site.typography.customFont.installFont')
             )}
           </Button>
         </>
@@ -335,20 +347,20 @@ export function AddCustomFontDialog({
     >
       <div className={styles.dialogSection}>
         <label className={styles.dialogSectionTitle} htmlFor="custom-font-family">
-          Font family name
+          {t('site.typography.customFont.familyName')}
         </label>
         <Input
           id="custom-font-family"
           fieldSize="sm"
           value={family}
           onChange={(e) => setFamily(e.target.value)}
-          placeholder="e.g. Acme Grotesk"
+          placeholder={t('site.typography.customFont.familyPlaceholder')}
           invalid={familyTaken}
           autoFocus
         />
         {familyTaken && (
           <p role="alert" className={styles.errorAlert}>
-            A font named “{trimmedFamily}” is already installed.
+            {t('site.typography.customFont.familyTaken', { family: trimmedFamily })}
           </p>
         )}
       </div>
@@ -357,8 +369,10 @@ export function AddCustomFontDialog({
       {pickedIds.length > 0 && (
         <div className={styles.preview}>
           <div className={styles.previewMeta}>
-            <span className={styles.previewFamilyName}>{trimmedFamily || 'Custom font'}</span>
-            <span className={styles.previewCategory}>Custom</span>
+            <span className={styles.previewFamilyName}>
+              {trimmedFamily || t('site.typography.customFont.previewFallback')}
+            </span>
+            <span className={styles.previewCategory}>{t('site.typography.fonts.sourceCustom')}</span>
           </div>
           <p
             className={styles.previewSample}
@@ -372,7 +386,7 @@ export function AddCustomFontDialog({
       <div className={styles.dialogSection}>
         <div className={styles.dialogSectionHeader}>
           <h3 className={styles.dialogSectionTitle}>
-            Font files from media ({pickedIds.length} selected)
+            {t('site.typography.customFont.filesHeading', { count: pickedIds.length })}
           </h3>
           <Button
             variant="secondary"
@@ -383,10 +397,10 @@ export function AddCustomFontDialog({
           >
             {uploading ? (
               <>
-                <LoaderIcon size={11} aria-hidden="true" /> Uploading…
+                <LoaderIcon size={11} aria-hidden="true" /> {t('site.typography.customFont.uploading')}
               </>
             ) : (
-              'Upload font file'
+              t('site.typography.customFont.uploadFile')
             )}
           </Button>
         </div>
@@ -397,7 +411,7 @@ export function AddCustomFontDialog({
           accept={ACCEPT_EXTENSIONS}
           multiple
           hidden
-          aria-label="Upload font files"
+          aria-label={t('site.typography.customFont.uploadFilesAria')}
           onChange={(e) => handleUploadPicked(e.target.files)}
         />
 
@@ -406,14 +420,13 @@ export function AddCustomFontDialog({
         {loadError ? (
           <p role="alert" className={styles.errorAlert}>{loadError}</p>
         ) : assets === null ? (
-          <SkeletonBlock minHeight={120} ariaLabel="Loading media library" />
+          <SkeletonBlock minHeight={120} ariaLabel={t('site.typography.customFont.loadingMedia')} />
         ) : fontAssets.length === 0 ? (
           <p className={styles.pickerInfo}>
-            No font files in your media library yet. Upload a .woff2, .woff, .ttf or .otf
-            file to get started.
+            {t('site.typography.customFont.noFontFiles')}
           </p>
         ) : (
-          <ul className={styles.customFontList} aria-label="Font files in media library">
+          <ul className={styles.customFontList} aria-label={t('site.typography.customFont.fontFilesAria')}>
             {fontAssets.map((asset) => {
               const variant = picked[asset.id]
               const checked = variant != null
@@ -432,7 +445,7 @@ export function AddCustomFontDialog({
                     <Checkbox
                       checked={checked}
                       onCheckedChange={() => toggleFontAsset(asset, setPicked)}
-                      aria-label={`Select ${asset.filename}`}
+                      aria-label={t('site.typography.customFont.selectFile', { filename: asset.filename })}
                     />
                     <span className={styles.customFontFileText}>
                       <span className={styles.customFontPreviewName} style={previewStyle}>
@@ -441,7 +454,10 @@ export function AddCustomFontDialog({
                       <span className={styles.customFontMeta}>
                         {checked && variant
                           ? variantLabel(variant)
-                          : `${asset.mimeType} · detected ${variantLabel(guessVariantFromName(asset.filename))}`}
+                          : t('site.typography.customFont.detected', {
+                              mime: asset.mimeType,
+                              variant: variantLabel(guessVariantFromName(asset.filename)),
+                            })}
                       </span>
                     </span>
                   </label>
@@ -449,19 +465,19 @@ export function AddCustomFontDialog({
                     <div className={styles.customFileControls}>
                       <Select
                         fieldSize="sm"
-                        options={WEIGHT_OPTIONS}
+                        options={WEIGHT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
                         value={String(variant.weight)}
                         onChange={(e) => updateVariant(asset.id, { weight: Number(e.target.value) })}
-                        aria-label={`Weight for ${asset.filename}`}
+                        aria-label={t('site.typography.customFont.weightFor', { filename: asset.filename })}
                       />
                       <label className={styles.customItalicToggle} htmlFor={italicInputId}>
                         <Checkbox
                           id={italicInputId}
                           checked={variant.italic}
                           onCheckedChange={(it) => updateVariant(asset.id, { italic: it })}
-                          aria-label={`Italic for ${asset.filename}`}
+                          aria-label={t('site.typography.customFont.italicFor', { filename: asset.filename })}
                         />
-                        Italic
+                        {t('site.typography.customFont.italic')}
                       </label>
                     </div>
                   )}

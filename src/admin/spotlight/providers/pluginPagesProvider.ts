@@ -19,7 +19,7 @@ const ENDPOINT = '/admin/api/cms/plugins'
 
 export const pluginPagesProvider: SpotlightProvider = {
   id: 'pluginPages',
-  label: 'Plugin pages',
+  labelKey: 'spotlight.providers.pluginPages',
   debounceMs: 150,
 
   async search(query, _ctx, signal): Promise<Command[]> {

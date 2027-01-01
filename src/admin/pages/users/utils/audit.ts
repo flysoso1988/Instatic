@@ -1,4 +1,5 @@
 import type { CmsAuditEvent, CmsCurrentUser, CmsRole } from '@core/persistence'
+import { t as translateNow } from '@admin/i18n'
 import { statusLabel } from './format'
 
 function metadataString(metadata: Record<string, unknown>, key: string): string | null {
@@ -12,7 +13,7 @@ function capitalize(value: string): string {
 
 function humanizeActionId(action: string): string {
   const words = action.split('.').filter(Boolean)
-  if (words.length === 0) return 'Unknown activity'
+  if (words.length === 0) return translateNow('users.audit.unknownActivity')
   return capitalize(words.join(' '))
 }
 
@@ -20,23 +21,31 @@ function dataTableLabel(event: CmsAuditEvent): string {
   return metadataString(event.metadata, 'name')
     ?? metadataString(event.metadata, 'slug')
     ?? event.targetId
-    ?? 'unknown table'
+    ?? translateNow('users.audit.unknownTable')
 }
 
 function dataRowLabel(event: CmsAuditEvent): string {
-  return metadataString(event.metadata, 'slug') ?? event.targetId ?? 'unknown row'
+  return metadataString(event.metadata, 'slug')
+    ?? event.targetId
+    ?? translateNow('users.audit.unknownRow')
 }
 
 function aiCredentialLabel(event: CmsAuditEvent): string {
-  return metadataString(event.metadata, 'displayLabel') ?? event.targetId ?? 'AI credential'
+  return metadataString(event.metadata, 'displayLabel')
+    ?? event.targetId
+    ?? translateNow('users.audit.aiCredentialFallback')
 }
 
 function aiScopeLabel(event: CmsAuditEvent): string {
-  return metadataString(event.metadata, 'scope') ?? event.targetId ?? 'scope'
+  return metadataString(event.metadata, 'scope')
+    ?? event.targetId
+    ?? translateNow('users.audit.aiScopeFallback')
 }
 
 export function auditActor(event: CmsAuditEvent): string {
-  return event.actorUserId ? `by ${event.actorLabel ?? event.actorUserId}` : 'by system'
+  return event.actorUserId
+    ? translateNow('users.audit.actorBy', { actor: event.actorLabel ?? event.actorUserId })
+    : translateNow('users.audit.actorSystem')
 }
 
 function roleName(
@@ -61,11 +70,13 @@ export function auditTitle(
   event: CmsAuditEvent,
   rolesById: Map<string, CmsRole>,
 ): string {
-  const targetUser = event.targetLabel ?? event.targetId ?? 'Unknown user'
+  const targetUser = event.targetLabel ?? event.targetId ?? translateNow('users.audit.unknownUser')
   const role = auditTargetRole(event, rolesById)
   const email = metadataString(event.metadata, 'email')
-  const member = email ?? 'unknown'
-  const pluginId = metadataString(event.metadata, 'pluginId') ?? event.targetId ?? 'Plugin'
+  const member = email ?? translateNow('users.audit.unknown')
+  const pluginId = metadataString(event.metadata, 'pluginId')
+    ?? event.targetId
+    ?? translateNow('users.audit.pluginFallback')
   const dataTable = dataTableLabel(event)
   const dataRow = dataRowLabel(event)
   const aiCredential = aiCredentialLabel(event)
@@ -73,159 +84,198 @@ export function auditTitle(
 
   switch (event.action) {
     case 'login.success':
-      return `${event.actorUserId ? (event.actorLabel ?? event.actorUserId) : email ?? 'User'} logged in`
+      return translateNow('users.audit.titles.loginSuccess', {
+        actor: event.actorUserId
+          ? (event.actorLabel ?? event.actorUserId)
+          : email ?? translateNow('users.audit.userFallback'),
+      })
     case 'login.failure':
-      return `Failed login for ${email ?? targetUser}`
+      return translateNow('users.audit.titles.loginFailure', { target: email ?? targetUser })
     case 'login.locked':
-      return `${targetUser} was locked`
+      return translateNow('users.audit.titles.userLocked', { target: targetUser })
     case 'login.unlocked':
-      return `${targetUser} was unlocked`
+      return translateNow('users.audit.titles.userUnlocked', { target: targetUser })
     case 'login.rate_limited':
-      return email ? `Login rate limit hit for ${email}` : 'Login rate limit hit'
+      return email
+        ? translateNow('users.audit.titles.rateLimitedFor', { email })
+        : translateNow('users.audit.titles.rateLimited')
     case 'logout':
-      return `${event.actorUserId ? (event.actorLabel ?? event.actorUserId) : 'User'} logged out`
+      return translateNow('users.audit.titles.logout', {
+        actor: event.actorUserId
+          ? (event.actorLabel ?? event.actorUserId)
+          : translateNow('users.audit.userFallback'),
+      })
     case 'user.invite':
-      return `${targetUser} was invited`
+      return translateNow('users.audit.titles.userInvite', { target: targetUser })
     case 'user.invite.accept':
-      return `${targetUser} accepted the invitation`
+      return translateNow('users.audit.titles.userInviteAccept', { target: targetUser })
     case 'user.create':
-      return `${targetUser} was created`
+      return translateNow('users.audit.titles.userCreate', { target: targetUser })
     case 'user.update':
-      return `${targetUser} was updated`
+      return translateNow('users.audit.titles.userUpdate', { target: targetUser })
     case 'user.delete':
-      return `${targetUser} was deleted`
+      return translateNow('users.audit.titles.userDelete', { target: targetUser })
     case 'user.suspend':
-      return `${targetUser} was suspended`
+      return translateNow('users.audit.titles.userSuspend', { target: targetUser })
     case 'password.change':
-      return `Password changed for ${targetUser}`
+      return translateNow('users.audit.titles.passwordChange', { target: targetUser })
     case 'password.reset.request':
-      return `Password reset link requested for ${targetUser}`
+      return translateNow('users.audit.titles.passwordResetRequest', { target: targetUser })
     case 'password.reset':
-      return `${targetUser} reset their password by email`
+      return translateNow('users.audit.titles.passwordReset', { target: targetUser })
     case 'password.reset.offline':
       return event.metadata['mfaCleared'] === true
-        ? `Password of ${targetUser} was reset and two-factor sign-in turned off from the server command line`
-        : `Password of ${targetUser} was reset from the server command line`
+        ? translateNow('users.audit.titles.passwordResetOfflineMfa', { target: targetUser })
+        : translateNow('users.audit.titles.passwordResetOffline', { target: targetUser })
     case 'role.create':
-      return `${role ?? 'Role'} was created`
+      return translateNow('users.audit.titles.roleCreate', {
+        role: role ?? translateNow('users.audit.roleFallback'),
+      })
     case 'role.update':
-      return `${role ?? 'Role'} was updated`
+      return translateNow('users.audit.titles.roleUpdate', {
+        role: role ?? translateNow('users.audit.roleFallback'),
+      })
     case 'role.delete':
-      return `${role ?? event.targetId ?? 'Role'} was deleted`
+      return translateNow('users.audit.titles.roleDelete', {
+        role: role ?? event.targetId ?? translateNow('users.audit.roleFallback'),
+      })
     case 'role.assign':
-      return `${targetUser} role changed`
+      return translateNow('users.audit.titles.roleAssign', { target: targetUser })
     case 'data.table.create':
-      return `Data table ${dataTable} was created`
+      return translateNow('users.audit.titles.dataTableCreate', { table: dataTable })
     case 'data.table.update':
-      return `Data table ${dataTable} was updated`
+      return translateNow('users.audit.titles.dataTableUpdate', { table: dataTable })
     case 'data.table.delete':
-      return `Data table ${dataTable} was deleted`
+      return translateNow('users.audit.titles.dataTableDelete', { table: dataTable })
     case 'data.table.access':
-      return `Who can open the entries of data table ${dataTable} was changed`
+      return translateNow('users.audit.titles.dataTableAccess', { table: dataTable })
     case 'data.row.create':
-      return `Data row ${dataRow} was created`
+      return translateNow('users.audit.titles.dataRowCreate', { row: dataRow })
     case 'data.row.update':
-      return `Data row ${dataRow} was updated`
+      return translateNow('users.audit.titles.dataRowUpdate', { row: dataRow })
     case 'data.row.delete':
-      return `Data row ${dataRow} was deleted`
+      return translateNow('users.audit.titles.dataRowDelete', { row: dataRow })
     case 'data.row.publish':
-      return `Data row ${dataRow} was published`
+      return translateNow('users.audit.titles.dataRowPublish', { row: dataRow })
     case 'data.row.schedule':
-      return `Data row ${dataRow} was scheduled`
+      return translateNow('users.audit.titles.dataRowSchedule', { row: dataRow })
     case 'data.row.schedule.cancel':
-      return `Data row ${dataRow} schedule was canceled`
+      return translateNow('users.audit.titles.dataRowScheduleCancel', { row: dataRow })
     case 'data.row.publishedAt':
-      return `Data row ${dataRow} publish date changed`
+      return translateNow('users.audit.titles.dataRowPublishedAt', { row: dataRow })
     case 'data.row.status':
-      return `Data row ${dataRow} status changed`
+      return translateNow('users.audit.titles.dataRowStatus', { row: dataRow })
     case 'data.row.move':
-      return `Data row ${dataRow} was moved`
+      return translateNow('users.audit.titles.dataRowMove', { row: dataRow })
     case 'data.author.assign':
-      return `Data row ${dataRow} author changed`
+      return translateNow('users.audit.titles.dataAuthorAssign', { row: dataRow })
     case 'publish':
-      return 'Site was published'
+      return translateNow('users.audit.titles.publish')
     case 'plugin.install':
-      return `${pluginId} was installed`
+      return translateNow('users.audit.titles.pluginInstall', { plugin: pluginId })
     case 'plugin.update':
-      return `${pluginId} was updated`
+      return translateNow('users.audit.titles.pluginUpdate', { plugin: pluginId })
     case 'plugin.enable':
-      return `${pluginId} was enabled`
+      return translateNow('users.audit.titles.pluginEnable', { plugin: pluginId })
     case 'plugin.disable':
-      return `${pluginId} was disabled`
+      return translateNow('users.audit.titles.pluginDisable', { plugin: pluginId })
     case 'plugin.delete':
-      return `${pluginId} was deleted`
+      return translateNow('users.audit.titles.pluginDelete', { plugin: pluginId })
     case 'plugin.pack.install':
-      return `${pluginId} pack was installed`
+      return translateNow('users.audit.titles.pluginPackInstall', { plugin: pluginId })
     case 'plugin.settings.update':
-      return `${pluginId} settings were updated`
+      return translateNow('users.audit.titles.pluginSettingsUpdate', { plugin: pluginId })
     case 'mail.connector.create':
-      return `Email connector ${metadataString(event.metadata, 'label') ?? ''} was added`.replace('  ', ' ')
+      return translateNow('users.audit.titles.mailConnectorCreate', {
+        label: metadataString(event.metadata, 'label') ?? '',
+      }).replace('  ', ' ')
     case 'mail.connector.delete':
-      return `Email connector ${metadataString(event.metadata, 'label') ?? ''} was removed`.replace('  ', ' ')
+      return translateNow('users.audit.titles.mailConnectorDelete', {
+        label: metadataString(event.metadata, 'label') ?? '',
+      }).replace('  ', ' ')
     case 'mail.connector.secret':
-      return `The secret of email connector ${metadataString(event.metadata, 'label') ?? ''} was replaced`.replace('  ', ' ')
+      return translateNow('users.audit.titles.mailConnectorSecret', {
+        label: metadataString(event.metadata, 'label') ?? '',
+      }).replace('  ', ' ')
     case 'mail.defaults.update':
-      return 'Email defaults were updated'
+      return translateNow('users.audit.titles.mailDefaultsUpdate')
     case 'mail.template.update':
-      return `Email template ${event.targetId ?? ''} was edited`
+      return translateNow('users.audit.titles.mailTemplateUpdate', {
+        id: event.targetId ?? '',
+      })
     case 'mail.template.reset':
-      return `Email template ${event.targetId ?? ''} was reset`
+      return translateNow('users.audit.titles.mailTemplateReset', {
+        id: event.targetId ?? '',
+      })
     case 'member.invite':
-      return `Member ${member} was invited`
+      return translateNow('users.audit.titles.memberInvite', { member })
     case 'member.create':
-      return `Member ${member} was given an account by ${pluginId}`
+      return translateNow('users.audit.titles.memberCreate', { member, plugin: pluginId })
     case 'member.suspend':
-      return `Member ${member} was suspended`
+      return translateNow('users.audit.titles.memberSuspend', { member })
     case 'member.unsuspend':
-      return `Member ${member} was restored`
+      return translateNow('users.audit.titles.memberUnsuspend', { member })
     case 'member.export':
-      return `Member ${member}'s data was downloaded`
+      return translateNow('users.audit.titles.memberExport', { member })
     case 'member.signout':
-      return `Member ${member} was signed out everywhere`
+      return translateNow('users.audit.titles.memberSignout', { member })
     case 'member.delete':
-      return `Member ${member} was deleted`
+      return translateNow('users.audit.titles.memberDelete', { member })
     case 'member.tag.grant':
-      return `Member ${member} was given the tag ${metadataString(event.metadata, 'tag') ?? ''}`
+      return translateNow('users.audit.titles.memberTagGrant', {
+        member,
+        tag: metadataString(event.metadata, 'tag') ?? '',
+      })
     case 'member.tag.revoke':
-      return `Member ${member} lost the tag ${metadataString(event.metadata, 'tag') ?? ''}`
+      return translateNow('users.audit.titles.memberTagRevoke', {
+        member,
+        tag: metadataString(event.metadata, 'tag') ?? '',
+      })
     case 'member.settings.update':
-      return 'Member settings were changed'
+      return translateNow('users.audit.titles.memberSettingsUpdate')
     case 'member.app.create':
-      return `App ${metadataString(event.metadata, 'name') ?? 'unknown'} was allowed to sign members in`
+      return translateNow('users.audit.titles.memberAppCreate', {
+        name: metadataString(event.metadata, 'name') ?? translateNow('users.audit.unknown'),
+      })
     case 'member.app.delete':
-      return `App ${metadataString(event.metadata, 'name') ?? 'unknown'} was removed from member sign-in`
+      return translateNow('users.audit.titles.memberAppDelete', {
+        name: metadataString(event.metadata, 'name') ?? translateNow('users.audit.unknown'),
+      })
     case 'member.app.disconnect':
-      return `Member ${member} was signed out of the app ${metadataString(event.metadata, 'app') ?? 'unknown'}`
+      return translateNow('users.audit.titles.memberAppDisconnect', {
+        member,
+        app: metadataString(event.metadata, 'app') ?? translateNow('users.audit.unknown'),
+      })
     case 'ai.credential.created':
-      return `AI credential ${aiCredential} was created`
+      return translateNow('users.audit.titles.aiCredentialCreated', { credential: aiCredential })
     case 'ai.credential.updated':
-      return `AI credential ${aiCredential} was updated`
+      return translateNow('users.audit.titles.aiCredentialUpdated', { credential: aiCredential })
     case 'ai.credential.deleted':
-      return `AI credential ${aiCredential} was deleted`
+      return translateNow('users.audit.titles.aiCredentialDeleted', { credential: aiCredential })
     case 'ai.credential.tested':
-      return `AI credential ${aiCredential} was tested`
+      return translateNow('users.audit.titles.aiCredentialTested', { credential: aiCredential })
     case 'ai.default.updated':
-      return `AI default for ${aiScope} was updated`
+      return translateNow('users.audit.titles.aiDefaultUpdated', { scope: aiScope })
     case 'ai.default.cleared':
-      return `AI default for ${aiScope} was cleared`
+      return translateNow('users.audit.titles.aiDefaultCleared', { scope: aiScope })
     case 'ai.chat.started':
-      return `AI chat in ${aiScope} started`
+      return translateNow('users.audit.titles.aiChatStarted', { scope: aiScope })
     case 'ai.chat.completed':
-      return `AI chat in ${aiScope} completed`
+      return translateNow('users.audit.titles.aiChatCompleted', { scope: aiScope })
     case 'ai.chat.failed':
-      return `AI chat in ${aiScope} failed`
+      return translateNow('users.audit.titles.aiChatFailed', { scope: aiScope })
     case 'service_account.created':
-      return 'CLI connection created'
+      return translateNow('users.audit.titles.serviceAccountCreated')
     case 'service_account.authorized':
-      return 'CLI connection authorized'
+      return translateNow('users.audit.titles.serviceAccountAuthorized')
     case 'service_account.renewed':
-      return 'CLI connection renewed'
+      return translateNow('users.audit.titles.serviceAccountRenewed')
     case 'service_account.revoked':
-      return 'CLI connection revoked'
+      return translateNow('users.audit.titles.serviceAccountRevoked')
     case 'ai.mcp_connector.created':
-      return `MCP connector was created`
+      return translateNow('users.audit.titles.mcpConnectorCreated')
     case 'ai.mcp_connector.revoked':
-      return `MCP connector was revoked`
+      return translateNow('users.audit.titles.mcpConnectorRevoked')
     default:
       return humanizeActionId(event.action)
   }
@@ -235,8 +285,18 @@ export function auditDetails(event: CmsAuditEvent, rolesById: Map<string, CmsRol
   const details: string[] = []
   const roleId = metadataString(event.metadata, 'roleId')
   const status = metadataString(event.metadata, 'status')
-  if (roleId) details.push(`Role: ${roleName(roleId, rolesById, event.metadataLabels.roleId)}`)
-  if (status) details.push(`Status: ${statusLabel(status as CmsCurrentUser['status'])}`)
-  if (event.ipAddress && event.ipAddress !== 'unknown') details.push(`IP: ${event.ipAddress}`)
+  if (roleId) {
+    details.push(translateNow('users.audit.detailRole', {
+      role: roleName(roleId, rolesById, event.metadataLabels.roleId) ?? roleId,
+    }))
+  }
+  if (status) {
+    details.push(translateNow('users.audit.detailStatus', {
+      status: statusLabel(status as CmsCurrentUser['status']),
+    }))
+  }
+  if (event.ipAddress && event.ipAddress !== 'unknown') {
+    details.push(translateNow('users.audit.detailIp', { ip: event.ipAddress }))
+  }
   return details
 }

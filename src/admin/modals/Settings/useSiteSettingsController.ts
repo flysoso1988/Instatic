@@ -38,6 +38,7 @@
  */
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { t as translateNow } from '@admin/i18n'
 import { cmsAdapter } from '@core/persistence/cms'
 import { SaveConflictError } from '@core/persistence/saveConflict'
 import { DEFAULT_FRAMEWORK_PREFERENCES } from '@core/framework'
@@ -160,11 +161,11 @@ export const useSettingsDraftStore = create<SettingsDraftState>((set, get) => {
           set({
             doc: null,
             status: 'idle',
-            error: 'Site settings were changed by another admin — close and reopen Settings to load the latest.',
+            error: translateNow('shared.settings.saveConflict'),
           })
           return
         }
-        set({ error: getErrorMessage(err, 'Failed to save site settings') })
+        set({ error: getErrorMessage(err, translateNow('shared.settings.saveFailed')) })
       })
   }
 
@@ -211,13 +212,13 @@ export const useSettingsDraftStore = create<SettingsDraftState>((set, get) => {
             return
           }
           if (!result) {
-            set({ status: 'error', error: 'No site found. Complete first-run setup first.' })
+            set({ status: 'error', error: translateNow('shared.settings.noSite') })
             return
           }
           set({ doc: result.site, branchId, shellBaseSeq: result.shellSeq, status: 'ready', error: null })
         } catch (err) {
           console.error('[useSiteSettingsController] failed to load site settings:', err)
-          set({ status: 'error', error: getErrorMessage(err, 'Failed to load site settings') })
+          set({ status: 'error', error: getErrorMessage(err, translateNow('shared.settings.loadFailed')) })
         } finally {
           inFlightLoad = null
         }

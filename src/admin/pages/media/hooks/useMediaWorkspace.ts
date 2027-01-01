@@ -17,6 +17,7 @@
  * returned object to mutate. No prop-drilling tangles.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t as translateNow, type TranslationKey } from '@admin/i18n'
 import {
   createCmsMediaFolder,
   deleteCmsMediaAsset,
@@ -173,7 +174,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
         ...nextAssets.filter((asset) => !uploadedIds.has(asset.id)),
       ])
     } catch (err) {
-      if (pendingListing.current === uploadedIds) setError(getErrorMessage(err, 'Unable to load media library'))
+      if (pendingListing.current === uploadedIds) setError(getErrorMessage(err, translateNow('media.errors.loadLibrary')))
     } finally {
       if (pendingListing.current === uploadedIds) {
         pendingListing.current = null
@@ -321,16 +322,16 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
   // feels instant; on server reject we surface the error and reload to recover.
 
   // Shared mutation envelope: clear the error, run the op, and on throw surface
-  // the failure under `label` (the cache update lives inside `fn`). Returns the
+  // the failure under `labelKey` (the cache update lives inside `fn`). Returns the
   // op's value, or null on failure — so every mutation collapses to one call
   // instead of re-implementing the setError(null)/try/catch dance. Genuinely
   // different flows (moveAssetsToFolder, which reloads on error) stay bespoke.
-  const assetMut = async <T>(label: string, fn: () => Promise<T>): Promise<T | null> => {
+  const assetMut = async <T>(labelKey: TranslationKey, fn: () => Promise<T>): Promise<T | null> => {
     setError(null)
     try {
       return await fn()
     } catch (err) {
-      setError(getErrorMessage(err, label))
+      setError(getErrorMessage(err, translateNow(labelKey)))
       return null
     }
   }
@@ -381,14 +382,14 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
   }
 
   const renameAsset = (assetId: string, filename: string) =>
-    assetMut('Could not rename asset', async () => {
+    assetMut('media.errors.renameAsset', async () => {
       const next = await renameCmsMediaAsset(assetId, filename)
       replaceAsset(next)
       return next
     })
 
   const updateAsset = (assetId: string, input: UpdateCmsMediaAssetInput) =>
-    assetMut('Could not update asset', async () => {
+    assetMut('media.errors.updateAsset', async () => {
       const next = await updateCmsMediaAsset(assetId, input)
       replaceAsset(next)
       // Metadata edits (alt text especially) feed the canvas preview's
@@ -399,7 +400,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
     })
 
   const replaceAssetFile = (assetId: string, file: File) =>
-    assetMut('Could not replace file', async () => {
+    assetMut('media.errors.replaceFile', async () => {
       const next = await replaceCmsMediaAssetFile(assetId, file)
       replaceAsset(next)
       // Variants / blurhash / dimensions all change on replace — invalidate
@@ -410,7 +411,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
     })
 
   const trashAsset = async (assetId: string): Promise<void> => {
-    await assetMut('Could not move asset to trash', async () => {
+    await assetMut('media.errors.trashAsset', async () => {
       // Soft-delete moves the asset out of the active list view; the response
       // carries the soft-deleted row but we never want it in the active set,
       // so just remove it from `assets`. Switching to the Trash panel will
@@ -421,7 +422,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
   }
 
   const restoreAsset = (assetId: string) =>
-    assetMut('Could not restore asset', async () => {
+    assetMut('media.errors.restoreAsset', async () => {
       await restoreCmsMediaAsset(assetId)
       // The asset is now active; if we're on the Trash view, remove it from
       // the visible list. The next active-view load picks it back up.
@@ -430,7 +431,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
     })
 
   const purgeAsset = async (assetId: string): Promise<void> => {
-    await assetMut('Could not delete asset permanently', async () => {
+    await assetMut('media.errors.purgeAsset', async () => {
       await purgeCmsMediaAsset(assetId)
       removeAsset(assetId)
     })
@@ -440,7 +441,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
     assetId: string,
     input: { add?: string[]; remove?: string[] },
   ) =>
-    assetMut('Could not update folders', async () => {
+    assetMut('media.errors.updateFolders', async () => {
       const next = await setCmsMediaAssetFolders(assetId, input)
       replaceAsset(next)
       return next
@@ -483,7 +484,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
         current.filter((id) => !uniqueIds.includes(id)),
       )
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not move assets'))
+      setError(getErrorMessage(err, translateNow('media.errors.moveAssets')))
       void refresh()
     }
   }
@@ -491,7 +492,7 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
   // ── Folder mutations ───────────────────────────────────────────────────────
 
   const createFolder = (name: string, parentId: string | null) =>
-    assetMut('Could not create folder', async () => {
+    assetMut('media.errors.createFolder', async () => {
       const folder = await createCmsMediaFolder({ name, parentId })
       setFolders((current) => [...current, folder])
       return folder
@@ -502,21 +503,21 @@ export function useMediaWorkspace(): UseMediaWorkspaceResult {
   }
 
   const renameFolder = (folderId: string, name: string) =>
-    assetMut('Could not rename folder', async () => {
+    assetMut('media.errors.renameFolder', async () => {
       const next = await updateCmsMediaFolder(folderId, { name })
       replaceFolder(next)
       return next
     })
 
   const moveFolder = (folderId: string, parentId: string | null) =>
-    assetMut('Could not move folder', async () => {
+    assetMut('media.errors.moveFolder', async () => {
       const next = await updateCmsMediaFolder(folderId, { parentId })
       replaceFolder(next)
       return next
     })
 
   const deleteFolder = async (folderId: string): Promise<void> => {
-    await assetMut('Could not delete folder', async () => {
+    await assetMut('media.errors.deleteFolder', async () => {
       await deleteCmsMediaFolder(folderId)
       setFolders((current) => current.filter((folder) => folder.id !== folderId))
       // Deleting a folder unassigns every asset in it (via FK cascade). Reload

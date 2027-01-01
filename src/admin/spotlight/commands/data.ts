@@ -4,14 +4,15 @@
 
 import type { Command } from '../types'
 import { queuePendingAction } from '../pendingAction'
+import { defineCommand } from '../localize'
 
 export function getDataCommands(): Command[] {
   return [
     // ── New data table ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'data.newTable',
-      title: 'New data table…',
-      subtitle: 'Create a new structured-data table',
+      titleKey: 'spotlight.commands.data.newTable.title',
+      subtitleKey: 'spotlight.commands.data.newTable.subtitle',
       group: 'data',
       iconName: 'database-solid',
       keywords: ['data', 'table', 'database', 'schema', 'new', 'create', 'add'],
@@ -23,6 +24,6 @@ export function getDataCommands(): Command[] {
         queuePendingAction('data.newTable')
         ctx.navigate('/admin/data')
       },
-    },
+    }),
   ]
 }

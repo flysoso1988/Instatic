@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { SplitButton, type SplitButtonMenuItem } from '@ui/components/SplitButton'
 import { Tooltip } from '@ui/components/Tooltip'
 import type { IconComponent } from 'pixel-art-icons/types'
+import { useT } from '@admin/i18n'
 import styles from './Toolbar.module.css'
 
 export type PublishActionStatusTone = 'neutral' | 'success' | 'warning' | 'danger'
@@ -47,9 +48,10 @@ export function PublishActionGroup({
   publishIcon,
   onPublish,
   menuItems,
-  menuLabel = 'Publishing actions',
-  triggerLabel = 'More publishing actions',
+  menuLabel,
+  triggerLabel,
 }: PublishActionGroupProps) {
+  const t = useT()
   return (
     <div className={styles.publishActionGroup}>
       {statusLabel && (() => {
@@ -83,8 +85,8 @@ export function PublishActionGroup({
         primaryClassName={styles.publishPrimaryButton}
         triggerClassName={styles.publishMenuTrigger}
         menuItems={menuItems}
-        menuLabel={menuLabel}
-        menuTriggerLabel={triggerLabel}
+        menuLabel={menuLabel ?? t('site.toolbar.publishingActions')}
+        menuTriggerLabel={triggerLabel ?? t('site.toolbar.morePublishingActions')}
         primaryTestId="toolbar-publish-btn"
         menuTriggerTestId="toolbar-publish-actions-trigger"
         menuTestId="toolbar-publish-actions-menu"

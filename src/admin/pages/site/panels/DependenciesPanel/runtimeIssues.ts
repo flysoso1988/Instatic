@@ -5,6 +5,7 @@
  */
 import type { SiteModuleDependencyUsage } from '@core/module-engine'
 import type { RuntimePackageDependencyUsage, SiteRuntimeDiagnostic } from '@core/site-runtime'
+import type { TranslationKey } from '@admin/i18n'
 
 export interface DependencyUsageSummary {
   moduleUsage?: SiteModuleDependencyUsage
@@ -14,7 +15,7 @@ export interface DependencyUsageSummary {
 export interface RuntimeDependencyIssue {
   code: string
   packageName: string
-  message: string
+  message: TranslationKey
   action: 'add' | 'move-to-runtime' | null
 }
 
@@ -46,11 +47,11 @@ export function formatDependencyUsage(usage: DependencyUsageSummary): string {
   return parts.join('; ')
 }
 
-const ISSUE_MESSAGES: Record<string, { message: string; action: RuntimeDependencyIssue['action'] }> = {
-  'runtime-dependency-missing': { message: 'missing from dependencies', action: 'add' },
-  'runtime-dependency-dev-only': { message: 'declared as devDependency', action: 'move-to-runtime' },
-  'runtime-dependency-node-builtin': { message: 'not available in browser runtime', action: null },
-  'runtime-dependency-invalid-name': { message: 'has an invalid package name', action: null },
+const ISSUE_MESSAGES: Record<string, { message: TranslationKey; action: RuntimeDependencyIssue['action'] }> = {
+  'runtime-dependency-missing': { message: 'site.dependencies.issue.missing', action: 'add' },
+  'runtime-dependency-dev-only': { message: 'site.dependencies.issue.devOnly', action: 'move-to-runtime' },
+  'runtime-dependency-node-builtin': { message: 'site.dependencies.issue.nodeBuiltin', action: null },
+  'runtime-dependency-invalid-name': { message: 'site.dependencies.issue.invalidName', action: null },
 }
 
 export function summarizeRuntimeDependencyIssues(diagnostics: SiteRuntimeDiagnostic[]): RuntimeDependencyIssue[] {

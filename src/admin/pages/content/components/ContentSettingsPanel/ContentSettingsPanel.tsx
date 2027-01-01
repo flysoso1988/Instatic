@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react'
+import { t as translateNow, useT } from '@admin/i18n'
 import { Input, Textarea } from '@ui/components/Input'
 import { Select } from '@ui/components/Select'
 import { SkeletonBlock } from '@ui/components/Skeleton'
@@ -85,7 +86,7 @@ function contentAuthorLabel(entry: DataRow): string {
   const user = contentAuthor(entry)
   if (user?.displayName) return user.displayName
   if (user?.email) return user.email
-  return 'Unknown user'
+  return translateNow('content.settings.unknownUser')
 }
 
 function contentAuthorRoleLabel(entry: DataRow): string | null {
@@ -105,8 +106,6 @@ function toDateTimeLocalValue(iso: string | null): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-const FUTURE_PUBLISH_DATE_MESSAGE = 'Pick a date that has passed. To go live later, set the status to Scheduled.'
-
 interface PublishedOnFieldProps {
   entry: DataRow
   hintId: string
@@ -120,15 +119,16 @@ interface PublishedOnFieldProps {
  * date; on any other entry the field can be emptied again.
  */
 function PublishedOnField({ entry, hintId, disabled, onChange }: PublishedOnFieldProps) {
+  const t = useT()
   const [error, setError] = useState<string | null>(null)
   const savedValue = toDateTimeLocalValue(entry.publishedAt)
   const isLive = entry.status === 'published'
 
   return (
     <div className={styles.field}>
-      <span>Published on</span>
+      <span>{t('content.settings.publishedOn')}</span>
       <Input
-        aria-label="Published on"
+        aria-label={t('content.settings.publishedOn')}
         aria-describedby={isLive ? undefined : hintId}
         type="datetime-local"
         defaultValue={savedValue}
@@ -146,7 +146,7 @@ function PublishedOnField({ entry, hintId, disabled, onChange }: PublishedOnFiel
           const date = new Date(next)
           if (Number.isNaN(date.getTime())) return
           if (date.getTime() > Date.now()) {
-            setError(FUTURE_PUBLISH_DATE_MESSAGE)
+            setError(t('content.settings.futurePublishDate'))
             return
           }
           onChange(date.toISOString())
@@ -156,8 +156,8 @@ function PublishedOnField({ entry, hintId, disabled, onChange }: PublishedOnFiel
       {!isLive && (
         <p id={hintId} className={styles.fieldHint} role="note">
           {entry.publishedAt
-            ? 'Publishing keeps this date. Clear it to publish under the moment you publish.'
-            : 'Set a date to publish under it, for example to backdate an older post. Empty means the moment you publish.'}
+            ? t('content.settings.publishedAtHintExisting')
+            : t('content.settings.publishedAtHintEmpty')}
         </p>
       )}
     </div>
@@ -165,7 +165,7 @@ function PublishedOnField({ entry, hintId, disabled, onChange }: PublishedOnFiel
 }
 
 function authorOptionLabel(author: DataUserReference): string {
-  return author.displayName || author.email || 'Unknown user'
+  return author.displayName || author.email || translateNow('content.settings.unknownUser')
 }
 
 /**
@@ -213,6 +213,7 @@ export function ContentSettingsPanel({
   onClearFeaturedMedia,
   onEditFeaturedMedia,
 }: ContentSettingsPanelProps) {
+  const t = useT()
   const setRightPanel = useWorkspaceLayout((s) => s.setRightPanel)
   const seoEnabled = selectedCollection ? dataTableHasField(selectedCollection, POST_TYPE_FIELD_SEO_TITLE) : false
   const featuredMediaEnabled = selectedCollection ? dataTableHasField(selectedCollection, POST_TYPE_FIELD_FEATURED_MEDIA) : false
@@ -230,10 +231,10 @@ export function ContentSettingsPanel({
   const branchGate = useBranchPublishGate()
   const canPublishHere = canPublishEntry && !branchGate.onBranch
   const statusOptions = [
-    { value: 'draft', label: 'Draft', enabled: canEditEntry },
-    { value: 'scheduled', label: 'Scheduled', enabled: false },
-    { value: 'published', label: 'Published', enabled: canPublishHere },
-    { value: 'unpublished', label: 'Unpublished', enabled: canEditEntry },
+    { value: 'draft', label: t('content.status.draft'), enabled: canEditEntry },
+    { value: 'scheduled', label: t('content.status.scheduled'), enabled: false },
+    { value: 'published', label: t('content.status.published'), enabled: canPublishHere },
+    { value: 'unpublished', label: t('content.status.unpublished'), enabled: canEditEntry },
   ].filter((option) => option.enabled || option.value === selectedEntry?.status)
     .map(({ value, label, enabled }) => ({ value, label, disabled: !enabled }))
   // A scheduled entry's date is its schedule; every other state can carry a
@@ -245,16 +246,16 @@ export function ContentSettingsPanel({
       data-panel=""
       data-testid="content-settings-panel"
       role="complementary"
-      aria-label="Content settings"
+      aria-label={t('content.settings.aria')}
       className={cn(propertiesStyles.panel, propertiesStyles.panelDocked)}
     >
       <PanelHeader
         panelId="content-settings"
-        title="Settings"
+        title={t('content.settings.title')}
         titleContent={(
           <span className={propertiesStyles.headerNodeTitle}>
             <Settings2SolidIcon size={13} aria-hidden="true" />
-            <span className={propertiesStyles.headerNodeLabel}>Settings</span>
+            <span className={propertiesStyles.headerNodeLabel}>{t('content.settings.title')}</span>
           </span>
         )}
         onClose={() => setRightPanel({ collapsed: true })}
@@ -266,9 +267,9 @@ export function ContentSettingsPanel({
         ) : (
           <>
             <div className={styles.field}>
-              <span>Collection</span>
+              <span>{t('content.settings.collection')}</span>
               <Select
-                aria-label="Collection"
+                aria-label={t('content.settings.collection')}
                 value={selectedEntry?.tableId ?? selectedCollection?.id ?? ''}
                 disabled={!canMoveSelectedEntry}
                 onChange={(event) => onCollectionChange(event.target.value)}
@@ -279,7 +280,7 @@ export function ContentSettingsPanel({
               />
             </div>
             <label className={styles.field} htmlFor={slugId}>
-              <span>Slug</span>
+              <span>{t('content.fields.slug')}</span>
               <Input
                 id={slugId}
                 value={slug}
@@ -290,7 +291,7 @@ export function ContentSettingsPanel({
             {seoEnabled && (
               <>
                 <label className={styles.field} htmlFor={seoTitleId}>
-                  <span>SEO title</span>
+                  <span>{t('content.fields.seoTitle')}</span>
                   <Input
                     id={seoTitleId}
                     value={seoTitle}
@@ -299,7 +300,7 @@ export function ContentSettingsPanel({
                   />
                 </label>
                 <label className={styles.field} htmlFor={seoDescriptionId}>
-                  <span>SEO description</span>
+                  <span>{t('content.fields.seoDescription')}</span>
                   <Textarea
                     id={seoDescriptionId}
                     value={seoDescription}
@@ -312,9 +313,9 @@ export function ContentSettingsPanel({
               </>
             )}
             <div className={styles.field}>
-              <span>Status</span>
+              <span>{t('content.settings.status')}</span>
               <Select
-                aria-label="Status"
+                aria-label={t('content.settings.status')}
                 value={selectedEntry?.status ?? 'draft'}
                 disabled={!canChangeStatus}
                 onChange={(event) => {
@@ -341,16 +342,16 @@ export function ContentSettingsPanel({
               />
             )}
             <div className={styles.metaBlock}>
-              <span>Public URL</span>
-              <strong>{publicPath || 'Not available'}</strong>
+              <span>{t('content.settings.publicUrl')}</span>
+              <strong>{publicPath || t('content.settings.notAvailable')}</strong>
             </div>
             {selectedEntry && (
-              <div className={styles.authorBlock} aria-label="Content author">
-                <span>Author</span>
+              <div className={styles.authorBlock} aria-label={t('content.settings.authorAria')}>
+                <span>{t('content.fields.author')}</span>
                 <div className={styles.authorRow}>
                   {canChangeAuthor && authorOptions.length > 0 ? (
                     <Select
-                      aria-label="Author"
+                      aria-label={t('content.fields.author')}
                       value={selectedEntry.authorUserId ?? selectedAuthor?.id ?? ''}
                       disabled={authorsLoading}
                       onChange={(event) => onAuthorChange(event.target.value)}
@@ -370,15 +371,15 @@ export function ContentSettingsPanel({
             )}
             {featuredMediaEnabled && (
               <div className={styles.featuredMediaField}>
-                <span>Featured media</span>
+                <span>{t('content.fields.featuredMedia')}</span>
                 <MediaPickerField
                   asset={featuredMediaAsset}
                   hasValue={Boolean(featuredMediaId)}
                   fallbackLabel={featuredMediaId ?? undefined}
-                  fallbackHint="Saved reference"
+                  fallbackHint={t('media.picker.savedReference')}
                   mediaKind={featuredMediaAsset?.mimeType.startsWith('video/') ? 'video' : 'image'}
-                  subjectLabel="featured media"
-                  chooseLabel="Choose featured media"
+                  subjectLabel={t('media.picker.subjectFeaturedMedia')}
+                  chooseLabel={t('content.settings.chooseFeaturedMedia')}
                   disabled={!canEditSelectedEntry}
                   onBrowse={onChooseFeaturedMedia}
                   onEdit={featuredMediaAsset ? onEditFeaturedMedia : undefined}
@@ -407,6 +408,7 @@ export function ContentSettingsPanel({
 }
 
 function ContentSettingsLoading() {
+  const t = useT()
   // Universal three-bar block — same visual as every other settings /
   // dialog / panel loading region in the editor. The bespoke
   // `settingsSkeleton*` shapes that used to render label / input /
@@ -417,7 +419,7 @@ function ContentSettingsLoading() {
       className={styles.settingsSkeleton}
       data-testid="content-settings-loading"
       aria-busy="true"
-      aria-label="Loading content settings"
+      aria-label={t('content.settings.loading')}
     >
       <SkeletonBlock minHeight={200} />
     </div>

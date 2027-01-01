@@ -20,6 +20,7 @@ import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
 import styles from './ConvertToComponentButton.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
 // ---------------------------------------------------------------------------
 // Props
@@ -34,6 +35,7 @@ interface ConvertToComponentButtonProps {
 // ---------------------------------------------------------------------------
 
 export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonProps) {
+  const t = useT()
   const phone = useMobileViewport()
   const [manualEditing, setManualEditing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +68,9 @@ export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonPro
       if (err instanceof VisualComponentNameError) {
         setError(err.message)
       } else {
-        setError(`Failed to convert: ${getErrorMessage(err, 'Unknown error')}`)
+        setError(translateNow('site.properties.convertToComponent.failed', {
+          error: getErrorMessage(err, translateNow('site.properties.convertToComponent.unknownError')),
+        }))
       }
     }
   }
@@ -84,7 +88,7 @@ export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonPro
           })
         }}
       >
-        Componentize
+        {t('site.properties.convertToComponent.componentize')}
       </Button>
     )
   }
@@ -98,9 +102,9 @@ export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonPro
           ref={inputRef}
           fieldSize="sm"
           defaultValue=""
-          placeholder="Component name"
+          placeholder={t('site.properties.convertToComponent.componentName')}
           autoFocus
-          aria-label="Component name"
+          aria-label={t('site.properties.convertToComponent.componentName')}
           invalid={!!error}
           onChange={() => {
             if (error) setError(null)
@@ -125,7 +129,7 @@ export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonPro
           size={phone ? 'md' : 'sm'}
           onClick={handleSubmit}
         >
-          Create
+          {t('shared.actions.create')}
         </Button>
         <Button
           variant="ghost"
@@ -138,7 +142,7 @@ export function ConvertToComponentButton({ nodeId }: ConvertToComponentButtonPro
             }
           }}
         >
-          Cancel
+          {t('common.cancel')}
         </Button>
       </div>
       {error !== null && (

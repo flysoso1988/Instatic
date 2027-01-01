@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useT } from '@admin/i18n'
 import type { AnyModuleDefinition } from '@core/module-engine'
 import {
   createModuleImportMap,
@@ -61,6 +62,7 @@ export function ModuleSandboxFrame({
   mcClassName,
   classIds,
 }: ModuleSandboxFrameProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const packageJson = useEditorStore((s) => s.packageJson)
   const selectNode = useEditorStore((s) => s.selectNode)
@@ -119,7 +121,7 @@ export function ModuleSandboxFrame({
   if (!runtime) {
     return (
       <div className={styles.fallback}>
-        Missing sandbox runtime for {moduleDefinition.name}
+        {t('site.canvas.sandbox.missingRuntime', { name: moduleDefinition.name })}
       </div>
     )
   }
@@ -129,13 +131,13 @@ export function ModuleSandboxFrame({
   // background; mount nothing until the URLs land.
   if (importmapIncomplete && missingDependencies.length === 0) {
     const status = dependencyResolveStatus === 'error'
-      ? 'Dependency resolve failed — open the Dependencies panel to retry.'
-      : 'Resolving runtime packages…'
+      ? t('site.canvas.sandbox.resolveFailed')
+      : t('site.canvas.sandbox.resolving')
     return (
       <CanvasModulePlaceholder
         className={mcClassName}
         icon={<PackageSolidIcon size={16} color="currentColor" />}
-        label={`${moduleDefinition.name} is preparing`}
+        label={t('site.canvas.sandbox.preparing', { name: moduleDefinition.name })}
         description={status}
       />
     )
@@ -146,8 +148,8 @@ export function ModuleSandboxFrame({
       .map((dep) => `${dep.name}@${dep.version}`)
       .join(', ')
     const buttonLabel = missingDependencies.length === 1
-      ? `Add ${missingDependencies[0]!.name}`
-      : `Add ${missingDependencies.length} packages`
+      ? t('site.canvas.sandbox.addPackage', { name: missingDependencies[0]!.name })
+      : t('site.canvas.sandbox.addPackages', { count: missingDependencies.length })
     // Collapse to the placeholder's natural height — the iframe's
     // `minHeight` was sized for the live preview (320–360 px), which leaves
     // an empty white band below a short placeholder. Letting the empty
@@ -157,11 +159,10 @@ export function ModuleSandboxFrame({
       <CanvasModulePlaceholder
         className={mcClassName}
         icon={<PackageSolidIcon size={16} color="currentColor" />}
-        label={
-          missingDependencies.length === 1
-            ? `${moduleDefinition.name} needs 1 package`
-            : `${moduleDefinition.name} needs ${missingDependencies.length} packages`
-        }
+        label={t('site.canvas.sandbox.needsPackage', {
+          name: moduleDefinition.name,
+          count: missingDependencies.length,
+        })}
         description={packagesLabel}
         actions={
           <Button
@@ -197,7 +198,7 @@ export function ModuleSandboxFrame({
     >
       <SandboxIframeBody
         key={mountKey}
-        title={`${moduleDefinition.name} sandbox preview`}
+        title={t('site.canvas.sandbox.previewTitle', { name: moduleDefinition.name })}
         source={runtime.source}
         importMap={importMap}
         sandboxContext={sandboxContext}

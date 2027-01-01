@@ -20,6 +20,7 @@
  */
 
 import type { InstalledEditorPluginActivationFailure } from '@core/plugins/editorPluginLoader'
+import { t as translateNow } from '@admin/i18n'
 
 type Listener = () => void
 
@@ -36,7 +37,7 @@ function failureMessage(failure: InstalledEditorPluginActivationFailure): string
   const err = failure.error
   if (err instanceof Error) return err.message || err.name
   if (typeof err === 'string') return err
-  return 'Plugin editor entrypoint failed to load.'
+  return translateNow('plugins.activation.failed')
 }
 
 /**

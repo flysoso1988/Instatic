@@ -9,6 +9,7 @@
  * can't express can still be typed by hand.
  */
 import { useId, type ChangeEvent } from 'react'
+import { useT, type TranslationKey } from '@admin/i18n'
 import { Input } from '@ui/components/Input'
 import { Button } from '@ui/components/Button'
 import { Select } from '@ui/components/Select'
@@ -19,28 +20,28 @@ import styles from './CanvasContextDialog.module.css'
 export type ConditionKind = 'media' | 'container' | 'supports'
 
 interface Preset {
-  label: string
+  labelKey: TranslationKey
   query: string
 }
 
 const MEDIA_PRESETS: ReadonlyArray<Preset> = [
-  { label: 'Dark mode', query: '(prefers-color-scheme: dark)' },
-  { label: 'Light mode', query: '(prefers-color-scheme: light)' },
-  { label: 'Landscape', query: '(orientation: landscape)' },
-  { label: 'Portrait', query: '(orientation: portrait)' },
-  { label: 'Reduced motion', query: '(prefers-reduced-motion: reduce)' },
-  { label: 'Print', query: 'print' },
-  { label: 'Touch', query: '(pointer: coarse)' },
-  { label: 'Mouse / hover', query: '(hover: hover)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.darkMode', query: '(prefers-color-scheme: dark)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.lightMode', query: '(prefers-color-scheme: light)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.landscape', query: '(orientation: landscape)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.portrait', query: '(orientation: portrait)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.reducedMotion', query: '(prefers-reduced-motion: reduce)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.print', query: 'print' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.touch', query: '(pointer: coarse)' },
+  { labelKey: 'site.canvas.conditionBuilder.mediaPresets.mouseHover', query: '(hover: hover)' },
 ]
 
 const SUPPORTS_PRESETS: ReadonlyArray<Preset> = [
-  { label: 'Grid', query: '(display: grid)' },
-  { label: 'Flexbox', query: '(display: flex)' },
-  { label: 'Gap', query: '(gap: 1rem)' },
-  { label: 'Backdrop filter', query: '(backdrop-filter: blur(2px))' },
-  { label: 'Aspect ratio', query: '(aspect-ratio: 1)' },
-  { label: 'Subgrid', query: '(grid-template-columns: subgrid)' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.grid', query: '(display: grid)' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.flexbox', query: '(display: flex)' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.gap', query: '(gap: 1rem)' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.backdropFilter', query: '(backdrop-filter: blur(2px))' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.aspectRatio', query: '(aspect-ratio: 1)' },
+  { labelKey: 'site.canvas.conditionBuilder.supportsPresets.subgrid', query: '(grid-template-columns: subgrid)' },
 ]
 
 const UNIT_OPTIONS = [
@@ -91,6 +92,7 @@ export function ConditionBuilder({
   range,
   onRangeChange,
 }: ConditionBuilderProps) {
+  const t = useT()
   const queryId = useId()
   const nameId = useId()
 
@@ -115,12 +117,12 @@ export function ConditionBuilder({
     <>
       {kind === 'container' && (
         <div className={styles.field}>
-          <label htmlFor={nameId} className={styles.label}>Container name (CSS, optional)</label>
+          <label htmlFor={nameId} className={styles.label}>{t('site.canvas.conditionBuilder.containerName')}</label>
           <Input
             id={nameId}
             fieldSize="sm"
             value={name}
-            placeholder="sidebar"
+            placeholder={t('site.canvas.conditionBuilder.containerNamePlaceholder')}
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => onNameChange(e.target.value)}
@@ -130,7 +132,7 @@ export function ConditionBuilder({
 
       {presets.length > 0 && (
         <div className={styles.field}>
-          <span className={styles.label}>Presets</span>
+          <span className={styles.label}>{t('site.canvas.conditionBuilder.presets')}</span>
           <div className={styles.chips}>
             {presets.map((preset) => (
               <Button
@@ -141,7 +143,7 @@ export function ConditionBuilder({
                 aria-pressed={query.trim() === preset.query}
                 onClick={() => onQueryChange(preset.query)}
               >
-                {preset.label}
+                {t(preset.labelKey)}
               </Button>
             ))}
           </div>
@@ -150,15 +152,15 @@ export function ConditionBuilder({
 
       {showRange && (
         <div className={styles.field}>
-          <span className={styles.label}>Container width</span>
+          <span className={styles.label}>{t('site.canvas.conditionBuilder.containerWidth')}</span>
           <div className={styles.rangeRow}>
             <Input
               fieldSize="sm"
               type="number"
               inputMode="numeric"
               value={range.min}
-              placeholder="min"
-              aria-label="Minimum width"
+              placeholder={t('site.canvas.conditionBuilder.minPlaceholder')}
+              aria-label={t('site.canvas.conditionBuilder.minWidthAria')}
               onChange={(e: ChangeEvent<HTMLInputElement>) => applyRange({ ...range, min: e.target.value })}
             />
             <Input
@@ -166,14 +168,14 @@ export function ConditionBuilder({
               type="number"
               inputMode="numeric"
               value={range.max}
-              placeholder="max"
-              aria-label="Maximum width"
+              placeholder={t('site.canvas.conditionBuilder.maxPlaceholder')}
+              aria-label={t('site.canvas.conditionBuilder.maxWidthAria')}
               onChange={(e: ChangeEvent<HTMLInputElement>) => applyRange({ ...range, max: e.target.value })}
             />
             <Select
               value={range.unit}
               fieldSize="sm"
-              aria-label="Width unit"
+              aria-label={t('site.canvas.conditionBuilder.widthUnitAria')}
               options={UNIT_OPTIONS}
               onChange={(e: ChangeEvent<HTMLSelectElement>) => applyRange({ ...range, unit: e.target.value })}
             />
@@ -183,13 +185,21 @@ export function ConditionBuilder({
 
       <div className={styles.field}>
         <label htmlFor={queryId} className={styles.label}>
-          {kind === 'media' ? 'Media query' : kind === 'container' ? 'Container query' : 'Feature query'}
+          {kind === 'media'
+            ? t('site.canvas.conditionBuilder.queryLabels.media')
+            : kind === 'container'
+              ? t('site.canvas.conditionBuilder.queryLabels.container')
+              : t('site.canvas.conditionBuilder.queryLabels.supports')}
         </label>
         <Input
           id={queryId}
           fieldSize="sm"
           value={query}
-          placeholder={kind === 'media' ? '(orientation: landscape)' : kind === 'container' ? 'min-width: 400px' : 'display: grid'}
+          placeholder={kind === 'media'
+            ? t('site.canvas.conditionBuilder.queryPlaceholders.media')
+            : kind === 'container'
+              ? t('site.canvas.conditionBuilder.queryPlaceholders.container')
+              : t('site.canvas.conditionBuilder.queryPlaceholders.supports')}
           autoComplete="off"
           spellCheck={false}
           onChange={(e) => onQueryChange(e.target.value)}
@@ -197,8 +207,8 @@ export function ConditionBuilder({
         {kind === 'supports' && supported !== null && (
           <span className={`${styles.supportBadge} ${supported ? styles.supportYes : styles.supportNo}`} role="status">
             {supported
-              ? <><CheckIcon size={11} aria-hidden="true" /> This browser supports it</>
-              : <><CloseIcon size={11} aria-hidden="true" /> Not supported in this browser</>}
+              ? <><CheckIcon size={11} aria-hidden="true" /> {t('site.canvas.conditionBuilder.supportsYes')}</>
+              : <><CloseIcon size={11} aria-hidden="true" /> {t('site.canvas.conditionBuilder.supportsNo')}</>}
           </span>
         )}
       </div>

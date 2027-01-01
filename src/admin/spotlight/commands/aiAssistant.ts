@@ -5,14 +5,15 @@
  */
 
 import type { Command } from '../types'
+import { defineArg, defineCommand } from '../localize'
 
 export function getAiAssistantCommands(): Command[] {
   return [
     // ── Open AI Assistant ────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'ai.open',
-      title: 'Open AI Assistant',
-      subtitle: 'Open the AI assistant panel',
+      titleKey: 'spotlight.commands.ai.open.title',
+      subtitleKey: 'spotlight.commands.ai.open.subtitle',
       group: 'ai',
       iconName: 'sparkles-solid',
       keywords: ['ai', 'assistant', 'claude', 'open', 'panel', 'agent'],
@@ -27,26 +28,26 @@ export function getAiAssistantCommands(): Command[] {
           console.error('[spotlight] open AI assistant panel failed:', err)
         }
       },
-    },
+    }),
 
     // ── Ask AI ───────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'ai.ask',
-      title: 'Ask AI…',
-      subtitle: 'Send a prompt to the AI assistant',
+      titleKey: 'spotlight.commands.ai.ask.title',
+      subtitleKey: 'spotlight.commands.ai.ask.subtitle',
       group: 'ai',
       iconName: 'ai-box-solid',
       keywords: ['ai', 'ask', 'prompt', 'claude', 'generate', 'agent'],
       workspaces: ['site'],
       capability: 'ai.chat',
       args: [
-        {
+        defineArg({
           id: 'prompt',
-          label: 'Ask anything…',
+          labelKey: 'spotlight.commands.ai.ask.argLabel',
+          placeholderKey: 'spotlight.commands.ai.ask.argPlaceholder',
           type: 'text',
-          placeholder: 'e.g. Add a hero section with a blue background',
           required: true,
-        },
+        }),
       ],
       run: async (ctx) => {
         const prompt = ctx.args['prompt']?.trim()
@@ -60,6 +61,6 @@ export function getAiAssistantCommands(): Command[] {
           console.error('[spotlight] ask AI failed:', err)
         }
       },
-    },
+    }),
   ]
 }

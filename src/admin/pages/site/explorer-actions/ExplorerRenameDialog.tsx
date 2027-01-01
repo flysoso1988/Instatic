@@ -10,6 +10,7 @@ import { Dialog } from '@ui/components/Dialog'
 import { Input } from '@ui/components/Input'
 import styles from '../../../shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
 export interface ExplorerRenamePayload {
   value: string
@@ -18,7 +19,7 @@ export interface ExplorerRenamePayload {
 
 interface ExplorerRenameDialogProps {
   title: string
-  fieldLabel: 'Name' | 'Path'
+  fieldLabel: string
   initialValue: string
   pages?: Page[]
   pageId?: string
@@ -30,7 +31,7 @@ interface ExplorerRenameDialogProps {
 const EMPTY_PAGES: Page[] = []
 
 function errorMessage(err: unknown) {
-  return getErrorMessage(err, 'Unable to rename item').replace(/^\[[^\]]+\]\s*/, '')
+  return getErrorMessage(err, translateNow('shared.explorerRename.failed')).replace(/^\[[^\]]+\]\s*/, '')
 }
 
 export function ExplorerRenameDialog({
@@ -43,6 +44,7 @@ export function ExplorerRenameDialog({
   onCancel,
   onRename,
 }: ExplorerRenameDialogProps) {
+  const t = useT()
   const [value, setValue] = useState(initialValue)
   const [slug, setSlug] = useState(initialSlug ?? '')
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -81,7 +83,7 @@ export function ExplorerRenameDialog({
       footer={
         <>
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -90,7 +92,7 @@ export function ExplorerRenameDialog({
             form="explorer-rename-form"
             disabled={!trimmedValue || Boolean(slugValidation)}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
@@ -114,7 +116,7 @@ export function ExplorerRenameDialog({
 
         {isPage && (
           <div className={styles.field}>
-            <label htmlFor={slugInputId} className={styles.label}>Slug</label>
+            <label htmlFor={slugInputId} className={styles.label}>{t('shared.fields.slug')}</label>
             <Input
               id={slugInputId}
               fieldSize="sm"

@@ -45,6 +45,7 @@ import {
   type InsertLocation,
 } from '@site/store/insertLocation'
 import type { EditorStore, EditorStoreSliceCreator } from '@site/store/types'
+import { t as translateNow } from '@admin/i18n'
 import { reconcileFrameworkClasses } from './site/framework/reconcile'
 import { buildSiteHelpers, resolveActiveTreeTarget } from './site/helpers'
 import { isSameActiveDocument } from './uiSlice'
@@ -117,7 +118,7 @@ export const createFragmentsSlice: EditorStoreSliceCreator<FragmentsSlice> = (se
         changed = finishFragmentAssets(site, plan, assets)
         return changed
       }, { trackUndo: false })
-      if (changed && !accepted) throw new Error('The editor could not attach the imported assets to the draft.')
+      if (changed && !accepted) throw new Error(translateNow('site.notices.fragments.attachFailed'))
     },
     insertFragmentModalOpen: false,
     openInsertFragmentModal: () => set({ insertFragmentModalOpen: true }),

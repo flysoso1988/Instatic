@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import { useInitialQueryParams, useUrlQuerySync } from '@admin/lib/urlState'
 import { requestCmsSiteReload } from '@admin/state/adminEvents'
 import {
@@ -137,7 +138,7 @@ export function useDataWorkspace({ shouldLoadRows }: DataWorkspaceOptions): Data
       } catch (err) {
         if (!cancelled) {
           console.error('[data-workspace] Failed to load tables:', err)
-          setTablesError(getErrorMessage(err, 'Could not load tables'))
+          setTablesError(getErrorMessage(err, translateNow('data.errors.loadTables')))
         }
       } finally {
         if (!cancelled) setLoadingTables(false)
@@ -163,7 +164,7 @@ export function useDataWorkspace({ shouldLoadRows }: DataWorkspaceOptions): Data
       } catch (err) {
         if (!cancelled) {
           console.error('[data-workspace] Failed to load rows:', err)
-          setRowsError(getErrorMessage(err, 'Could not load rows'))
+          setRowsError(getErrorMessage(err, translateNow('data.errors.loadRows')))
         }
       } finally {
         if (!cancelled) setLoadingRows(false)
@@ -231,7 +232,7 @@ export function useDataWorkspace({ shouldLoadRows }: DataWorkspaceOptions): Data
       })
     } catch (err) {
       console.error('[data-workspace] Failed to load tables:', err)
-      setTablesError(getErrorMessage(err, 'Could not load tables'))
+      setTablesError(getErrorMessage(err, translateNow('data.errors.loadTables')))
     } finally {
       setLoadingTables(false)
     }
@@ -293,7 +294,7 @@ export function useDataWorkspace({ shouldLoadRows }: DataWorkspaceOptions): Data
       setRowsError(null)
     } catch (err) {
       console.error('[data-workspace] Failed to load rows:', err)
-      setRowsError(getErrorMessage(err, 'Could not load rows'))
+      setRowsError(getErrorMessage(err, translateNow('data.errors.loadRows')))
     } finally {
       setLoadingRows(false)
     }

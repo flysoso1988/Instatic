@@ -21,6 +21,7 @@ import { summarizeRuntimeDiagnostics } from '@core/site-runtime'
 import { SiteDiagnosticsList } from '@site/diagnostics'
 import { PublishActionGroup, type PublishActionMenuItem } from './PublishActionGroup'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 import type { SiteRuntimeDiagnostic } from '@core/site-runtime'
 
 type PublishState = 'idle' | 'publishing' | 'published' | 'error'
@@ -41,6 +42,7 @@ export function PublishButton({
   runtimeDiagnostics = EMPTY_RUNTIME_DIAGNOSTICS,
   runtimeValidationPending = false,
 }: PublishButtonProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const siteId = useEditorStore((s) => s.site?.id ?? null)
   const activePage = useEditorStore(selectActivePage)
@@ -60,10 +62,12 @@ export function PublishButton({
    * draft moved on since publish" signal that returns the button to idle.
    */
   const publishedSiteRef = useRef<SiteDocument | null>(null)
-  const syncError = saveStatus?.state === 'error' ? saveStatus.message ?? 'Sync failed' : null
+  const syncError = saveStatus?.state === 'error'
+    ? saveStatus.message ?? t('site.toolbar.publishButton.syncFailed')
+    : null
   const diagnosticsSummary = summarizeRuntimeDiagnostics(runtimeDiagnostics)
   const runtimeErrorCount = diagnosticsSummary.errors
-  const runtimeErrorLabel = `${runtimeErrorCount} code error${runtimeErrorCount === 1 ? '' : 's'}`
+  const runtimeErrorLabel = t('site.toolbar.publishButton.codeErrors', { count: runtimeErrorCount })
   // A count alone is not actionable. The same breakdown hangs off both the
   // status text and the publish button, because a blocked publish disables
   // the button and the status is then the only thing left to hover.
@@ -167,8 +171,8 @@ export function PublishButton({
       setState('error')
       pushToast({
         kind: 'error',
-        title: 'Publish failed',
-        body: getErrorMessage(err, 'Unknown publish error'),
+        title: translateNow('site.toolbar.publishButton.publishFailed'),
+        body: getErrorMessage(err, translateNow('site.toolbar.publishButton.unknownPublishError')),
         location: 'site-editor',
       })
       resetErrorLater()
@@ -192,39 +196,39 @@ export function PublishButton({
     runtimeValidationPending
   )
   const label =
-    isPublishing ? 'Publishing' :
-    state === 'published' ? 'Published' :
-    state === 'error' ? 'Retry publish' :
-    'Publish'
+    isPublishing ? t('site.toolbar.publishButton.publishing') :
+    state === 'published' ? t('site.toolbar.publishButton.published') :
+    state === 'error' ? t('site.toolbar.publishButton.retry') :
+    t('site.toolbar.publishButton.publish')
 
   // No branch entry here: the strip names the branch and the disabled Publish
   // carries the reason, so the status pill stays about sync and code health.
   const status =
     syncError ? {
-      label: 'Sync failed',
+      label: t('site.toolbar.publishButton.syncFailed'),
       tone: 'danger' as const,
       ariaLabel: syncError,
     } :
     saveStatus?.state === 'offline' ? {
-      label: 'Offline — reconnecting',
+      label: t('site.toolbar.publishButton.offlineReconnecting'),
       tone: 'warning' as const,
     } :
     saveStatus?.state === 'connecting' || saveStatus?.state === 'loading' ? {
-      label: 'Connecting',
+      label: t('site.toolbar.publishButton.connecting'),
       tone: 'neutral' as const,
     } :
     runtimeErrorCount > 0 ? {
       label: runtimeErrorLabel,
       tone: 'danger' as const,
-      ariaLabel: `${runtimeErrorLabel}. Resolve the highlighted script errors before publishing.`,
+      ariaLabel: t('site.toolbar.publishButton.resolveErrors', { label: runtimeErrorLabel }),
     } :
     runtimeValidationPending ? {
-      label: 'Checking code',
+      label: t('site.toolbar.publishButton.checkingCode'),
       tone: 'neutral' as const,
-      ariaLabel: 'Checking runtime scripts before publishing.',
+      ariaLabel: t('site.toolbar.publishButton.checkingRuntimeScripts'),
     } :
     {
-      label: 'Draft synced',
+      label: t('site.toolbar.publishButton.draftSynced'),
       tone: 'success' as const,
     }
 
@@ -242,7 +246,7 @@ export function PublishButton({
       // matching what the user sees in the editor when they make the
       // decision.
       id: 'schedule-publish',
-      label: 'Schedule publish…',
+      label: t('site.toolbar.publishButton.schedulePublish'),
       icon: CalendarSolidIcon,
       disabled: !activePage || branchGate.onBranch || runtimeErrorCount > 0 || runtimeValidationPending,
       onSelect: () => setScheduleDialogOpen(true),
@@ -250,7 +254,7 @@ export function PublishButton({
     },
     {
       id: 'preview',
-      label: 'Preview page',
+      label: t('site.toolbar.publishButton.previewPage'),
       icon: EyeSolidIcon,
       disabled: !site,
       onSelect: () => openPreview(),
@@ -260,7 +264,7 @@ export function PublishButton({
       // Published versions of the active page; restoring rewrites its draft
       // on the active branch and the relay reloads the canvas.
       id: 'version-history',
-      label: 'Version history…',
+      label: t('site.toolbar.publishButton.versionHistory'),
       icon: ArchiveRestoreSolidIcon,
       disabled: !activePage,
       onSelect: () => setHistoryOpen(true),
@@ -281,20 +285,20 @@ export function PublishButton({
         publishLabel={label}
         publishAriaLabel={
           branchGate.reason
-            ? `Cannot publish: ${branchGate.reason}`
+            ? t('site.toolbar.publishButton.cannotPublish', { reason: branchGate.reason })
             : state === 'published'
-              ? 'Published'
+              ? t('site.toolbar.publishButton.published')
               : runtimeErrorCount > 0
-                ? `Cannot publish: ${runtimeErrorLabel}`
-                : 'Publish site'
+                ? t('site.toolbar.publishButton.cannotPublish', { reason: runtimeErrorLabel })
+                : t('site.toolbar.publishButton.publishSite')
         }
         publishTitle={
           branchGate.reason
             ?? (state === 'published'
-              ? 'Published'
+              ? t('site.toolbar.publishButton.published')
               : runtimeErrorCount > 0
                 ? diagnosticsDetail
-                : 'Publish site')
+                : t('site.toolbar.publishButton.publishSite'))
         }
         publishState={state === 'publishing' ? 'busy' : state === 'published' ? 'success' : state}
         publishBusy={isPublishing}
@@ -307,7 +311,7 @@ export function PublishButton({
         <Suspense fallback={null}>
           <VersionHistoryDialog
             rowId={activePage.id}
-            entityLabel="page"
+            entityLabel={t('site.toolbar.publishButton.entityPage')}
             title={activePage.title}
             onClose={() => setHistoryOpen(false)}
           />
@@ -325,7 +329,7 @@ export function PublishButton({
           // dialog pre-fills with the current schedule. For now we
           // start fresh on every open.
           currentScheduledAt={null}
-          entityLabel="page"
+          entityLabel={t('site.toolbar.publishButton.entityPage')}
           onScheduled={() => {
             // Re-fetch publish status so the toolbar can transition out
             // of "Draft saved" / "Unsaved" into the published state if

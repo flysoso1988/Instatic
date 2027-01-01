@@ -1,6 +1,7 @@
 /**
  * PublishingSection — self-hosted CMS publishing details.
  */
+import { useT } from '@admin/i18n'
 import { useSiteSettingsController } from '../useSiteSettingsController'
 import { resolveFrameworkPreferences } from '@core/framework'
 import { Switch } from '@ui/components/Switch'
@@ -8,6 +9,7 @@ import { SkeletonBlock } from '@ui/components/Skeleton'
 import s from '../SettingsModal.module.css'
 
 export function PublishingSection() {
+  const t = useT()
   const { site, error, updateFrameworkPreferences } = useSiteSettingsController()
 
   if (error) {
@@ -15,7 +17,7 @@ export function PublishingSection() {
   }
 
   if (!site) {
-    return <SkeletonBlock minHeight={200} ariaLabel="Loading site settings" />
+    return <SkeletonBlock minHeight={200} ariaLabel={t('shared.settings.general.loading')} />
   }
 
   const frameworkPreferences = resolveFrameworkPreferences(site.settings.framework?.preferences)
@@ -26,46 +28,42 @@ export function PublishingSection() {
 
   return (
     <div>
-      <p className={s.sectionDescription}>
-        Published pages are served by this self-hosted CMS.
-      </p>
+      <p className={s.sectionDescription}>{t('shared.settings.publishing.description')}</p>
 
       <section aria-labelledby="pub-runtime-heading" className={s.sectionBlock}>
         <h4 id="pub-runtime-heading" className={s.subHeading}>
-          Runtime
+          {t('shared.settings.publishing.runtime')}
         </h4>
 
         <dl className={s.pubRuntimeList}>
           <div>
-            <dt>Site</dt>
+            <dt>{t('shared.settings.publishing.site')}</dt>
             <dd>/</dd>
           </div>
           <div>
-            <dt>Admin</dt>
+            <dt>{t('shared.settings.publishing.admin')}</dt>
             <dd>/admin</dd>
           </div>
           <div>
-            <dt>Draft source</dt>
-            <dd>Database</dd>
+            <dt>{t('shared.settings.publishing.draftSource')}</dt>
+            <dd>{t('shared.settings.publishing.database')}</dd>
           </div>
         </dl>
       </section>
 
       <section aria-labelledby="pub-framework-heading" className={s.sectionBlock}>
         <h4 id="pub-framework-heading" className={s.subHeading}>
-          Framework CSS
+          {t('shared.settings.publishing.frameworkCss')}
         </h4>
 
         <div className={s.cardGroup}>
           <div className={s.toggleRow}>
             <div className={s.toggleRowContent}>
               <label htmlFor={treeShakeId} className={s.toggleRowLabel}>
-                Tree-shake generated framework utilities
+                {t('shared.settings.publishing.treeShake')}
               </label>
               <p className={s.toggleRowDesc}>
-                Emit only generated color, typography, and spacing utility classes used in the page
-                and component trees. Turn this off when custom runtime code references generated
-                utilities outside the editor tree.
+                {t('shared.settings.publishing.treeShakeDesc')}
               </p>
             </div>
             <Switch
@@ -79,13 +77,12 @@ export function PublishingSection() {
           <div className={s.toggleRow}>
             <div className={s.toggleRowContent}>
               <label htmlFor={rootFontSizeId} className={s.toggleRowLabel}>
-                Set the root font size
+                {t('shared.settings.publishing.rootFontSize')}
               </label>
               <p className={s.toggleRowDesc}>
-                Sets <code>html {'{'} font-size: {rootFontSizePercent}% {'}'}</code> so 1rem is{' '}
-                {rootFontSize}px and framework type and spacing render at the sizes the scale
-                shows, in the editor and on the published site. Turning this on for an existing
-                site makes every rem size smaller, so review your pages after switching.
+                {t('shared.settings.publishing.rootFontSizeDescBefore')}
+                <code>html {'{'} font-size: {rootFontSizePercent}% {'}'}</code>
+                {t('shared.settings.publishing.rootFontSizeDescAfter', { size: rootFontSize })}
               </p>
             </div>
             <Switch

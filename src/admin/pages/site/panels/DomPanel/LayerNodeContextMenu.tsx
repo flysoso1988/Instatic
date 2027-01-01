@@ -65,6 +65,7 @@ import { BoxSolidIcon } from 'pixel-art-icons/icons/box-solid'
 import { LayoutSolidIcon } from 'pixel-art-icons/icons/layout-solid'
 import { EyeSolidIcon } from 'pixel-art-icons/icons/eye-solid'
 import { isNarrowEditorChromeViewport } from '@site/layout/responsiveChrome'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './LayerNodeContextMenu.module.css'
 
 interface LayerNodeContextMenuProps {
@@ -109,6 +110,7 @@ export function LayerNodeContextMenu({
   onPasteHtml,
   nodeId: nodeIdProp,
 }: LayerNodeContextMenuProps) {
+  const t = useT()
   const firstItemRef = useRef<HTMLButtonElement>(null)
 
   // Per-node selector — fallback for nodeId when no explicit prop is given.
@@ -206,8 +208,12 @@ export function LayerNodeContextMenu({
   const canToggleHidden = !lockedSlotInstance && hideActionTargetIds.length > 0
   const shouldHideSelection = hideActionTargetIds.some((id) => !activePage?.nodes[id]?.hidden)
   const hideActionLabel = isMulti
-    ? shouldHideSelection ? 'Hide selected' : 'Unhide selected'
-    : shouldHideSelection ? 'Hide' : 'Unhide'
+    ? shouldHideSelection
+      ? t('site.dom.hideSelected')
+      : t('site.dom.unhideSelected')
+    : shouldHideSelection
+      ? t('site.dom.hide')
+      : t('site.dom.unhide')
 
   // "Insert module here" is hidden ONLY for multi-select (the new node has no
   // single anchor in that case) — for single-select every node is a legal
@@ -283,9 +289,9 @@ export function LayerNodeContextMenu({
     if (isMulti) {
       const idsToDelete = [...targetIds]
       confirmDelete({
-        title: 'Delete layers?',
-        description: `${idsToDelete.length} layers (and their children) will be removed. This can be undone with Ctrl/Cmd+Z.`,
-        confirmLabel: 'Delete',
+        title: translateNow('site.dom.deleteLayersTitle'),
+        description: translateNow('site.dom.deleteLayersMenuDescription', { count: idsToDelete.length }),
+        confirmLabel: translateNow('common.delete'),
         commit: () => deleteNodesAction(idsToDelete),
       })
       onClose()
@@ -321,13 +327,15 @@ export function LayerNodeContextMenu({
   // Selection-count chip in the menu header (multi only). Lives as a
   // disabled menuitem-equivalent label so screen readers can read "3 layers
   // selected" before announcing the action items.
-  const headerLabel = isMulti ? `${selectedNodeIds.length} layers selected` : null
+  const headerLabel = isMulti
+    ? t('site.dom.layersSelected', { count: selectedNodeIds.length })
+    : null
 
   return (
     <UIContextMenu
       x={x}
       y={y}
-      ariaLabel={headerLabel ?? 'Node options'}
+      ariaLabel={headerLabel ?? t('site.dom.nodeOptions')}
       animateExit
       onClose={onClose}
     >
@@ -355,7 +363,7 @@ export function LayerNodeContextMenu({
       {!lockedSlotInstance && !isMulti && (
         <ContextMenuItem ref={canToggleHidden ? undefined : firstItemRef} onClick={onRename}>
           <span aria-hidden="true"><PenSquareSolidIcon size={13} /></span>
-          Rename
+          {t('site.dom.rename')}
         </ContextMenuItem>
       )}
 
@@ -366,13 +374,13 @@ export function LayerNodeContextMenu({
             onClick={dispatchDuplicate}
           >
             <span aria-hidden="true"><CopyPlusSolidIcon size={13} /></span>
-            Duplicate
+            {t('site.dom.duplicate')}
           </ContextMenuItem>
 
           {canComponentize && (
             <ContextMenuItem onClick={dispatchComponentize}>
               <span aria-hidden="true"><BoxSolidIcon size={13} /></span>
-              Componentize
+              {t('site.dom.componentize')}
             </ContextMenuItem>
           )}
 
@@ -380,10 +388,10 @@ export function LayerNodeContextMenu({
             <ContextMenuItem
               onClick={dispatchSaveAsLayout}
               disabled={isPageRoot}
-              title={isPageRoot ? 'The page body cannot be saved as a layout — save a section inside it instead.' : undefined}
+              title={isPageRoot ? t('site.dom.saveAsLayoutRootDisabled') : undefined}
             >
               <span aria-hidden="true"><LayoutSolidIcon size={13} /></span>
-              Save as layout…
+              {t('site.dom.saveAsLayout')}
             </ContextMenuItem>
           )}
 
@@ -391,25 +399,25 @@ export function LayerNodeContextMenu({
 
           <ContextMenuItem onClick={dispatchCopy}>
             <span aria-hidden="true"><CopySolidIcon size={13} /></span>
-            Copy
+            {t('site.dom.copy')}
           </ContextMenuItem>
 
           <ContextMenuItem onClick={dispatchCut}>
             <span aria-hidden="true"><CopyXSolidIcon size={13} /></span>
-            Cut
+            {t('site.dom.cut')}
           </ContextMenuItem>
 
           {canPaste && (
             <ContextMenuItem onClick={onPaste}>
               <span aria-hidden="true"><FilesStack2SolidIcon size={13} /></span>
-              Paste
+              {t('site.dom.paste')}
             </ContextMenuItem>
           )}
 
           {!isMulti && isContainer && onPasteHtml && nodeId && (
             <ContextMenuItem onClick={() => { onPasteHtml(nodeId); onClose() }}>
               <span aria-hidden="true"><CodeIcon size={13} /></span>
-              Paste HTML here…
+              {t('site.dom.pasteHtml')}
             </ContextMenuItem>
           )}
 
@@ -420,18 +428,18 @@ export function LayerNodeContextMenu({
               is computed by `wrapNodes` so cross-parent selections become a
               single wrapper at the right tree level. */}
           <ContextMenuSubmenu
-            label="Wrap in"
+            label={t('site.dom.wrapIn')}
             icon={<ContainerSolidIcon size={13} />}
             onClose={onClose}
             width={200}
           >
             <ContextMenuItem onClick={dispatchWrapInContainer}>
               <span aria-hidden="true"><CheckboxSolidIcon size={13} /></span>
-              Container
+              {t('site.dom.wrapContainer')}
             </ContextMenuItem>
             <ContextMenuItem onClick={dispatchWrapInLoop}>
               <span aria-hidden="true"><BoxStackSolidIcon size={13} /></span>
-              Loop
+              {t('site.dom.wrapLoop')}
             </ContextMenuItem>
           </ContextMenuSubmenu>
         </>
@@ -446,7 +454,7 @@ export function LayerNodeContextMenu({
       */}
       {showInsertHere && (
         <ContextMenuSubmenu
-          label="Insert module here"
+          label={t('site.dom.insertModuleHere')}
           icon={<AppGridPlusGlyphIcon size={13} />}
           onClose={onClose}
           width={280}
@@ -469,7 +477,7 @@ export function LayerNodeContextMenu({
 
           <ContextMenuItem danger onClick={dispatchDelete}>
             <span aria-hidden="true"><TrashSolidIcon size={13} /></span>
-            Delete
+            {t('common.delete')}
           </ContextMenuItem>
         </>
       )}

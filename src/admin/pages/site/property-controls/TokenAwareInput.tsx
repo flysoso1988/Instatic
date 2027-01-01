@@ -34,6 +34,7 @@ import { Tooltip } from '@ui/components/Tooltip'
 import { ContextMenu, ContextMenuItem } from '@ui/components/ContextMenu'
 import { useEditorPreference } from '@site/preferences/editorPreferences'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import {
   type Token,
   resolveTokenValue,
@@ -142,6 +143,7 @@ export function TokenAwareInput({
   tooltipOnOverflow = false,
   ref,
 }: TokenAwareInputProps) {
+    const t = useT()
     const display = displayTokenValue(value, tokens)
     const placeholderDisplay = displayTokenValue(placeholder, tokens)
 
@@ -321,14 +323,14 @@ export function TokenAwareInput({
               offset={4}
               matchAnchorWidth
               minWidth={132}
-              ariaLabel={menuAriaLabel ?? `${ariaLabel} variables`}
+              ariaLabel={menuAriaLabel ?? t('site.propertyControls.tokenInput.menuAria', { label: ariaLabel })}
               triggerRef={inputRef}
               onClose={() => onClearPreview?.()}
               onMouseLeave={() => onClearPreview?.()}
             >
               {showSuggestedHeader && (
                 <div className={styles.menuHeader} aria-hidden="true">
-                  Suggested
+                  {t('site.propertyControls.tokenInput.suggested')}
                 </div>
               )}
               {showSuggestedHeader &&
@@ -352,7 +354,9 @@ export function TokenAwareInput({
                 ))}
               {showAllHeader && (
                 <div className={styles.menuHeader} aria-hidden="true">
-                  {showSuggestedHeader ? 'All tokens' : 'Tokens'}
+                  {showSuggestedHeader
+                    ? t('site.propertyControls.tokenInput.allTokens')
+                    : t('site.propertyControls.tokenInput.tokens')}
                 </div>
               )}
               {(showAllHeader ? allOthers : tokens).map((t) => (

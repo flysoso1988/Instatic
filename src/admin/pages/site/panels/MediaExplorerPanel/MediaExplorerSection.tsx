@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { EmptyState } from '@ui/components/EmptyState'
 import { Skeleton } from '@ui/components/Skeleton'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import type { MediaBucket, MediaViewMode } from './mediaExplorerModel'
 import styles from '../SiteExplorerPanel/SiteExplorerPanel.module.css'
 
@@ -36,13 +37,15 @@ export function MediaExplorerSection({
   count,
   loading = false,
   uploadAction,
-  emptyLabel = 'None yet',
+  emptyLabel,
   children,
 }: MediaExplorerSectionProps) {
+  const t = useT()
+  const emptyText = emptyLabel ?? t('site.media.noneYet')
   return (
-    <section className={styles.section} aria-labelledby={`media-section-${title.toLowerCase()}`}>
+    <section className={styles.section} aria-labelledby={`media-section-${bucket}`}>
       <div className={styles.sectionHeader}>
-        <h2 id={`media-section-${title.toLowerCase()}`} className={styles.sectionTitle}>
+        <h2 id={`media-section-${bucket}`} className={styles.sectionTitle}>
           {title}
         </h2>
         {/* Hide the "0" count during the initial load — the shimmer carries
@@ -104,7 +107,7 @@ export function MediaExplorerSection({
         ) : count === 0 ? (
           <EmptyState
             compact
-            title={emptyLabel}
+            title={emptyText}
             className={styles.sectionEmpty}
           />
         ) : children}

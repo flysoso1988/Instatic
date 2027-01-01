@@ -1,6 +1,7 @@
 /** Translate inspector effects to CSS while preserving sibling shadows and filter functions. */
 
 import { splitCssList } from '@ui/lib/cssValueList'
+import type { TranslationKey } from '@admin/i18n'
 
 export interface ShadowEffect {
   /** `inset` keyword — the difference between a drop and an inner shadow. */
@@ -118,11 +119,11 @@ export const EFFECT_KINDS = [
 
 export type EffectKind = (typeof EFFECT_KINDS)[number]
 
-export const EFFECT_LABELS: Record<EffectKind, string> = {
-  dropShadow: 'Drop shadow',
-  innerShadow: 'Inner shadow',
-  layerBlur: 'Layer blur',
-  backgroundBlur: 'Background blur',
+export const EFFECT_LABELS: Record<EffectKind, TranslationKey> = {
+  dropShadow: 'site.properties.effects.dropShadow',
+  innerShadow: 'site.properties.effects.innerShadow',
+  layerBlur: 'site.properties.effects.layerBlur',
+  backgroundBlur: 'site.properties.effects.backgroundBlur',
 }
 
 /** Starter values for a freshly added effect — visible, and easy to nudge. */

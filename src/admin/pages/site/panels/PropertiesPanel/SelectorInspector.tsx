@@ -23,6 +23,7 @@ import {
   CLASS_STYLE_SECTIONS,
   getClassStyleSectionSetCounts,
 } from './cssControlTypes'
+import { useT } from '@admin/i18n'
 import styles from './PropertiesPanel.module.css'
 
 const FIRST_STYLE_SECTION_ID = CLASS_STYLE_SECTIONS[0].id
@@ -32,6 +33,7 @@ interface SelectorInspectorProps {
 }
 
 export function SelectorInspector({ cls }: SelectorInspectorProps) {
+  const t = useT()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [styleQuery, setStyleQuery] = useState('')
   const clearStyleQuery = () => setStyleQuery('')
@@ -67,8 +69,8 @@ export function SelectorInspector({ cls }: SelectorInspectorProps) {
               clearStyleQuery()
             }
           }}
-          placeholder={`Search styles in ${selectorLabel}...`}
-          aria-label="Search class style properties to add"
+          placeholder={t('site.properties.styleSurface.searchPlaceholder', { selector: selectorLabel })}
+          aria-label={t('site.properties.styleSurface.searchAria')}
         />
       </div>
       <div className={styles.selectorSurfaceLayout}>

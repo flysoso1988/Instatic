@@ -45,14 +45,15 @@ import { ControlRow } from '@ui/components/ControlRow'
 import { SegmentedControl } from '@ui/components/SegmentedControl'
 import { Input } from '@ui/components/Input'
 import { MediaLibraryControl } from './MediaLibraryControl'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './BackgroundImageControl.module.css'
 
 type BgImageMode = 'image' | 'custom'
 
-const MODE_OPTIONS = [
-  { value: 'image', label: 'Image', ariaLabel: 'Background image from media library' },
-  { value: 'custom', label: 'Custom', ariaLabel: 'Custom CSS background (gradient, image-set, …)' },
-] satisfies ReadonlyArray<{ value: BgImageMode; label: string; ariaLabel: string }>
+const MODE_OPTIONS: ReadonlyArray<{ value: BgImageMode; labelKey: TranslationKey; ariaLabelKey: TranslationKey }> = [
+  { value: 'image', labelKey: 'site.propertyControls.backgroundImage.image', ariaLabelKey: 'site.propertyControls.backgroundImage.imageAria' },
+  { value: 'custom', labelKey: 'site.propertyControls.backgroundImage.custom', ariaLabelKey: 'site.propertyControls.backgroundImage.customAria' },
+]
 
 // ---------------------------------------------------------------------------
 // Value <-> mode helpers
@@ -102,6 +103,7 @@ export function BackgroundImageControl({
   isOverride,
   disabled,
 }: BackgroundImageControlProps) {
+  const t = useT()
   const cssValue = String(value ?? '')
   const [mode, setMode] = useState<BgImageMode | undefined>(() => detectMode(cssValue))
 
@@ -161,13 +163,17 @@ export function BackgroundImageControl({
       >
         <SegmentedControl<BgImageMode>
           value={mode}
-          options={MODE_OPTIONS}
+          options={MODE_OPTIONS.map((option) => ({
+            value: option.value,
+            label: t(option.labelKey),
+            ariaLabel: t(option.ariaLabelKey),
+          }))}
           onChange={handleModeChange}
           onClear={handleClear}
           size="sm"
           fullWidth
           disabled={disabled}
-          aria-label={`${label ?? propKey} mode`}
+          aria-label={t('site.propertyControls.backgroundImage.modeAria', { label: label ?? propKey })}
         />
       </ControlRow>
 
@@ -200,7 +206,7 @@ export function BackgroundImageControl({
             disabled={disabled}
             fieldSize="sm"
             onChange={handleCustomChange}
-            aria-label={`${label ?? propKey} custom CSS`}
+            aria-label={t('site.propertyControls.backgroundImage.customCssAria', { label: label ?? propKey })}
           />
         </div>
       )}

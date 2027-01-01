@@ -15,6 +15,7 @@ import { Button } from '@ui/components/Button'
 import { FileUpload } from '@ui/components/FileUpload'
 import { Textarea } from '@ui/components/Input'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import { SendSolidIcon } from 'pixel-art-icons/icons/send-solid'
 import { SquareSolidIcon } from 'pixel-art-icons/icons/square-solid'
 import { ImageSolidIcon } from 'pixel-art-icons/icons/image-solid'
@@ -49,6 +50,7 @@ export function AgentComposer({
   onOpenImage,
   onOpenImageMenu,
 }: AgentComposerProps) {
+  const t = useT()
   const isStreaming = useAgentStore((state) => state.isAgentStreaming)
   const conversationPending = useAgentStore((state) => state.isAgentConversationPending)
   const providerPending = useAgentStore((state) => state.isAgentProviderPending)
@@ -89,7 +91,7 @@ export function AgentComposer({
       }
     },
     [activeProviderId, activeCredentialId, activeModelId],
-    { fallbackError: 'Could not load details for this model.' },
+    { fallbackError: t('site.agentPanel.composer.modelDetailsFailed') },
   )
   const resolvedSelection = activeModelResource.data
   const activeModel =
@@ -126,7 +128,11 @@ export function AgentComposer({
     const pending = attachments.current()
     if (!text && pending.length === 0) return
     if (pending.some((entry) => entry.status === 'processing')) {
-      pushToast({ kind: 'error', title: 'Images are still processing', body: 'Wait a moment, then send again.' })
+      pushToast({
+        kind: 'error',
+        title: translateNow('site.agentPanel.composer.imagesProcessingTitle'),
+        body: translateNow('site.agentPanel.composer.imagesProcessingBody'),
+      })
       return
     }
     if (pending.some((entry) => entry.status === 'error' || !entry.block)) return
@@ -176,15 +182,15 @@ export function AgentComposer({
     || submitting
     || imageBlocksSend
     || modelCannotRunAgent
-  let sendTooltip = 'Send'
-  if (lockReason === 'setup') sendTooltip = 'Add AI credentials first'
-  else if (lockReason === 'chooseModel') sendTooltip = 'Choose a model first'
-  else if (modelCannotRunAgent) sendTooltip = 'Choose an agent-capable model'
-  else if (imageStatus === 'processing') sendTooltip = 'Preparing image'
-  else if (imageStatus === 'checking-model') sendTooltip = 'Checking image support'
-  else if (imageStatus === 'model-error') sendTooltip = 'Could not verify image support'
-  else if (imageStatus === 'unsupported-model') sendTooltip = 'Choose a vision-capable model'
-  else if (imageStatus === 'error') sendTooltip = 'Remove the failed image'
+  let sendTooltip = t('site.agentPanel.composer.send')
+  if (lockReason === 'setup') sendTooltip = t('site.agentPanel.composer.addCredentialsFirst')
+  else if (lockReason === 'chooseModel') sendTooltip = t('site.agentPanel.composer.chooseModelFirst')
+  else if (modelCannotRunAgent) sendTooltip = t('site.agentPanel.composer.chooseAgentCapableModel')
+  else if (imageStatus === 'processing') sendTooltip = t('site.agentPanel.composer.preparingImage')
+  else if (imageStatus === 'checking-model') sendTooltip = t('site.agentPanel.composer.checkingImageSupport')
+  else if (imageStatus === 'model-error') sendTooltip = t('site.agentPanel.composer.couldNotVerifyImageSupport')
+  else if (imageStatus === 'unsupported-model') sendTooltip = t('site.agentPanel.composer.chooseVisionCapableModel')
+  else if (imageStatus === 'error') sendTooltip = t('site.agentPanel.composer.removeFailedImage')
 
   return (
     <div className={styles.inputBar}>
@@ -198,21 +204,21 @@ export function AgentComposer({
         />
       )}
       {hasAttachments && imageStatus === 'checking-model' && (
-        <p role="status" className={styles.attachmentNotice}>Checking whether this model accepts images…</p>
+        <p role="status" className={styles.attachmentNotice}>{t('site.agentPanel.composer.checkingModelImages')}</p>
       )}
       {hasAttachments && imageStatus === 'unsupported-model' && (
         <p role="alert" className={styles.attachmentWarning}>
-          Choose a vision-capable model or remove the image.
+          {t('site.agentPanel.composer.chooseVisionCapableOrRemove')}
         </p>
       )}
       {hasAttachments && imageStatus === 'model-error' && (
         <p role="alert" className={styles.attachmentWarning}>
-          Could not verify image support for this model. Choose another model or remove the image.
+          {t('site.agentPanel.composer.couldNotVerifyImageSupportForModel')}
         </p>
       )}
       {modelCannotRunAgent && (
         <p role="alert" className={styles.attachmentWarning}>
-          Choose an agent-capable model that supports tool calling.
+          {t('site.agentPanel.composer.agentCapableToolCalling')}
         </p>
       )}
       <form
@@ -227,11 +233,11 @@ export function AgentComposer({
             ref={inputRef}
             value={draft}
             placeholder={lockReason === 'setup'
-              ? 'Add AI credentials to start chatting'
+              ? t('site.agentPanel.composer.placeholderAddCredentials')
               : lockReason === 'chooseModel'
-                ? 'Choose a model below to start'
-                : 'Tell me what to build… (attach images or press Enter to send)'}
-            aria-label="Message to AI assistant"
+                ? t('site.agentPanel.composer.placeholderChooseModel')
+                : t('site.agentPanel.composer.placeholderDefault')}
+            aria-label={t('site.agentPanel.composer.ariaLabel')}
             rows={2}
             resize="none"
             disabled={composerLocked || conversationPending || providerPending || submitting}
@@ -274,9 +280,9 @@ export function AgentComposer({
                   || submitting
                   || attachments.pending.length >= AI_USER_IMAGE_MAX_PER_MESSAGE,
                 tooltip: attachments.pending.length >= AI_USER_IMAGE_MAX_PER_MESSAGE
-                  ? `Maximum ${AI_USER_IMAGE_MAX_PER_MESSAGE} images per message`
-                  : 'Attach images',
-                'aria-label': 'Attach images',
+                  ? t('site.agentPanel.composer.maxImages', { max: AI_USER_IMAGE_MAX_PER_MESSAGE })
+                  : t('site.agentPanel.composer.attachImages'),
+                'aria-label': t('site.agentPanel.composer.attachImages'),
               }}
             >
               <ImageSolidIcon size={14} aria-hidden="true" />
@@ -288,8 +294,8 @@ export function AgentComposer({
                 size="sm"
                 iconOnly
                 onClick={abortAgent}
-                tooltip="Stop"
-                aria-label="Stop"
+                tooltip={t('site.agentPanel.composer.stop')}
+                aria-label={t('site.agentPanel.composer.stop')}
               >
                 <SquareSolidIcon size={14} />
               </Button>
@@ -301,7 +307,7 @@ export function AgentComposer({
                 iconOnly
                 disabled={sendDisabled}
                 tooltip={sendTooltip}
-                aria-label="Send"
+                aria-label={t('site.agentPanel.composer.send')}
               >
                 <SendSolidIcon size={14} />
               </Button>

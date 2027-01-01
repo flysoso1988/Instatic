@@ -22,6 +22,7 @@ import type {
   SiteExplorerDropTarget,
 } from './useSiteExplorerDnd'
 import { ExplorerFolderRow, ExplorerItemRow } from './SiteExplorerTreeRows'
+import { useT } from '@admin/i18n'
 import styles from './SiteExplorerPanel.module.css'
 
 export interface SiteExplorerInlineRenameTarget {
@@ -72,6 +73,7 @@ export function SiteExplorerTreeSection<TTarget>({
   onContextMenuFolder,
   onKeyDownFolder,
 }: SiteExplorerTreeSectionProps<TTarget>) {
+  const t = useT()
   const [expandedFolderIds, setExpandedFolderIds] = useState(() => new Set(initialExpandedFolderIds(model)))
   const [expanded, setExpanded] = useState(true)
   const hasRows = model.pinnedItems.length > 0 || model.rootEntries.length > 0
@@ -100,9 +102,9 @@ export function SiteExplorerTreeSection<TTarget>({
   }
 
   return (
-    <section className={cn(styles.section, styles.explorerBranch)} aria-labelledby={`site-section-${title.toLowerCase()}`}>
+    <section className={cn(styles.section, styles.explorerBranch)} aria-labelledby={`site-section-${model.sectionId}`}>
       <div className={cn(styles.sectionHeader, styles.branchHeader)}>
-        <h2 id={`site-section-${title.toLowerCase()}`} className={styles.sectionTitle}>
+        <h2 id={`site-section-${model.sectionId}`} className={styles.sectionTitle}>
           <Button variant="ghost" size="sm" align="start" aria-expanded={expanded}
             aria-controls={`site-branch-${model.sectionId}`} className={styles.branchToggle}
             onClick={() => setExpanded(!expanded)}>
@@ -115,8 +117,8 @@ export function SiteExplorerTreeSection<TTarget>({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`New ${title.toLowerCase()} folder`}
-          tooltip={`New ${title.toLowerCase()} folder`}
+          aria-label={t('site.explorer.newFolder', { section: title.toLowerCase() })}
+          tooltip={t('site.explorer.newFolder', { section: title.toLowerCase() })}
           onClick={() => { setExpanded(true); onCreateFolder() }}
         >
           <FolderGlyphIcon size={13} />
@@ -140,7 +142,9 @@ export function SiteExplorerTreeSection<TTarget>({
         containerRef={rootDrop.setNodeRef}
       >
         {!hasRows ? (
-          <span className={styles.emptyBranch}>No {title.toLowerCase()} yet</span>
+          <span className={styles.emptyBranch}>
+            {t('site.explorer.emptySection', { section: title.toLowerCase() })}
+          </span>
         ) : (
           <>
             {model.pinnedItems.map((item) => (

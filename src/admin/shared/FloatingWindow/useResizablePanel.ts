@@ -5,6 +5,7 @@ import type {
   PointerEvent,
   RefObject,
 } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import {
   readStoredPanelSize,
   writeStoredPanelSize,
@@ -131,7 +132,10 @@ export function useResizablePanel(
     panelRef.current?.style.setProperty('--panel-h', `${nextSize.height}px`)
     handleRef.current?.setAttribute(
       'aria-valuetext',
-      `${Math.round(nextSize.width)} by ${Math.round(nextSize.height)} pixels`,
+      translateNow('shared.panel.sizePixels', {
+        width: Math.round(nextSize.width),
+        height: Math.round(nextSize.height),
+      }),
     )
     handleRef.current?.setAttribute('aria-valuenow', String(Math.round(nextSize.width)))
   }, [panelRef])
@@ -231,7 +235,10 @@ export function useResizablePanel(
       'aria-valuemin': minWidth,
       'aria-valuemax': maxWidth,
       'aria-valuenow': Math.round(size.width),
-      'aria-valuetext': `${Math.round(size.width)} by ${Math.round(size.height)} pixels`,
+      'aria-valuetext': translateNow('shared.panel.sizePixels', {
+        width: Math.round(size.width),
+        height: Math.round(size.height),
+      }),
     },
   }
 }

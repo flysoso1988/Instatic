@@ -40,17 +40,18 @@ import { ChevronUpIcon } from 'pixel-art-icons/icons/chevron-up'
 import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { Button } from '@ui/components/Button'
 import { cn } from '@ui/cn'
+import { useFormat, useLocale, useT } from '@admin/i18n'
 import styles from './DateTimePicker.module.css'
 
 // ---------------------------------------------------------------------------
 // Date math (local time, no library — small surface, easy to maintain)
 // ---------------------------------------------------------------------------
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
-const DAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+/** Monday-first weekday markers for the active locale (2024-01-01 is a Monday). */
+function weekdayLabels(locale: string): string[] {
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+  return Array.from({ length: 7 }, (_, index) => formatter.format(new Date(2024, 0, 1 + index)))
+}
 
 /** Days in a 0-indexed month, accounting for leap years on Feb. */
 function daysInMonth(year: number, month: number): number {
@@ -207,8 +208,11 @@ export function DateTimePicker({
   onConfirm,
   onCancel,
   minDate,
-  ariaLabel = 'Date and time picker',
+  ariaLabel,
 }: DateTimePickerProps) {
+  const t = useT()
+  const locale = useLocale()
+  const format = useFormat()
   const initial = value ?? defaultInitialDate()
 
   // Internal state — confirms commit via `onConfirm`; closing without
@@ -317,13 +321,14 @@ export function DateTimePicker({
     onConfirm(selected)
   }
 
-  const monthLabel = `${MONTH_NAMES[viewMonth]} ${viewYear}`
+  const monthLabel = format.date(new Date(viewYear, viewMonth, 1), { month: 'long', year: 'numeric' })
+  const dayLabels = weekdayLabels(locale)
 
   return (
     <div
       className={styles.root}
       role="dialog"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? t('ui.dateTimePicker')}
       // Pre-fill `--current-week-col` so the active week row gets a
       // subtle highlight in CSS. Computed from selected day below.
       style={
@@ -333,13 +338,13 @@ export function DateTimePicker({
       }
     >
       <div className={styles.split}>
-        <section className={styles.calendar} aria-label="Calendar">
+        <section className={styles.calendar} aria-label={t('ui.calendar')}>
           <header className={styles.monthHeader}>
             <Button
               variant="ghost"
               size="sm"
               iconOnly
-              aria-label="Previous month"
+              aria-label={t('ui.previousMonth')}
               onClick={goPrevMonth}
             >
               <ChevronLeftIcon size={12} aria-hidden="true" />
@@ -349,7 +354,7 @@ export function DateTimePicker({
               variant="ghost"
               size="sm"
               iconOnly
-              aria-label="Next month"
+              aria-label={t('ui.nextMonth')}
               onClick={goNextMonth}
             >
               <ChevronRightIcon size={12} aria-hidden="true" />
@@ -357,8 +362,8 @@ export function DateTimePicker({
           </header>
 
           <div className={styles.weekdayRow} aria-hidden="true">
-            {DAY_LABELS.map((label) => (
-              <span key={label} className={styles.weekdayLabel}>{label}</span>
+            {dayLabels.map((label, index) => (
+              <span key={index} className={styles.weekdayLabel}>{label}</span>
             ))}
           </div>
 
@@ -366,7 +371,7 @@ export function DateTimePicker({
             ref={gridRef}
             className={styles.dayGrid}
             role="grid"
-            aria-label={`${monthLabel} days`}
+            aria-label={t('ui.calendarDays', { month: monthLabel })}
             onKeyDown={handleGridKey}
           >
             {cells.map((cell, idx) => {
@@ -393,7 +398,7 @@ export function DateTimePicker({
                     isBeforeMin && styles.dayCellDisabled,
                   )}
                   disabled={isBeforeMin}
-                  aria-label={cell.date.toDateString()}
+                  aria-label={format.date(cell.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                   aria-selected={isSelected}
                   onClick={() => handlePickDay(cell)}
                 >
@@ -404,11 +409,11 @@ export function DateTimePicker({
           </div>
         </section>
 
-        <section className={styles.timeColumn} aria-label="Time">
-          <div className={styles.timeLabel}>Time</div>
+        <section className={styles.timeColumn} aria-label={t('ui.time')}>
+          <div className={styles.timeLabel}>{t('ui.time')}</div>
           <div className={styles.timeSpinners}>
             <TimeSpinner
-              label="Hours"
+              label={t('ui.hours')}
               value={selected.getHours()}
               onChange={handleHourChange}
               onBump={bumpHour}
@@ -416,35 +421,35 @@ export function DateTimePicker({
             />
             <span className={styles.timeColon} aria-hidden="true">:</span>
             <TimeSpinner
-              label="Minutes"
+              label={t('ui.minutes')}
               value={selected.getMinutes()}
               onChange={handleMinuteChange}
               onBump={bumpMinute}
               max={59}
             />
           </div>
-          <p className={styles.timeHelp}>24-hour · local time</p>
+          <p className={styles.timeHelp}>{t('ui.timeHelp')}</p>
         </section>
       </div>
 
       <footer className={styles.footer}>
         <span className={styles.summary} aria-live="polite">
-          {selected.toLocaleDateString(undefined, {
+          {format.date(selected, {
             weekday: 'short',
             month: 'short',
             day: 'numeric',
             year: 'numeric',
           })}
           {' · '}
-          {selected.toLocaleTimeString(undefined, {
+          {format.date(selected, {
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
           })}
         </span>
         <div className={styles.footerActions}>
-          <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" size="sm" onClick={handleConfirm}>Confirm</Button>
+          <Button variant="ghost" size="sm" onClick={onCancel}>{t('common.cancel')}</Button>
+          <Button variant="primary" size="sm" onClick={handleConfirm}>{t('common.confirm')}</Button>
         </div>
       </footer>
     </div>
@@ -464,6 +469,7 @@ interface TimeSpinnerProps {
 }
 
 function TimeSpinner({ label, value, onChange, onBump, max: _max }: TimeSpinnerProps) {
+  const t = useT()
   // 2-digit display ("04", "59"). `value` is the source of truth; the
   // input is controlled so users can clear / type freely while the
   // displayed digits update on every render.
@@ -474,7 +480,7 @@ function TimeSpinner({ label, value, onChange, onBump, max: _max }: TimeSpinnerP
         variant="ghost"
         size="micro"
         iconOnly
-        aria-label={`Increase ${label.toLowerCase()}`}
+        aria-label={t('ui.increase', { label: label.toLowerCase() })}
         onClick={() => onBump(1)}
       >
         <ChevronUpIcon size={10} aria-hidden="true" />
@@ -492,7 +498,7 @@ function TimeSpinner({ label, value, onChange, onBump, max: _max }: TimeSpinnerP
         variant="ghost"
         size="micro"
         iconOnly
-        aria-label={`Decrease ${label.toLowerCase()}`}
+        aria-label={t('ui.decrease', { label: label.toLowerCase() })}
         onClick={() => onBump(-1)}
       >
         <ChevronDownIcon size={10} aria-hidden="true" />

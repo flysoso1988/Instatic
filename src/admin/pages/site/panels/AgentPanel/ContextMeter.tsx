@@ -2,6 +2,7 @@ import { useAgentStore } from '@admin/ai/useAgentStore'
 import { formatCost, formatNumber } from '@admin/ai/usageFormat'
 import { Button } from '@ui/components/Button'
 import { Tooltip } from '@ui/components/Tooltip'
+import { useT, type TFunction } from '@admin/i18n'
 import {
   CONTEXT_METER_SEGMENT_COUNT,
   getContextMeterMetrics,
@@ -35,11 +36,11 @@ function formatRate(value: number): string {
   return `$${amount}`
 }
 
-function toneLabel(tone: ContextMeterTone): string {
-  if (tone === 'healthy') return 'Comfortable'
-  if (tone === 'warning') return 'Getting full'
-  if (tone === 'danger') return 'Nearly full'
-  return 'Not measured'
+function toneLabel(tone: ContextMeterTone, t: TFunction): string {
+  if (tone === 'healthy') return t('site.agentPanel.context.toneComfortable')
+  if (tone === 'warning') return t('site.agentPanel.context.toneWarning')
+  if (tone === 'danger') return t('site.agentPanel.context.toneDanger')
+  return t('site.agentPanel.context.toneUnmeasured')
 }
 
 function Segments({ filled }: { filled: number }) {
@@ -53,6 +54,7 @@ function Segments({ filled }: { filled: number }) {
 }
 
 export function ContextMeter({ credentialId, modelId, windowTokens, pricing }: ContextMeterProps) {
+  const t = useT()
   const usage = useAgentStore((state) => state.agentUsage)
 
   if (windowTokens === null || windowTokens <= 0) return null
@@ -71,20 +73,26 @@ export function ContextMeter({ credentialId, modelId, windowTokens, pricing }: C
       : null
   const metrics = getContextMeterMetrics(currentContext, windowTokens)
   const valueText = metrics.measured
-    ? `${formatNumber(metrics.remainingTokens)} of ${formatNumber(windowTokens)} context tokens available (${metrics.remainingPercentage}%)`
-    : `Context has not been measured for this model yet; ${formatNumber(windowTokens)} token window`
+    ? t('site.agentPanel.context.valueMeasured', {
+        remaining: formatNumber(metrics.remainingTokens),
+        total: formatNumber(windowTokens),
+        percent: metrics.remainingPercentage ?? 0,
+      })
+    : t('site.agentPanel.context.valueUnmeasured', { total: formatNumber(windowTokens) })
 
   const details = (
     <div className={styles.details}>
       <div className={styles.detailsHeader}>
         <div>
-          <span className={styles.eyebrow}>Context remaining</span>
+          <span className={styles.eyebrow}>{t('site.agentPanel.context.eyebrow')}</span>
           <strong className={styles.contextHeadline}>
-            {metrics.measured ? `${metrics.remainingPercentage}% available` : 'Waiting for a response'}
+            {metrics.measured
+              ? t('site.agentPanel.context.availablePercent', { percent: metrics.remainingPercentage ?? 0 })
+              : t('site.agentPanel.context.waitingForResponse')}
           </strong>
         </div>
         <span className={styles.status} data-tone={metrics.tone}>
-          {toneLabel(metrics.tone)}
+          {toneLabel(metrics.tone, t)}
         </span>
       </div>
 
@@ -95,45 +103,48 @@ export function ContextMeter({ credentialId, modelId, windowTokens, pricing }: C
       <div className={styles.contextNumbers}>
         {metrics.measured ? (
           <>
-            <span>{compactTokens(metrics.usedTokens)} used</span>
-            <span>{compactTokens(metrics.remainingTokens)} available</span>
+            <span>{t('site.agentPanel.context.used', { tokens: compactTokens(metrics.usedTokens) })}</span>
+            <span>{t('site.agentPanel.context.available', { tokens: compactTokens(metrics.remainingTokens) })}</span>
           </>
         ) : (
           <>
-            <span>Updates after the next response</span>
-            <span>{compactTokens(windowTokens)} window</span>
+            <span>{t('site.agentPanel.context.updatesAfterNext')}</span>
+            <span>{t('site.agentPanel.context.window', { tokens: compactTokens(windowTokens) })}</span>
           </>
         )}
       </div>
 
       <div className={styles.billingHeader}>
-        <span className={styles.eyebrow}>Conversation billing</span>
+        <span className={styles.eyebrow}>{t('site.agentPanel.context.billingHeader')}</span>
         <strong>{formatCost(usage.costUsd)}</strong>
       </div>
       <dl className={styles.usageGrid}>
         <div>
-          <dt>Input</dt>
+          <dt>{t('site.agentPanel.context.input')}</dt>
           <dd>{formatNumber(usage.promptTokens)}</dd>
         </div>
         <div>
-          <dt>Output</dt>
+          <dt>{t('site.agentPanel.context.output')}</dt>
           <dd>{formatNumber(usage.completionTokens)}</dd>
         </div>
         <div>
-          <dt>Cache read</dt>
+          <dt>{t('site.agentPanel.context.cacheRead')}</dt>
           <dd>{formatNumber(usage.cacheReadTokens)}</dd>
         </div>
         <div>
-          <dt>Cache write</dt>
+          <dt>{t('site.agentPanel.context.cacheWrite')}</dt>
           <dd>{formatNumber(usage.cacheCreationTokens)}</dd>
         </div>
       </dl>
 
       {pricing && (
         <div className={styles.pricing}>
-          <span>Current model · per 1M tokens</span>
+          <span>{t('site.agentPanel.context.pricingHeader')}</span>
           <strong>
-            {formatRate(pricing.inputPerMTok)} in · {formatRate(pricing.outputPerMTok)} out
+            {t('site.agentPanel.context.pricingRates', {
+              input: formatRate(pricing.inputPerMTok),
+              output: formatRate(pricing.outputPerMTok),
+            })}
           </strong>
         </div>
       )}
@@ -148,7 +159,7 @@ export function ContextMeter({ credentialId, modelId, windowTokens, pricing }: C
         className={styles.meter}
         data-tone={metrics.tone}
         data-filled-segments={metrics.filledSegments}
-        aria-label={`AI context remaining: ${valueText}`}
+        aria-label={t('site.agentPanel.context.ariaLabel', { value: valueText })}
       >
         <span className={styles.battery} aria-hidden="true">
           <Segments filled={metrics.filledSegments} />

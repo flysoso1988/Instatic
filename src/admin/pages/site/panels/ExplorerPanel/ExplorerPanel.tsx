@@ -19,13 +19,14 @@ import { DomPanel } from '@site/panels/DomPanel'
 import { SiteExplorerPanel } from '@site/panels/SiteExplorerPanel'
 import { MediaExplorerPanel } from '@site/panels/MediaExplorerPanel'
 import type { ExplorerPanelTab } from '@site/store/slices/uiSlice'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './ExplorerPanel.module.css'
 
-const TABS: ReadonlyArray<{ value: ExplorerPanelTab; label: string }> = [
-  { value: 'layers', label: 'Layers' },
-  { value: 'site', label: 'Site' },
-  { value: 'code', label: 'Code' },
-  { value: 'media', label: 'Media' },
+const TABS: ReadonlyArray<{ value: ExplorerPanelTab; label: TranslationKey }> = [
+  { value: 'layers', label: 'site.explorerPanel.tabs.layers' },
+  { value: 'site', label: 'site.explorerPanel.tabs.site' },
+  { value: 'code', label: 'site.explorerPanel.tabs.code' },
+  { value: 'media', label: 'site.explorerPanel.tabs.media' },
 ]
 
 interface ExplorerPanelProps extends DockablePanelProps {
@@ -39,6 +40,7 @@ export function ExplorerPanel({
   dragHandleProps,
   onToggleMode,
 }: ExplorerPanelProps) {
+  const t = useT()
   const tab = useEditorStore((s) => s.explorerPanelTab)
   const setTab = useEditorStore((s) => s.setExplorerPanelTab)
   const setOpen = useEditorStore((s) => s.setExplorerPanelOpen)
@@ -46,19 +48,19 @@ export function ExplorerPanel({
   return (
     <Panel
       panelId="explorer"
-      title="Explorer"
+      title={t('site.explorerPanel.title')}
       testId="explorer-panel"
       onClose={() => setOpen(false)}
       mode={mode}
       dragHandleProps={dragHandleProps}
       onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dockLocation={t('site.sidebars.leftSidebar')}
       body="bare"
     >
       <div className={styles.tabsRow}>
         <SegmentedControl<ExplorerPanelTab>
           value={tab}
-          options={TABS}
+          options={TABS.map((option) => ({ value: option.value, label: t(option.label) }))}
           onChange={setTab}
           size="sm"
           activeSurface="recessed"

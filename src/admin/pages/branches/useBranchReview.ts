@@ -17,6 +17,7 @@ import {
   withdrawCmsBranchMergeRequest,
 } from '@core/persistence'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 
 export interface BranchReviewData {
   plan: MergePlan | null
@@ -58,7 +59,7 @@ export function useBranchReview(branchId: string): BranchReviewData {
       .catch((err: unknown) => {
         if (isAbortError(err) || controller.signal.aborted) return
         console.error('[branch-review] load failed:', err)
-        setLoadError(getErrorMessage(err, 'Could not load the review'))
+        setLoadError(getErrorMessage(err, translateNow('branch.review.loadFailed')))
       })
     return () => controller.abort()
   }, [branchId])
@@ -74,9 +75,9 @@ export function useBranchReview(branchId: string): BranchReviewData {
       // A review already on screen stays on screen; only a first load that
       // fails takes the page over. A branch that vanished under the reload
       // is reported by the store's fallback, not again here.
-      if (plan === null) setLoadError(getErrorMessage(err, 'Could not load the review'))
+      if (plan === null) setLoadError(getErrorMessage(err, translateNow('branch.review.loadFailed')))
       else if (!(err instanceof ApiError && err.status === 404)) {
-        pushToast({ kind: 'error', title: 'Could not refresh the review', body: getErrorMessage(err, 'Unknown review error') })
+        pushToast({ kind: 'error', title: translateNow('branch.review.refreshFailed'), body: getErrorMessage(err, translateNow('branch.review.unknownReviewError')) })
       }
     }
   }

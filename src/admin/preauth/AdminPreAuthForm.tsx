@@ -18,14 +18,12 @@ import { PreAuthPanel } from './PreAuthPanel'
 import { getErrorMessage } from '@core/utils/errorMessage'
 import { isValidEmail } from '@core/utils/email'
 import { MIN_PASSWORD_LENGTH } from '@core/utils/passwordPolicy'
+import { t as translateNow, useT } from '@admin/i18n'
 
 // Phase the unauthenticated form can be in. 'mfa' is a sub-state reached
 // only after a login submit returns `mfaRequired: true`, and 'forgot' only
 // from the login form's "Forgot password?" — neither is set by the boot hook.
 export type PreAuthPhase = 'setup' | 'login' | 'mfa' | 'forgot'
-
-const RESET_UNAVAILABLE_REASON =
-  'Password reset needs outgoing email, which is not set up on this site.'
 
 interface AdminPreAuthFormProps {
   phase: PreAuthPhase
@@ -38,15 +36,15 @@ interface AdminPreAuthFormProps {
 }
 
 interface PhaseCopy {
-  title: string
-  submit: string
-  submitPending: string
+  titleKey: 'preauth.setupTitle' | 'preauth.loginTitle' | 'preauth.mfaTitle'
+  submitKey: 'preauth.setupSubmit' | 'preauth.loginSubmit' | 'preauth.mfaSubmit'
+  submitPendingKey: 'preauth.setupPending' | 'preauth.loginPending' | 'preauth.mfaPending'
 }
 
 const PHASE_COPY: Record<Exclude<PreAuthPhase, 'forgot'>, PhaseCopy> = {
-  setup: { title: 'Set Up CMS', submit: 'Create Admin', submitPending: 'Setting up' },
-  login: { title: 'Admin Login', submit: 'Sign In', submitPending: 'Signing in' },
-  mfa: { title: 'Two-Factor Authentication', submit: 'Verify', submitPending: 'Verifying' },
+  setup: { titleKey: 'preauth.setupTitle', submitKey: 'preauth.setupSubmit', submitPendingKey: 'preauth.setupPending' },
+  login: { titleKey: 'preauth.loginTitle', submitKey: 'preauth.loginSubmit', submitPendingKey: 'preauth.loginPending' },
+  mfa: { titleKey: 'preauth.mfaTitle', submitKey: 'preauth.mfaSubmit', submitPendingKey: 'preauth.mfaPending' },
 }
 
 
@@ -75,6 +73,7 @@ export function AdminPreAuthForm({
   onPhaseChange,
   onAuthenticated,
 }: AdminPreAuthFormProps) {
+  const t = useT()
   const [siteName, setSiteName] = useState('My Site')
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -95,18 +94,18 @@ export function AdminPreAuthForm({
     // server rejects those, so catch them here first. Login stays unchecked —
     // an existing account must always be able to sign in.
     if (!isValidEmail(email.trim())) {
-      setError('Enter a valid email address')
+      setError(t('preauth.invalidEmail'))
       return
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+      setError(t('preauth.passwordTooShort', { min: MIN_PASSWORD_LENGTH }))
       return
     }
     await runAuthAction(async () => {
       await setupCms({ siteName, email, password, displayName })
       await loginCms({ email, password })
       onAuthenticated(await getCurrentCmsUser())
-    }, 'Setup failed', setSubmitting, setError)
+    }, translateNow('preauth.setupFailed'), setSubmitting, setError)
   }
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
@@ -120,7 +119,7 @@ export function AdminPreAuthForm({
         return
       }
       onAuthenticated(await getCurrentCmsUser())
-    }, 'Login failed', setSubmitting, setError)
+    }, translateNow('preauth.loginFailed'), setSubmitting, setError)
   }
 
   async function handleMfaVerify(event: FormEvent<HTMLFormElement>) {
@@ -130,19 +129,19 @@ export function AdminPreAuthForm({
       const user = await getCurrentCmsUser()
       setMfaCode('')
       onAuthenticated(user)
-    }, 'MFA verification failed', setSubmitting, setError)
+    }, translateNow('preauth.mfaFailed'), setSubmitting, setError)
   }
 
   if (phase === 'forgot') {
     return (
-      <PreAuthPanel publicSite={publicSite} title="Reset Password">
+      <PreAuthPanel publicSite={publicSite} title={t('preauth.forgotTitle')}>
         <ForgotPasswordForm initialEmail={email} onBack={() => onPhaseChange('login')} />
       </PreAuthPanel>
     )
   }
 
   const copy = PHASE_COPY[phase]
-  const submitLabel = submitting ? copy.submitPending : copy.submit
+  const submitLabel = submitting ? t(copy.submitPendingKey) : t(copy.submitKey)
 
   const onSubmit =
     phase === 'setup' ? handleSetup :
@@ -150,11 +149,11 @@ export function AdminPreAuthForm({
     handleLogin
 
   return (
-    <PreAuthPanel publicSite={publicSite} title={copy.title}>
+    <PreAuthPanel publicSite={publicSite} title={t(copy.titleKey)}>
       <form className={styles.form} onSubmit={onSubmit}>
         {phase === 'mfa' ? (
           <label className={styles.field} htmlFor={mfaCodeId}>
-            <span>Authentication code</span>
+            <span>{t('preauth.authCode')}</span>
             <Input
               id={mfaCodeId}
               value={mfaCode}
@@ -168,7 +167,7 @@ export function AdminPreAuthForm({
         ) : phase === 'setup' && (
           <>
             <label className={styles.field} htmlFor={siteNameId}>
-              <span>Site name</span>
+              <span>{t('preauth.siteName')}</span>
               <Input
                 id={siteNameId}
                 value={siteName}
@@ -182,7 +181,7 @@ export function AdminPreAuthForm({
                 published pages. Left blank they render nothing — which is
                 why it is offered here rather than only on the account page. */}
             <label className={styles.field} htmlFor={displayNameId}>
-              <span>Your name <span className={styles.hint}>optional, shown on published pages</span></span>
+              <span>{t('preauth.yourName')} <span className={styles.hint}>{t('preauth.yourNameHint')}</span></span>
               <Input
                 id={displayNameId}
                 value={displayName}
@@ -197,7 +196,7 @@ export function AdminPreAuthForm({
         {phase !== 'mfa' && (
           <>
             <label className={styles.field} htmlFor={emailId}>
-              <span>Email</span>
+              <span>{t('preauth.email')}</span>
               <Input
                 id={emailId}
                 value={email}
@@ -209,7 +208,7 @@ export function AdminPreAuthForm({
             </label>
 
             <label className={styles.field} htmlFor={passwordId}>
-              <span>Password</span>
+              <span>{t('preauth.password')}</span>
               <Input
                 id={passwordId}
                 value={password}
@@ -249,7 +248,7 @@ export function AdminPreAuthForm({
             size="md"
             fullWidth
             disabled={!passwordResetAvailable}
-            tooltip={passwordResetAvailable ? undefined : RESET_UNAVAILABLE_REASON}
+            tooltip={passwordResetAvailable ? undefined : t('preauth.resetUnavailable')}
             tooltipOpenOnFocus
             onClick={() => {
               setError(null)
@@ -257,7 +256,7 @@ export function AdminPreAuthForm({
             }}
             data-testid="admin-forgot-password"
           >
-            Forgot password?
+            {t('preauth.forgotPassword')}
           </Button>
         )}
       </form>

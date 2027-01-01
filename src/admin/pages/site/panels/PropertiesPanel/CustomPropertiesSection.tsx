@@ -26,6 +26,7 @@ import { CloseIcon } from 'pixel-art-icons/icons/close'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { SlidersHorizontalIcon } from 'pixel-art-icons/icons/sliders-horizontal'
 import { getCustomProperties, isCuratedProperty } from './cssControlTypes'
+import { t as translateNow, useT } from '@admin/i18n'
 import sectionStyles from '@ui/components/Section/Section.module.css'
 import styles from './CustomPropertiesSection.module.css'
 
@@ -68,6 +69,7 @@ export function CustomPropertiesSection({
   onChange,
   onRemove,
 }: CustomPropertiesSectionProps) {
+  const t = useT()
   const customKeys = getCustomProperties(storedStyles)
 
   const [adding, setAdding] = useState(false)
@@ -79,16 +81,16 @@ export function CustomPropertiesSection({
     const name = newName.trim()
     const value = newValue.trim()
     if (!name || !value) {
-      setError('Both a property name and a value are required.')
+      setError(translateNow('site.properties.customProperties.bothRequired'))
       return
     }
     if (!PROPERTY_NAME_RE.test(name)) {
-      setError('Not a valid CSS property name.')
+      setError(translateNow('site.properties.customProperties.invalidName'))
       return
     }
     const key = toStorageKey(name)
     if (isCuratedProperty(key)) {
-      setError('That property has a dedicated control in another section.')
+      setError(translateNow('site.properties.customProperties.curated'))
       return
     }
     onChange(key as keyof CSSPropertyBag, value)
@@ -104,12 +106,12 @@ export function CustomPropertiesSection({
 
   return (
     <Section
-      title="Custom properties"
+      title={t('site.properties.customProperties.title')}
       icon={SlidersHorizontalIcon}
       defaultOpen={defaultOpen}
       flush
       indicator={setCount > 0}
-      meta={setCount > 0 ? `${setCount} set` : undefined}
+      meta={setCount > 0 ? t('site.properties.styleSections.setCount', { count: setCount }) : undefined}
     >
       <div className={sectionStyles.sectionBody}>
         {customKeys.map((key) => {
@@ -121,7 +123,7 @@ export function CustomPropertiesSection({
                   id={`ctrl-${key}`}
                   fieldSize="sm"
                   value={String(value ?? '')}
-                  aria-label={`${displayName(key)} value`}
+                  aria-label={t('site.properties.customProperties.valueAria', { name: displayName(key) })}
                   onChange={(e) =>
                     onChange(key as keyof CSSPropertyBag, e.target.value || undefined)
                   }
@@ -131,8 +133,8 @@ export function CustomPropertiesSection({
                 variant="ghost"
                 size="micro"
                 iconOnly
-                aria-label={`Remove ${displayName(key)}`}
-                tooltip={`Remove ${displayName(key)}`}
+                aria-label={t('site.properties.customProperties.removeAria', { name: displayName(key) })}
+                tooltip={t('site.properties.customProperties.removeAria', { name: displayName(key) })}
                 className={styles.removeBtn}
                 onClick={() => onRemove(key as keyof CSSPropertyBag)}
               >
@@ -148,8 +150,8 @@ export function CustomPropertiesSection({
               <Input
                 fieldSize="sm"
                 value={newName}
-                placeholder="property"
-                aria-label="New property name"
+                placeholder={t('site.properties.customProperties.namePlaceholder')}
+                aria-label={t('site.properties.customProperties.newNameAria')}
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(e) => {
@@ -160,8 +162,8 @@ export function CustomPropertiesSection({
               <Input
                 fieldSize="sm"
                 value={newValue}
-                placeholder="value"
-                aria-label="New property value"
+                placeholder={t('site.properties.customProperties.valuePlaceholder')}
+                aria-label={t('site.properties.customProperties.newValueAria')}
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(e) => {
@@ -178,10 +180,10 @@ export function CustomPropertiesSection({
             </div>
             <div className={styles.addActions}>
               <Button variant="secondary" size="xs" onClick={() => { setAdding(false); setError(null) }}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button variant="primary" size="xs" onClick={commitNew} disabled={!newName.trim() || !newValue.trim()}>
-                Add
+                {t('common.add')}
               </Button>
             </div>
             {error && <p role="alert" className={styles.error}>{error}</p>}
@@ -194,7 +196,7 @@ export function CustomPropertiesSection({
             onClick={() => setAdding(true)}
           >
             <PlusIcon size={14} aria-hidden="true" />
-            Add property
+            {t('site.properties.customProperties.addProperty')}
           </Button>
         )}
       </div>

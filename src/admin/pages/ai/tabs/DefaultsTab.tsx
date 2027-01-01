@@ -2,6 +2,7 @@
 import { Alert } from '@ui/components/Alert'
 import { useState } from 'react'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { pushToast } from '@ui/components/Toast'
 import { ModelPicker, type ModelChoice } from '@admin/ai/ModelPicker'
@@ -32,28 +33,28 @@ type PendingChoices = Partial<Record<ToolScope, ModelChoice>>
 
 const SCOPES: ToolScope[] = ['site', 'content', 'data', 'plugin']
 const SCOPE_META: Record<ToolScope, {
-  label: string
-  description: string
+  labelKey: TranslationKey
+  descriptionKey: TranslationKey
   icon: typeof LayoutSolidIcon
 }> = {
   site: {
-    label: 'Site editor',
-    description: 'Visual editor chat and page-building tools.',
+    labelKey: 'ai.defaults.scopes.site.label',
+    descriptionKey: 'ai.defaults.scopes.site.description',
     icon: LayoutSolidIcon,
   },
   content: {
-    label: 'Content',
-    description: 'Writing, editing, and structured content workflows.',
+    labelKey: 'ai.defaults.scopes.content.label',
+    descriptionKey: 'ai.defaults.scopes.content.description',
     icon: FileTextSolidIcon,
   },
   data: {
-    label: 'Data',
-    description: 'Data workspace assistance and table operations.',
+    labelKey: 'ai.defaults.scopes.data.label',
+    descriptionKey: 'ai.defaults.scopes.data.description',
     icon: DatabaseSolidIcon,
   },
   plugin: {
-    label: 'Plugins',
-    description: 'AI calls made through the plugin API.',
+    labelKey: 'ai.defaults.scopes.plugin.label',
+    descriptionKey: 'ai.defaults.scopes.plugin.description',
     icon: CodeIcon,
   },
 }
@@ -69,10 +70,11 @@ export function DefaultsTab({
 }: {
   onNavigateToProviders: () => void
 }) {
+  const t = useT()
   const { data, loading, error, refresh } = useAsyncResource(
     () => Promise.all([listCredentials(), listDefaults()]).then(([creds, defs]) => ({ creds, defs })),
     [],
-    { fallbackError: 'Failed to load defaults.' },
+    { fallbackError: t('ai.defaults.loadError') },
   )
   const credentials: CredentialView[] = data?.creds ?? []
   const defaults: AiDefaults = data?.defs ?? {}
@@ -98,14 +100,15 @@ export function DefaultsTab({
     setPending((previous) => withoutScopes(previous, savedScopes))
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') return
+      const scopeLabel = translateNow(SCOPE_META[scopes[index]!].labelKey)
       pushToast({
         kind: 'error',
-        title: `Could not save ${SCOPE_META[scopes[index]!].label} default`,
-        body: getErrorMessage(result.reason, 'Unknown AI default error'),
+        title: translateNow('ai.defaults.saveScopeFailed', { scope: scopeLabel }),
+        body: getErrorMessage(result.reason, translateNow('ai.defaults.errorFallback')),
       })
     })
     if (savedScopes.length > 0) {
-      if (savedScopes.length === scopes.length) setStatus('Saved')
+      if (savedScopes.length === scopes.length) setStatus(translateNow('ai.defaults.saved'))
       refresh()
     }
     setBusy(false)
@@ -117,13 +120,14 @@ export function DefaultsTab({
     try {
       await clearDefault(scope)
       setPending((previous) => withoutScopes(previous, [scope]))
-      setStatus('Cleared')
+      setStatus(translateNow('ai.defaults.cleared'))
       refresh()
     } catch (err) {
+      const scopeLabel = translateNow(SCOPE_META[scope].labelKey)
       pushToast({
         kind: 'error',
-        title: `Could not clear ${SCOPE_META[scope].label} default`,
-        body: getErrorMessage(err, 'Unknown AI default error'),
+        title: translateNow('ai.defaults.clearScopeFailed', { scope: scopeLabel }),
+        body: getErrorMessage(err, translateNow('ai.defaults.errorFallback')),
       })
     } finally {
       setBusy(false)
@@ -131,8 +135,8 @@ export function DefaultsTab({
   }
 
   return (
-    <WorkspaceSection title="Defaults">
-      <WorkspaceChoices title="Model routing">
+    <WorkspaceSection title={t('ai.defaults.title')}>
+      <WorkspaceChoices title={t('ai.defaults.modelRouting')}>
         {SCOPES.map((scope) => {
           const meta = SCOPE_META[scope]
           const Icon = meta.icon
@@ -143,10 +147,10 @@ export function DefaultsTab({
               icon={<span className={styles.settingsItemIcon} aria-hidden="true">
                 <Icon size={16} />
               </span>}
-              label={meta.label}
+              label={t(meta.labelKey)}
               description={dirtyScopes.includes(scope)
-                ? `${pending[scope]?.modelId} (unsaved)`
-                : defaults[scope]?.modelId ?? 'Not configured'}
+                ? t('ai.defaults.unsavedChoice', { model: pending[scope]?.modelId ?? '' })
+                : defaults[scope]?.modelId ?? t('ai.defaults.notConfigured')}
               active={active}
               onSelect={() => {
                 setSelectedScope(scope)
@@ -159,7 +163,7 @@ export function DefaultsTab({
 
       <div className={layout.detailCard}>
         {loading && !data ? (
-          <div className={styles.emptyState}>Loading defaults…</div>
+          <div className={styles.emptyState}>{t('ai.defaults.loading')}</div>
         ) : error ? (
           <Alert tone="danger">{error}</Alert>
         ) : (
@@ -212,8 +216,10 @@ function ScopeDetail({
   onSave: () => void
   onClear: () => void
 }) {
+  const t = useT()
   const meta = SCOPE_META[scope]
   const Icon = meta.icon
+  const scopeLabel = t(meta.labelKey)
   const savedCredential = current
     ? credentials.find((credential) => credential.id === current.credentialId)
     : undefined
@@ -233,38 +239,38 @@ function ScopeDetail({
           <Icon size={22} />
         </span>
         <div className={styles.settingsDetailIdentity}>
-          <h2 id="default-scope-title">{meta.label}</h2>
-          <p>{meta.description}</p>
+          <h2 id="default-scope-title">{scopeLabel}</h2>
+          <p>{t(meta.descriptionKey)}</p>
         </div>
       </header>
 
       <section className={styles.settingsDetailSection}>
         <div className={styles.detailSectionHeader}>
           <div>
-            <h3>Default model</h3>
-            <p>Users can still choose another available model for an individual conversation.</p>
+            <h3>{t('ai.defaults.defaultModel')}</h3>
+            <p>{t('ai.defaults.defaultModelHint')}</p>
           </div>
         </div>
 
         {credentials.length === 0 ? (
           <div className={styles.defaultsSetupEmpty}>
             <div>
-              <h3>Connect a provider first</h3>
-              <p>Model routing becomes available after at least one credential is ready.</p>
+              <h3>{t('ai.defaults.connectFirstTitle')}</h3>
+              <p>{t('ai.defaults.connectFirstBody')}</p>
             </div>
             <Button type="button" variant="primary" size="md" onClick={onNavigateToProviders}>
-              Go to API
+              {t('ai.defaults.goToApi')}
             </Button>
           </div>
         ) : (
           <>
             <div className={styles.settingsFormRow}>
-              <label>Credential and model</label>
+              <label>{t('ai.defaults.credentialAndModel')}</label>
               <div>
                 <ModelPicker
                   variant="field"
-                  ariaLabel={`Model for ${meta.label}`}
-                  placeholder="Choose credential and model"
+                  ariaLabel={t('ai.defaults.modelFor', { scope: scopeLabel })}
+                  placeholder={t('ai.defaults.chooseModel')}
                   credentials={credentials}
                   credentialsLoaded
                   value={value}
@@ -273,12 +279,12 @@ function ScopeDetail({
                 {savedCredential && current && (
                   <span className={styles.defaultCurrentChoice}>
                     <ProviderMark providerId={savedCredential.providerId} size="sm" />
-                    Current: {savedCredential.displayLabel} · {current.modelId}
+                    {t('ai.defaults.current', { credential: savedCredential.displayLabel, model: current.modelId })}
                   </span>
                 )}
                 {stale && (
                   <p role="status" className={styles.defaultStaleMessage}>
-                    The saved credential is no longer available. Choose a replacement.
+                    {t('ai.defaults.stale')}
                   </p>
                 )}
               </div>
@@ -294,7 +300,7 @@ function ScopeDetail({
                   onClick={onClear}
                 >
                   <CloseIcon size={12} aria-hidden="true" />
-                  <span>Clear</span>
+                  <span>{t('ai.defaults.clear')}</span>
                 </Button>
               )}
               <Button
@@ -305,7 +311,7 @@ function ScopeDetail({
                 onClick={onSave}
               >
                 <SaveSolidIcon size={13} aria-hidden="true" />
-                <span>{dirtyCount > 1 ? `Save ${dirtyCount} defaults` : 'Save default'}</span>
+                <span>{t('ai.defaults.save', { count: dirtyCount > 1 ? dirtyCount : 1 })}</span>
               </Button>
               {status && <span role="status" className={styles.defaultSaveStatus}>{status}</span>}
             </div>

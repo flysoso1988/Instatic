@@ -21,6 +21,7 @@ import {
   type Ref,
 } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
+import { t as translateNow } from '@admin/i18n'
 import type { Editor } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import {
@@ -95,7 +96,7 @@ export function TiptapBodyEditor({
   onChange,
   onPickMedia,
   onInsertDataToken,
-  ariaLabel = 'Post body',
+  ariaLabel,
 }: TiptapBodyEditorProps) {
   const mediaEnabled = onPickMedia !== undefined
   // Slash menu handle. Mounted as a portal; the SlashCommand extension's
@@ -133,8 +134,8 @@ export function TiptapBodyEditor({
       ...bodyDocumentExtensions(),
       Placeholder.configure({
         placeholder: ({ node }) => {
-          if (node.type.name === 'heading') return 'Heading'
-          return "Type '/' for commands, or just write…"
+          if (node.type.name === 'heading') return translateNow('content.editor.headingPlaceholder')
+          return translateNow('content.editor.typeCommand')
         },
         showOnlyCurrent: true,
       }),
@@ -186,7 +187,7 @@ export function TiptapBodyEditor({
       attributes: {
         class: styles.proseSurface,
         spellcheck: 'true',
-        'aria-label': ariaLabel,
+        'aria-label': ariaLabel ?? translateNow('content.binding.postBody'),
         'data-testid': 'content-body-editor',
       },
       // Paste / drop handlers from `useEditorMediaDrop`: intercept files
@@ -266,7 +267,11 @@ export function TiptapBodyEditor({
         if (!editor) return
         const node =
           kind === 'heading'
-            ? { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Heading' }] }
+            ? {
+              type: 'heading',
+              attrs: { level: 2 },
+              content: [{ type: 'text', text: translateNow('content.editor.headingPlaceholder') }],
+            }
             : { type: 'paragraph' }
         editor.chain().focus('end').insertContent(node).run()
       },

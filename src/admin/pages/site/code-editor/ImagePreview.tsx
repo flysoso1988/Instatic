@@ -17,6 +17,7 @@
  */
 
 import type { SiteFile } from '@core/files/schemas'
+import { useT } from '@admin/i18n'
 import styles from './imagePreview.module.css'
 
 // ---------------------------------------------------------------------------
@@ -41,20 +42,21 @@ interface ImagePreviewProps {
 }
 
 export function ImagePreview({ file }: ImagePreviewProps) {
+  const t = useT()
   const blob = file.blob
 
   // ── Non-image asset: show binary placeholder ─────────────────────────────
   if (!blob || !blob.mimeType.startsWith('image/')) {
     const filename = file.path.split('/').pop() ?? file.path
-    const sizeStr = blob ? formatSize(blob.base64) : 'unknown size'
-    const mimeStr = blob?.mimeType ?? 'unknown MIME type'
+    const sizeStr = blob ? formatSize(blob.base64) : t('site.codeEditor.image.unknownSize')
+    const mimeStr = blob?.mimeType ?? t('site.codeEditor.image.unknownMime')
 
     return (
       <div className={styles.binaryPlaceholder}>
-        <p className={styles.binaryTitle}>Binary file — no preview available</p>
+        <p className={styles.binaryTitle}>{t('site.codeEditor.image.binaryTitle')}</p>
         <p className={styles.binaryMeta}>{filename}</p>
         <p className={styles.binaryMeta}>{sizeStr} · {mimeStr}</p>
-        <p className={styles.binaryHint}>Drag onto canvas to use this asset.</p>
+        <p className={styles.binaryHint}>{t('site.codeEditor.image.binaryHint')}</p>
       </div>
     )
   }
@@ -73,6 +75,7 @@ interface ImageRendererProps {
 }
 
 function ImageRenderer({ file, blob }: ImageRendererProps) {
+  const t = useT()
   const filename = file.path.split('/').pop() ?? file.path
   const sizeStr = formatSize(blob.base64)
   const previewUrl = `data:${blob.mimeType};base64,${blob.base64}`
@@ -80,7 +83,7 @@ function ImageRenderer({ file, blob }: ImageRendererProps) {
   return (
     <div
       className={styles.previewContainer}
-      aria-label={`Image preview: ${filename}`}
+      aria-label={t('site.codeEditor.image.previewAria', { filename })}
     >
       <img
         src={previewUrl}

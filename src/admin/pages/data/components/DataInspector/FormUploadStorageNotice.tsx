@@ -1,8 +1,7 @@
+import { useT } from '@admin/i18n'
 import { formUploadStorageLevel, type FormUploadStorage } from '@core/data/attachments'
 import { formatBytes } from '@core/utils/formatBytes'
 import { Alert } from '@ui/components/Alert'
-
-const REMEDY = 'Delete submissions you no longer need, or raise INSTATIC_FORM_UPLOAD_STORAGE_MB on the server.'
 
 /**
  * Tells staff that the store for form uploads is running out, or has run
@@ -10,20 +9,25 @@ const REMEDY = 'Delete submissions you no longer need, or raise INSTATIC_FORM_UP
  * room, and while uploads are switched off on purpose.
  */
 export function FormUploadStorageNotice({ storage }: { storage: FormUploadStorage }) {
+  const t = useT()
   const level = formUploadStorageLevel(storage)
   if (level === 'ok') return null
-  const used = `${formatBytes(storage.usedBytes)} of ${formatBytes(storage.limitBytes)} used`
+  const used = t('data.inspector.storageUsed', {
+    used: formatBytes(storage.usedBytes),
+    limit: formatBytes(storage.limitBytes),
+  })
+  const remedy = t('data.inspector.storageRemedy')
   if (level === 'full') {
     return (
-      <Alert tone="danger" title="Form upload storage is full">
-        Visitors&apos; file uploads are being refused ({used}). {REMEDY}
+      <Alert tone="danger" title={t('data.inspector.storageFullTitle')}>
+        {t('data.inspector.storageFullBody', { used, remedy })}
       </Alert>
     )
   }
   const percent = Math.floor((storage.usedBytes / storage.limitBytes) * 100)
   return (
-    <Alert tone="warning" role="status" title={`Form upload storage is ${percent}% full`}>
-      {used}. Uploads that no longer fit are refused. {REMEDY}
+    <Alert tone="warning" role="status" title={t('data.inspector.storageNearTitle', { percent })}>
+      {t('data.inspector.storageNearBody', { used, remedy })}
     </Alert>
   )
 }

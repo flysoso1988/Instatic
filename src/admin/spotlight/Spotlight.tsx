@@ -38,6 +38,8 @@ import {
 } from './spotlightSearch'
 import { SearchSolidIcon } from 'pixel-art-icons/icons/search-solid'
 import { Kbd } from '@ui/components/Kbd'
+import { useLocale, useT } from '@admin/i18n'
+import { argLabel, argOptionLabel, argPlaceholder } from './localize'
 import styles from './Spotlight.module.css'
 import type { Command, ScopeFrame } from './types'
 
@@ -56,6 +58,8 @@ export interface SpotlightProps {
 }
 
 export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
+  const t = useT()
+  const locale = useLocale()
   const ctx = use(SpotlightInternalContext)
   const inputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -67,6 +71,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
   const highlightedIndex = ctx?.state.phase === 'open' ? ctx.state.highlightedIndex : 0
   const scopeStack = ctx?.state.phase === 'open' ? ctx.state.scopeStack : EMPTY_SCOPE_STACK
   const argMode = ctx?.state.phase === 'open' ? ctx.state.argMode : null
+  const activeArg = argMode ? (argMode.command.args ?? [])[argMode.argIndex] : undefined
   const pendingConfirm = ctx?.state.phase === 'open' ? ctx.state.pendingConfirm : null
   const commandContext = ctx?.commandContext ?? null
   // Phase 3: async provider results for keyboard-navigation index tracking.
@@ -84,6 +89,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
         query, commandContext, highlightedIndex,
         argMode ? undefined : activeScopeId,
         argMode ? undefined : asyncResults,
+        locale,
       )
     : null
 
@@ -170,7 +176,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
           let value = query
           if (currentArg.type === 'select' && currentArg.options) {
             const filtered = currentArg.options.filter(
-              (opt) => !query || opt.label.toLowerCase().includes(query.toLowerCase()) ||
+              (opt) => !query || argOptionLabel(opt, t).toLowerCase().includes(query.toLowerCase()) ||
                 opt.value.toLowerCase().includes(query.toLowerCase())
             )
             const highlighted = filtered[highlightedIndex]
@@ -219,7 +225,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
       case 'Enter': {
         e.preventDefault()
         // Phase 3: pass asyncResults so Enter works on provider result rows.
-        const cmd = getCommandAtIndex(query, commandContext, highlightedIndex, activeScopeId, asyncResults)
+        const cmd = getCommandAtIndex(query, commandContext, highlightedIndex, activeScopeId, asyncResults, locale)
         if (!cmd) break
 
         // Destructive confirm: first Enter → show confirm; second → run
@@ -241,7 +247,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
       case 'ArrowRight': {
         e.preventDefault()
         // Phase 3: pass asyncResults so Tab/→ works on provider result rows.
-        const cmd = getCommandAtIndex(query, commandContext, highlightedIndex, activeScopeId, asyncResults)
+        const cmd = getCommandAtIndex(query, commandContext, highlightedIndex, activeScopeId, asyncResults, locale)
         if (!cmd) break
         // If the command has args, enter arg mode
         if (cmd.args && cmd.args.length > 0) {
@@ -314,9 +320,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
   // Derive input placeholder
   const placeholder = (() => {
     if (argMode) {
-      const args = argMode.command.args ?? []
-      const currentArg = args[argMode.argIndex]
-      if (currentArg) return currentArg.placeholder ?? currentArg.label
+      if (activeArg) return argPlaceholder(activeArg, t) ?? argLabel(activeArg, t)
     }
     if (scopeStack.length > 1) {
       const activeScope = ctx?.state.phase === 'open'
@@ -324,10 +328,10 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
         : null
       if (activeScope?.scopeId) {
         // Look up scope placeholder from registry
-        return 'Type to search…'
+        return t('spotlight.input.scopePlaceholder')
       }
     }
-    return 'Type a command or search…'
+    return t('spotlight.input.rootPlaceholder')
   })()
 
   // ─── Guard — render nothing when fully closed (not during close animation) ─
@@ -352,7 +356,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t('spotlight.dialog.label')}
         className={styles.panel}
         data-state={dialogState}
         onClick={(e) => e.stopPropagation()}
@@ -365,7 +369,7 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
           aria-atomic="true"
           role="alert"
         >
-          {pendingConfirm ? 'Press Enter again to confirm' : ''}
+          {pendingConfirm ? t('spotlight.confirm.announcement') : ''}
         </div>
 
         {/* ── Input row ─────────────────────────────────────────────────── */}
@@ -382,7 +386,11 @@ export function Spotlight({ isClosing = false }: SpotlightProps): ReactNode {
             aria-haspopup="listbox"
             aria-controls={listboxId}
             aria-activedescendant={highlightedRowId ?? undefined}
-            aria-label={argMode ? `Enter ${argMode.command.args?.[argMode.argIndex]?.label ?? 'value'}` : 'Search commands'}
+            aria-label={argMode
+              ? t('spotlight.input.enterArg', {
+                  label: activeArg ? argLabel(activeArg, t) : t('spotlight.input.valueFallback'),
+                })
+              : t('spotlight.input.searchCommands')}
             aria-autocomplete="list"
             placeholder={placeholder}
             value={query}

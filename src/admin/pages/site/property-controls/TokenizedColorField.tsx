@@ -7,6 +7,7 @@ import { InspectorColorSwatch } from './InspectorColorSwatch'
 import { ColorInput } from '@ui/components/ColorInput'
 import { Input } from '@ui/components/Input'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import styles from './controls.module.css'
 
 type TokenSwatchStyle = CSSProperties & { '--color-token-option-value'?: string }
@@ -55,6 +56,7 @@ export function TokenizedColorField({
   onTokenPreview,
   onTokenPreviewClear,
 }: TokenizedColorFieldProps) {
+  const t = useT()
   const colorSettings = useEditorStore((state) => state.site?.settings.framework?.colors)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
@@ -168,7 +170,7 @@ export function TokenizedColorField({
           <div
             id={menuId}
             role="listbox"
-            aria-label={`${inputLabel} color tokens`}
+            aria-label={t('site.propertyControls.colorField.tokensMenuAria', { label: inputLabel })}
             className={styles.colorTokenMenu}
             onMouseLeave={() => onTokenPreviewClear?.()}
           >

@@ -12,6 +12,7 @@
  * (we match on `StepUpCancelledMessage`).
  */
 import { useId, useState, type FormEvent } from 'react'
+import { useT, useFormat, t as translateNow } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { SearchBar } from '@ui/components/SearchBar'
 import { useDebouncedValue } from '@admin/lib/useDebouncedValue'
@@ -35,7 +36,7 @@ import { Badge } from '../components/Badge'
 import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
 import { UserDialog } from '../components/UserDialog'
 import { userDisplayLabel } from '@core/users/displayName'
-import { formatDateTime, isOwnerUser } from '../utils/format'
+import { isOwnerUser } from '../utils/format'
 import {
   emptyUserForm,
   type UserDialogMode,
@@ -63,8 +64,8 @@ interface UsersTabProps {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active', textValue: 'Active' },
-  { value: 'suspended', label: 'Suspended', textValue: 'Suspended' },
+  { value: 'active', labelKey: 'users.status.active' },
+  { value: 'suspended', labelKey: 'users.status.suspended' },
 ] as const
 
 async function saveUser(
@@ -81,10 +82,10 @@ async function saveUser(
   setError(null)
   try {
     if (dialogMode === 'reset') {
-      if (!editingUserId) throw new Error('No user selected')
+      if (!editingUserId) throw new Error(translateNow('users.usersTab.errors.noUserSelected'))
       await runStepUp(() => updateCmsUser(editingUserId, { password: userForm.password }))
     } else if (dialogMode === 'edit') {
-      if (!editingUserId) throw new Error('No user selected')
+      if (!editingUserId) throw new Error(translateNow('users.usersTab.errors.noUserSelected'))
       await runStepUp(() => updateCmsUser(editingUserId, {
         email: userForm.email,
         displayName: userForm.displayName,
@@ -104,7 +105,7 @@ async function saveUser(
     void refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setError(getErrorMessage(err, 'Could not save user'))
+    setError(getErrorMessage(err, translateNow('users.usersTab.errors.saveUser')))
   } finally {
     setBusy(false)
   }
@@ -127,7 +128,7 @@ async function toggleUserStatus(
     void refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setError(getErrorMessage(err, 'Could not update user'))
+    setError(getErrorMessage(err, translateNow('users.usersTab.errors.updateUser')))
   } finally {
     setBusy(false)
   }
@@ -147,13 +148,15 @@ async function deleteUser(
     void refresh()
   } catch (err) {
     if (err instanceof Error && err.message === StepUpCancelledMessage) return
-    setError(getErrorMessage(err, 'Could not delete user'))
+    setError(getErrorMessage(err, translateNow('users.usersTab.errors.deleteUser')))
   } finally {
     setBusy(false)
   }
 }
 
 export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onCloseInvite }: UsersTabProps) {
+  const t = useT()
+  const format = useFormat()
   const { roles, defaultAssignableRoleId, setError, error } = data
   const { runStepUp } = useStepUp()
   const confirmDelete = useConfirmDelete()
@@ -177,15 +180,19 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const query = useDebouncedValue(search.trim(), 250)
-  const list = useDirectoryPage(query, (offset, signal) => listCmsUsers({ offset, search: query, signal }), 'Could not load users')
+  const list = useDirectoryPage(
+    query,
+    (offset, signal) => listCmsUsers({ offset, search: query, signal }),
+    t('users.errors.loadUsers'),
+  )
   const users = list.data?.users ?? []
   const selected = users.find((user) => user.id === selectedId)
   const invitations = list.data?.invitations
   // Only a site that does not know its own address cannot make a link at all.
   const inviteBlocked = !invitations
-    ? 'Loading'
+    ? t('users.usersTab.loading')
     : !invitations.link
-      ? 'The site does not know its public address yet, so it cannot make invitation links. Set PUBLIC_ORIGIN on the server.'
+      ? t('users.usersTab.inviteBlockedOrigin')
       : undefined
   const canReinviteSelected = inviteRoles.some((role) => role.id === selected?.role.id)
   const accounts = users.map((user) => ({
@@ -195,12 +202,19 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
     avatar: <UserAvatar className={directory.avatar} user={user} size={32} alt={null} />,
     access: <Badge label={user.role.name} muted />,
     status: user.invitationPending ? 'pending' as const : user.status,
-    lastLogin: user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Never',
+    lastLogin: user.lastLoginAt
+      ? format.date(user.lastLoginAt, { dateStyle: 'medium' })
+      : t('users.format.never'),
   }))
 
   const assignableRoleOptions = roles
     .filter((role) => role.id !== 'owner')
     .map((role) => ({ value: role.id, label: role.name, textValue: role.name }))
+  const statusOptions = STATUS_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    textValue: t(option.labelKey),
+  }))
 
   function closeDialog() {
     setDialogMode(null)
@@ -235,10 +249,20 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
       closeInvite()
       list.refresh()
       if ('link' in result) setInvitationLink({ email, link: result.link })
-      else pushToast({ kind: 'success', title: 'Invitation queued', body: `To ${email}.` })
+      else {
+        pushToast({
+          kind: 'success',
+          title: translateNow('users.usersTab.toast.invitationQueued'),
+          body: translateNow('users.invite.sentTo', { email }),
+        })
+      }
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
-      pushToast({ kind: 'error', title: 'Could not invite user', body: getErrorMessage(err, 'Unknown invitation error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('users.usersTab.errors.inviteFailed'),
+        body: getErrorMessage(err, translateNow('users.usersTab.errors.unknownInvitation')),
+      })
     } finally {
       setBusy(false)
     }
@@ -276,7 +300,7 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
     event.preventDefault()
     if (!canManageUsers || !dialogMode) return
     if ((dialogMode === 'create' || dialogMode === 'reset' || userForm.password) && userForm.password.length < 12) {
-      setError('Password must be at least 12 characters')
+      setError(translateNow('users.usersTab.errors.passwordTooShort'))
       return
     }
     await saveUser(dialogMode, editingUserId, userForm, runStepUp, closeDialog, list.refresh, setBusy, setError)
@@ -290,9 +314,9 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
   function remove(user: CmsCurrentUser) {
     if (!canManageUsers || isOwnerUser(user)) return
     confirmDelete({
-      title: `Delete ${userDisplayLabel(user)}?`,
-      description: 'This user will lose access to the CMS and their current sessions will end.',
-      confirmLabel: 'Delete user',
+      title: t('users.usersTab.confirmDeleteTitle', { name: userDisplayLabel(user) }),
+      description: t('users.usersTab.confirmDeleteDescription'),
+      confirmLabel: t('users.usersTab.deleteUser'),
       alwaysConfirm: true,
       commit: () => void deleteUser(user.id, runStepUp, list.refresh, setBusy, setError),
     })
@@ -301,14 +325,16 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
   return (
     <section className={styles.section} aria-labelledby="all-users-title">
       <div className={styles.sectionHeader}>
-        <h1 id="all-users-title">Admin users</h1>
+        <h1 id="all-users-title">{t('users.tabs.users')}</h1>
         {canManageUsers && (
           <div className={styles.groupActions}>
             <Button type="button" variant="secondary" size="md" disabled={inviteBlocked !== undefined}
-              tooltip={invitations ? inviteBlocked : undefined} onClick={() => openInvite()}>Invite user</Button>
+              tooltip={invitations ? inviteBlocked : undefined} onClick={() => openInvite()}>
+              {t('users.usersTab.inviteUser')}
+            </Button>
             <Button type="button" variant="primary" size="md" onClick={openCreate}>
               <PlusIcon size={14} aria-hidden="true" />
-              <span>Create User</span>
+              <span>{t('users.userDialog.titleCreate')}</span>
             </Button>
           </div>
         )}
@@ -322,44 +348,61 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
         loading={list.loading && !list.data}
         pagination={list.pagination}
         toolbar={<SearchBar className={directory.search} value={search} onValueChange={setSearch} onClear={() => setSearch('')}
-          placeholder="Search name or email" aria-label="Search name or email" />}
+          placeholder={t('users.searchPlaceholder')} aria-label={t('users.searchPlaceholder')} />}
         empty={<EmptyState variant="centered" icon={<UsersSolidIcon size={28} />}
-          title={query ? 'No matching users' : 'No users yet'}
-          description={query ? 'Try another name or email address.' : 'People you add get their own sign-in to this admin.'}
-          action={query && <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>} />}
+          title={query ? t('users.usersTab.emptyTitleNoMatch') : t('users.usersTab.emptyTitle')}
+          description={query
+            ? t('users.usersTab.emptyDescriptionNoMatch')
+            : t('users.usersTab.emptyDescription')}
+          action={query && (
+            <Button variant="secondary" onClick={() => setSearch('')}>
+              {t('users.usersTab.clearSearch')}
+            </Button>
+          )} />}
       >
         {selected && (
           <>
             <section className={directory.section}>
-              <h4>CMS access</h4>
+              <h4>{t('users.usersTab.cmsAccess')}</h4>
               <dl className={directory.facts}>
-                <div><dt>Role</dt><dd>{selected.role.name}</dd></div>
-                <div><dt>Last login</dt><dd>{formatDateTime(selected.lastLoginAt)}</dd></div>
+                <div><dt>{t('users.fields.role')}</dt><dd>{selected.role.name}</dd></div>
+                <div>
+                  <dt>{t('users.usersTab.lastLogin')}</dt>
+                  <dd>
+                    {selected.lastLoginAt
+                      ? format.date(selected.lastLoginAt)
+                      : t('users.format.never')}
+                  </dd>
+                </div>
               </dl>
             </section>
-            {isOwnerUser(selected) ? <p className={styles.secondaryText}>Owner account</p> : canManageUsers && (
-              <div className={directory.actions} role="group" aria-label="User actions">
+            {isOwnerUser(selected) ? <p className={styles.secondaryText}>{t('users.usersTab.ownerAccount')}</p> : canManageUsers && (
+              <div className={directory.actions} role="group" aria-label={t('users.usersTab.userActionsLabel')}>
                 {selected.invitationPending ? (
                   <Button variant="secondary" size="md"
                     disabled={busy || inviteBlocked !== undefined || !canReinviteSelected}
                     tooltip={(invitations ? inviteBlocked : undefined)
-                      ?? (canReinviteSelected ? undefined : 'Your role cannot assign this user’s role')}
-                    onClick={() => openInvite(selected.email, selected.role.id)}>Invite again</Button>
+                      ?? (canReinviteSelected ? undefined : t('users.usersTab.cannotAssignRole'))}
+                    onClick={() => openInvite(selected.email, selected.role.id)}>
+                    {t('users.usersTab.inviteAgain')}
+                  </Button>
                 ) : (
                   <>
                     <Button variant="secondary" size="md" disabled={busy} onClick={() => openEdit(selected)}>
-                      <EditSolidIcon size={14} aria-hidden="true" /> Edit user
+                      <EditSolidIcon size={14} aria-hidden="true" /> {t('users.usersTab.editUser')}
                     </Button>
                     <Button variant="secondary" size="md" disabled={busy} onClick={() => openResetPassword(selected)}>
-                      Reset password
+                      {t('users.usersTab.resetPassword')}
                     </Button>
                     <Button variant="ghost" size="md" disabled={busy} onClick={() => void toggleStatus(selected)}>
-                      {selected.status === 'active' ? 'Suspend' : 'Activate'}
+                      {selected.status === 'active'
+                        ? t('users.usersTab.suspend')
+                        : t('users.usersTab.activate')}
                     </Button>
                   </>
                 )}
                 <Button variant="ghost" size="md" tone="danger" disabled={busy} onClick={() => remove(selected)}>
-                  <TrashSolidIcon size={14} aria-hidden="true" /> Delete user
+                  <TrashSolidIcon size={14} aria-hidden="true" /> {t('users.usersTab.deleteUser')}
                 </Button>
               </div>
             )}
@@ -368,12 +411,12 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
       </AccountDirectory>
 
       {inviting && invitations?.link !== false && (
-        <InviteAccountDialog title="Invite user" initialEmail={inviteEmail} busy={busy} canInvite={Boolean(roleId) && inviteBlocked === undefined}
+        <InviteAccountDialog title={t('users.usersTab.inviteUser')} initialEmail={inviteEmail} busy={busy} canInvite={Boolean(roleId) && inviteBlocked === undefined}
           mailAvailable={Boolean(invitations?.email)} onClose={closeInvite} onInvite={invite}>
           <div className={dialogStyles.field}>
-            <label className={dialogStyles.label} htmlFor={roleFieldId}>Role</label>
+            <label className={dialogStyles.label} htmlFor={roleFieldId}>{t('users.fields.role')}</label>
             <Select id={roleFieldId} value={roleId} disabled={busy}
-              options={[{ value: '', label: 'Choose a role', textValue: 'Choose a role' },
+              options={[{ value: '', label: t('users.usersTab.chooseRole'), textValue: t('users.usersTab.chooseRole') },
                 ...inviteRoles.map((role) => ({ value: role.id, label: role.name, textValue: role.name }))]}
               onChange={(event) => setInviteRole(event.currentTarget.value)} />
           </div>
@@ -386,7 +429,7 @@ export function UsersTab({ data, canManageUsers, inviting, onOpenInvite, onClose
           mode={dialogMode}
           form={userForm}
           roleOptions={assignableRoleOptions}
-          statusOptions={[...STATUS_OPTIONS]}
+          statusOptions={statusOptions}
           busy={busy}
           error={error}
           onChange={setUserForm}

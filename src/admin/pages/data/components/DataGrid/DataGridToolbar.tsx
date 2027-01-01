@@ -6,6 +6,7 @@
  * chips plus an active-sort indicator that clears the sort when clicked.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { SearchBar } from '@ui/components/SearchBar'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
@@ -58,15 +59,15 @@ export function DataGridToolbar({
   sortLabel,
   onClearSort,
 }: DataGridToolbarProps): ReactElement {
-  const totalNoun = totalCount === 1 ? 'row' : 'rows'
+  const t = useT()
   const groupedByStatus =
     hasPublishWorkflow &&
     (statusFilter === 'all' || statusFilter === 'pages' || statusFilter === 'templates') &&
     totalCount > 0
 
   const subtitleParts: string[] = []
-  if (!loading) subtitleParts.push(`${totalCount} ${totalNoun.toLowerCase()}`)
-  if (groupedByStatus) subtitleParts.push('grouped by status')
+  if (!loading) subtitleParts.push(t('data.grid.rowCount', { count: totalCount }))
+  if (groupedByStatus) subtitleParts.push(t('data.grid.groupedByStatus'))
   const subtitleText = subtitleParts.join(' · ')
 
   return (
@@ -83,15 +84,15 @@ export function DataGridToolbar({
           <SearchBar
             value={query}
             onValueChange={onQueryChange}
-            placeholder="Search…"
-            aria-label="Search"
+            placeholder={t('data.grid.searchPlaceholder')}
+            aria-label={t('data.grid.searchAria')}
           />
         </div>
 
         {!readOnly && onAddRow != null && (
           <Button variant="primary" size="sm" onClick={() => { void onAddRow() }}>
             <PlusIcon size={12} aria-hidden="true" />
-            Add row
+            {t('data.actions.addRow')}
           </Button>
         )}
       </div>
@@ -114,8 +115,11 @@ export function DataGridToolbar({
               shape="pill"
               className={styles.sortIndicator}
               onClick={onClearSort}
-              aria-label={`Sorted by ${sortLabel} ${sort.dir === 'asc' ? 'ascending' : 'descending'} — click to clear`}
-              tooltip="Clear sort"
+              aria-label={t(
+                sort.dir === 'asc' ? 'data.grid.sortedByAsc' : 'data.grid.sortedByDesc',
+                { field: sortLabel },
+              )}
+              tooltip={t('data.grid.clearSort')}
             >
               <span className={styles.sortArrow} data-dir={sort.dir} aria-hidden="true">
                 <ArrowDownIcon size={10} />

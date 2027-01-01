@@ -3,6 +3,7 @@ import { Button } from "@ui/components/Button";
 import { Input } from "@ui/components/Input";
 import { CloseIcon } from "pixel-art-icons/icons/close";
 import { SearchSolidIcon } from "pixel-art-icons/icons/search-solid";
+import { useT } from "@admin/i18n";
 import { cn } from "@ui/cn";
 import styles from "./SearchBar.module.css";
 
@@ -22,11 +23,13 @@ export function SearchBar({
   value,
   onValueChange,
   onClear,
-  clearLabel = "Clear search",
+  clearLabel,
   className,
   ref,
   ...inputProps
 }: SearchBarProps) {
+  const t = useT();
+  const resolvedClearLabel = clearLabel ?? t("shared.ui.clearSearch");
   function handleClear() {
     if (onClear) onClear();
     else onValueChange("");
@@ -53,7 +56,7 @@ export function SearchBar({
           size="xs"
           iconOnly
           onClick={handleClear}
-          aria-label={clearLabel}
+          aria-label={resolvedClearLabel}
         >
           <CloseIcon size={10} aria-hidden="true" />
         </Button>

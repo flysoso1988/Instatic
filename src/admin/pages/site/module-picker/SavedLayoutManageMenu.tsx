@@ -13,6 +13,7 @@ import {
   ContextMenuItem,
 } from '@ui/components/ContextMenu'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import { PenSquareSolidIcon } from 'pixel-art-icons/icons/pen-square-solid'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
 import { useEditorStore } from '@site/store/store'
@@ -37,6 +38,7 @@ export function SavedLayoutManageMenu({
   onClose,
   onCloseInserter,
 }: SavedLayoutManageMenuProps) {
+  const t = useT()
   const deleteLayout = useEditorStore((s) => s.deleteLayout)
   const openLayoutNameDialog = useEditorStore((s) => s.openLayoutNameDialog)
 
@@ -51,8 +53,8 @@ export function SavedLayoutManageMenu({
     deleteLayout(menu.layoutId)
     pushToast({
       kind: 'success',
-      title: `Deleted layout "${menu.name}"`,
-      body: 'Undo with Ctrl/Cmd+Z.',
+      title: translateNow('site.modulePicker.layoutMenu.deletedTitle', { name: menu.name }),
+      body: translateNow('site.modulePicker.layoutMenu.deletedBody'),
       location: 'module-inserter',
     })
   }
@@ -61,17 +63,17 @@ export function SavedLayoutManageMenu({
     <UIContextMenu
       x={menu.x}
       y={menu.y}
-      ariaLabel={`${menu.name} options`}
+      ariaLabel={t('site.modulePicker.layoutMenu.optionsAria', { name: menu.name })}
       onClose={onClose}
       zIndex={10000}
     >
       <ContextMenuItem onClick={handleRename}>
         <span aria-hidden="true"><PenSquareSolidIcon size={13} /></span>
-        Rename…
+        {t('site.modulePicker.layoutMenu.rename')}
       </ContextMenuItem>
       <ContextMenuItem danger onClick={handleDelete}>
         <span aria-hidden="true"><TrashSolidIcon size={13} /></span>
-        Delete
+        {t('common.delete')}
       </ContextMenuItem>
     </UIContextMenu>
   )

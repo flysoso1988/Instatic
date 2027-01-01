@@ -5,6 +5,7 @@
  * change takes effect on the live site at once, so it is made deliberately
  * with a Save button, behind the password prompt.
  */
+import { t as translateNow, useT } from '@admin/i18n'
 import { Alert } from '@ui/components/Alert'
 import { useState, type ReactElement } from 'react'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
@@ -22,11 +23,12 @@ import { LockSolidIcon } from 'pixel-art-icons/icons/lock-solid'
 import styles from './DataInspector.module.css'
 
 export function TableAccessSection({ table, canEdit }: { table: DataTable; canEdit: boolean }): ReactElement {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const { data: saved, error, refresh } = useAsyncResource(
     (signal) => getCmsDataTableAccess(table.id, signal),
     [table.id],
-    { fallbackError: 'Could not load who can open this table.' },
+    { fallbackError: t('data.access.loadFailed') },
   )
   // The rule being edited, kept per table so switching tables starts clean.
   const [edit, setEdit] = useState<{ tableId: string; rule: AccessRule } | null>(null)
@@ -41,18 +43,26 @@ export function TableAccessSection({ table, canEdit }: { table: DataTable; canEd
       await runStepUp(() => setCmsDataTableAccess(table.id, draft))
       setEdit(null)
       refresh()
-      pushToast({ kind: 'success', title: 'Access changed', body: 'It applies on the published site now.' })
+      pushToast({
+        kind: 'success',
+        title: translateNow('data.access.changedTitle'),
+        body: translateNow('data.access.changedBody'),
+      })
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
       console.error('[TableAccessSection] saving table access failed:', err)
-      pushToast({ kind: 'error', title: 'Could not change access', body: getErrorMessage(err, 'Unknown access error') })
+      pushToast({
+        kind: 'error',
+        title: translateNow('data.access.changeFailedTitle'),
+        body: getErrorMessage(err, translateNow('data.access.changeFailedFallback')),
+      })
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Section title="Access" icon={LockSolidIcon}>
+    <Section title={t('data.access.section')} icon={LockSolidIcon}>
       <div className={sectionStyles.sectionBody}>
         {error && <Alert tone="danger">{error}</Alert>}
         {draft && (
@@ -61,18 +71,16 @@ export function TableAccessSection({ table, canEdit }: { table: DataTable; canEd
               value={draft}
               onChange={(rule) => setEdit({ tableId: table.id, rule })}
               disabled={!canEdit || saving}
-              subject={`${table.pluralLabel.toLowerCase()} pages`}
+              subject={t('data.access.subject', { noun: table.pluralLabel.toLowerCase() })}
             />
             <p className={styles.accessHint}>
-              {canEdit
-                ? 'Covers every entry page of this table, and leaves closed entries out of lists. A change applies on the published site at once; pages are rendered on request until the next publish.'
-                : 'You do not have permission to change who can open this table.'}
+              {canEdit ? t('data.access.hint') : t('data.access.noPermission')}
             </p>
             {canEdit && (
               <div className={styles.accessActions}>
                 {dirty && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => setEdit(null)} disabled={saving}>
-                    Discard
+                    {t('data.access.discard')}
                   </Button>
                 )}
                 <Button
@@ -83,7 +91,7 @@ export function TableAccessSection({ table, canEdit }: { table: DataTable; canEd
                   disabled={!dirty || !isCompleteAccessRule(draft)}
                   busy={saving}
                 >
-                  Save access
+                  {t('data.access.save')}
                 </Button>
               </div>
             )}

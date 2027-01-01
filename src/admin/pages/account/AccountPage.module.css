@@ -66,6 +66,7 @@
 }
 .editorActions { display: flex; gap: var(--space-s); flex-wrap: wrap; }
 .rowAction { justify-self: end; }
+.languageSelect { width: 180px; max-width: 100%; }
 .policyEditor { display: grid; justify-items: start; gap: var(--space-l); padding-block: var(--space-3xl); }
 .pictureEditor, .pictureActions { display: flex; align-items: center; gap: var(--space-l); }
 .pictureActions { flex-wrap: wrap; }

@@ -8,6 +8,7 @@
  */
 import type { CmsPublishResult } from '@core/persistence/responseSchemas'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 
 type Loader = () => Promise<{ showPublishWarnings: (result: CmsPublishResult) => void }>
 
@@ -25,8 +26,8 @@ export async function reportPublishWarnings(
     console.error('[publish] Loading the publish warnings failed:', err)
     pushToast({
       kind: 'warning',
-      title: 'Published, with warnings',
-      body: 'The site was published, but its warnings could not be shown. Reload the editor and check the lists on your pages.',
+      title: translateNow('site.toolbar.publishWarnings.unavailableTitle'),
+      body: translateNow('site.toolbar.publishWarnings.unavailableBody'),
       location: 'site-editor',
     })
   }

@@ -22,6 +22,7 @@
  */
 
 import { useState, type FormEvent } from 'react'
+import { useT } from '@admin/i18n'
 import { NodeSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
@@ -60,6 +61,7 @@ interface MediaSelectionState {
 }
 
 export function MediaNodeToolbar({ editor, onPickMedia, iframeEl }: MediaNodeToolbarProps) {
+  const t = useT()
   // Iframe-aware overrides for the underlying BubbleMenu plugin — see
   // `BodyBubbleMenu` for the same pattern. The reference rect is the
   // selected media node's DOM rect (not selection coords) so the
@@ -137,8 +139,8 @@ export function MediaNodeToolbar({ editor, onPickMedia, iframeEl }: MediaNodeToo
             <Button
               variant="ghost"
               size="sm"
-              tooltip="Replace media"
-              aria-label="Replace media"
+              tooltip={t('content.mediaToolbar.replace')}
+              aria-label={t('content.mediaToolbar.replace')}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onPickMedia()}
               iconOnly
@@ -149,21 +151,21 @@ export function MediaNodeToolbar({ editor, onPickMedia, iframeEl }: MediaNodeToo
               <Button
                 variant="ghost"
                 size="sm"
-                tooltip="Edit alt text"
-                aria-label="Edit alt text"
+                tooltip={t('content.mediaToolbar.editAlt')}
+                aria-label={t('content.mediaToolbar.editAlt')}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setAltDraft({ src: state.src, value: state.alt })}
                 className={styles.altButton}
               >
-                Alt
+                {t('content.mediaToolbar.altButton')}
               </Button>
             )}
             <span className={styles.divider} aria-hidden="true" />
             <Button
               variant="ghost"
               size="sm"
-              tooltip="Delete media"
-              aria-label="Delete media"
+              tooltip={t('content.mediaToolbar.delete')}
+              aria-label={t('content.mediaToolbar.delete')}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 editor.chain().focus().deleteSelection().run()
@@ -197,6 +199,7 @@ interface AltEditorProps {
 }
 
 function AltEditor({ initial, onCancel, onSubmit }: AltEditorProps) {
+  const t = useT()
   const [value, setValue] = useState(initial)
   return (
     <form
@@ -209,8 +212,8 @@ function AltEditor({ initial, onCancel, onSubmit }: AltEditorProps) {
       <Input
         autoFocus
         value={value}
-        placeholder="Describe the image…"
-        aria-label="Alt text"
+        placeholder={t('content.mediaToolbar.altPlaceholder')}
+        aria-label={t('content.mediaToolbar.altAria')}
         fieldSize="sm"
         emphasis="strong"
         onChange={(event) => setValue(event.target.value)}
@@ -222,7 +225,7 @@ function AltEditor({ initial, onCancel, onSubmit }: AltEditorProps) {
         }}
       />
       <Button type="submit" variant="primary" size="sm">
-        Save
+        {t('common.save')}
       </Button>
     </form>
   )

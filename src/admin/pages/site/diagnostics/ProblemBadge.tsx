@@ -7,9 +7,11 @@ import { Tooltip } from '@ui/components/Tooltip'
 import type { FileRuntimeDiagnostics } from '@core/site-runtime'
 import { FileDiagnosticsList } from './RuntimeDiagnosticsList'
 import { describeCounts } from './describeCounts'
+import { useT } from '@admin/i18n'
 import styles from './ProblemBadge.module.css'
 
 export function ProblemBadge({ file }: { file: FileRuntimeDiagnostics }) {
+  const t = useT()
   const tone = file.errors > 0 ? 'error' : 'warning'
   return (
     <Tooltip content={<FileDiagnosticsList file={file} />} size="wide">
@@ -17,7 +19,9 @@ export function ProblemBadge({ file }: { file: FileRuntimeDiagnostics }) {
         className={styles.badge}
         data-tone={tone}
         role="img"
-        aria-label={`${describeCounts(file.errors, file.warnings)} in this file`}
+        aria-label={t('site.diagnostics.inThisFile', {
+          summary: describeCounts(file.errors, file.warnings),
+        })}
       >
         {file.errors > 0 ? file.errors : file.warnings}
       </span>

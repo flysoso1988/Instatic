@@ -33,6 +33,7 @@ import { escapeCssAttributeValue } from '@site/canvas/canvasNodeLookup'
 import { useClassPickerDerivedState } from './useClassPickerDerivedState'
 import { PillContextMenuPortal } from './ClassPillContextMenu'
 import { ClassRenameDialog } from './ClassRenameDialog'
+import { t as translateNow, useT } from '@admin/i18n'
 import styles from './ClassPicker.module.css'
 
 interface UnmatchedSelectorNoticeState {
@@ -80,6 +81,7 @@ interface ClassPickerProps {
 }
 
 export function ClassPicker({ nodeId, trailingAction, ref }: ClassPickerProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const node = useEditorStore((s) => selectActiveCanvasPage(s)?.nodes[nodeId] ?? null)
   const activeClassId = useEditorStore((s) => s.activeClassId)
@@ -200,7 +202,7 @@ export function ClassPicker({ nodeId, trailingAction, ref }: ClassPickerProps) {
     } catch (err) {
       dispatchUi({
         type: 'setCreateError',
-        message: getErrorMessage(err, 'Unable to create selector').replace(/^\[[^\]]+\]\s*/, ''),
+        message: getErrorMessage(err, translateNow('site.properties.classPicker.createFailed')).replace(/^\[[^\]]+\]\s*/, ''),
       })
     }
   }
@@ -414,7 +416,9 @@ export function ClassPicker({ nodeId, trailingAction, ref }: ClassPickerProps) {
 
       <SelectorPillStack
         pills={selectorModel.pills}
-        scopeLabel={activeClassId ? contextLabel ?? 'Base styles' : null}
+        scopeLabel={activeClassId
+          ? contextLabel ?? t('site.properties.classPicker.baseStyles')
+          : null}
         showInlinePill={showInlinePill}
         inlineStyleEditing={inlineStyleEditing}
         onToggleRule={(ruleId, active) => setActiveClass(active ? null : ruleId)}

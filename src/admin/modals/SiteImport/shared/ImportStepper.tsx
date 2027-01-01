@@ -9,15 +9,16 @@
  * every stage — including Import — shows as done.
  */
 import { CheckIcon } from 'pixel-art-icons/icons/check'
+import { useT, type TranslationKey } from '@admin/i18n'
 import styles from './ImportStepper.module.css'
 
 type ImportStage = 'drop' | 'review' | 'conflicts' | 'import'
 
-const STAGES: { id: ImportStage; label: string }[] = [
-  { id: 'drop', label: 'Drop' },
-  { id: 'review', label: 'Review' },
-  { id: 'conflicts', label: 'Conflicts' },
-  { id: 'import', label: 'Import' },
+const STAGES: { id: ImportStage; labelKey: TranslationKey }[] = [
+  { id: 'drop', labelKey: 'site.import.stepper.drop' },
+  { id: 'review', labelKey: 'site.import.stepper.review' },
+  { id: 'conflicts', labelKey: 'site.import.stepper.conflicts' },
+  { id: 'import', labelKey: 'site.import.stepper.import' },
 ]
 
 interface ImportStepperProps {
@@ -28,9 +29,10 @@ interface ImportStepperProps {
 }
 
 export function ImportStepper({ current, allDone = false }: ImportStepperProps) {
+  const t = useT()
   const currentIdx = STAGES.findIndex((s) => s.id === current)
   return (
-    <ol className={styles.stepper} aria-label="Import progress">
+    <ol className={styles.stepper} aria-label={t('site.import.stepper.progressLabel')}>
       {STAGES.map((stage, i) => {
         const state =
           allDone || i < currentIdx ? 'done' : i === currentIdx ? 'current' : 'upcoming'
@@ -39,7 +41,7 @@ export function ImportStepper({ current, allDone = false }: ImportStepperProps) 
             <span className={styles.stepperDot}>
               {state === 'done' ? <CheckIcon size={9} /> : i + 1}
             </span>
-            <span className={styles.stepperLabel}>{stage.label}</span>
+            <span className={styles.stepperLabel}>{t(stage.labelKey)}</span>
           </li>
         )
       })}

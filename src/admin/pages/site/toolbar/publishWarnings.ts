@@ -12,6 +12,7 @@
 import type { CmsPublishResult, CmsPublishWarning } from '@core/persistence/responseSchemas'
 import { pushToast } from '@ui/components/Toast'
 import { requestLoopSourcesRefresh } from '@site/canvas/loopSourceEvents'
+import { t as translateNow } from '@admin/i18n'
 
 /** How many sources the toast names before it says "and N more". */
 const NAMED = 2
@@ -19,9 +20,18 @@ const NAMED = 2
 function where(warning: CmsPublishWarning): string {
   const first = warning.pages[0]
   if (!first) return `“${warning.sourceId}”`
-  if (warning.pageCount <= 1) return `“${warning.sourceId}” (on ${first})`
+  if (warning.pageCount <= 1) {
+    return translateNow('site.toolbar.publishWarnings.onPage', {
+      source: warning.sourceId,
+      page: first,
+    })
+  }
   const others = warning.pageCount - 1
-  return `“${warning.sourceId}” (on ${first} and ${others} other ${others === 1 ? 'page' : 'pages'})`
+  return translateNow('site.toolbar.publishWarnings.onPageAndOthers', {
+    source: warning.sourceId,
+    page: first,
+    count: others,
+  })
 }
 
 export function showPublishWarnings(result: CmsPublishResult): void {
@@ -29,12 +39,15 @@ export function showPublishWarnings(result: CmsPublishResult): void {
   if (warnings.length === 0) return
   const total = Math.max(result.warningsTotal ?? 0, warnings.length)
   const named = warnings.slice(0, NAMED).map(where).join(', ')
-  const more = total > NAMED ? `, and ${total - NAMED} more` : ''
+  const more = total > NAMED
+    ? translateNow('site.toolbar.publishWarnings.more', { count: total - NAMED })
+    : ''
   pushToast({
     kind: 'warning',
-    title:
-      total === 1 ? 'Published, but a loop source is not available' : `Published, but ${total} loop sources are not available`,
-    body: `${named}${more}. Loops that use ${total === 1 ? 'it' : 'them'} were published empty. A plugin may be disabled or removed.`,
+    title: translateNow('site.toolbar.publishWarnings.title', { count: total }),
+    body: total === 1
+      ? translateNow('site.toolbar.publishWarnings.bodyOne', { named })
+      : translateNow('site.toolbar.publishWarnings.bodyMany', { named, more }),
     location: 'site-editor',
   })
   requestLoopSourcesRefresh()

@@ -3,7 +3,7 @@ import type { ImportCategoryId } from './importProgress'
 
 interface SiteImportCategoryIdentity {
   id: ImportCategoryId
-  label: string
+  labelKey: string
 }
 
 type SiteImportCategoryTint<TCategory> = TCategory & {
@@ -16,7 +16,7 @@ export function withSiteImportCategoryTints<TCategory extends SiteImportCategory
 ): SiteImportCategoryTint<TCategory>[] {
   const accents = assignRailAccents(
     categories,
-    (category) => `site-import:${category.id}:${category.label}`,
+    (category) => `site-import:${category.id}:${category.labelKey}`,
   )
 
   return categories.map((category, index) => {

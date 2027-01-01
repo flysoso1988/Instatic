@@ -11,6 +11,7 @@ import { Button } from '@ui/components/Button'
 import { Switch } from '@ui/components/Switch'
 import { GitMergeSolidIcon } from 'pixel-art-icons/icons/git-merge-solid'
 import { TrashSolidIcon } from 'pixel-art-icons/icons/trash-solid'
+import { useT } from '@admin/i18n'
 import { relativeIsoAgo } from './reviewFormat'
 import styles from './BranchReviewPage.module.css'
 
@@ -53,8 +54,9 @@ export function ReviewFooter({
   canDrop,
   onDrop,
 }: ReviewFooterProps) {
+  const t = useT()
   const open = request?.status === 'open'
-  const changeCountLabel = `${plan.changes.length} change${plan.changes.length === 1 ? '' : 's'}`
+  const changeCountLabel = t('branch.counts.changes', { count: plan.changes.length })
 
   return (
     <footer className={styles.footer} data-testid="branch-review-footer">
@@ -64,28 +66,28 @@ export function ReviewFooter({
           size="sm"
           type="button"
           disabled={busy}
-          tooltip="Delete the branch and discard every unmerged change"
+          tooltip={t('branch.review.dropTooltip')}
           onClick={onDrop}
           data-testid="review-drop"
         >
           <TrashSolidIcon size={12} aria-hidden="true" />
-          <span>Drop changes…</span>
+          <span>{t('branch.review.dropChanges')}</span>
         </Button>
       )}
       {canManage ? (
         <>
           <label className={styles.footerToggle}>
-            <Switch checked={deleteAfter} onCheckedChange={onDeleteAfterChange} switchSize="sm" aria-label="Delete branch after merging" data-testid="review-delete-toggle" />
-            <span>Delete branch after merging{deleteAfter ? ' (cannot be undone)' : ''}</span>
+            <Switch checked={deleteAfter} onCheckedChange={onDeleteAfterChange} switchSize="sm" aria-label={t('branch.review.deleteAfter')} data-testid="review-delete-toggle" />
+            <span>{t('branch.review.deleteAfter')}{deleteAfter ? t('branch.review.deleteAfterWarn') : ''}</span>
           </label>
           <span className={styles.footerStatus}>
             {plan.changes.length === 0
               ? lastMerge
-                ? `Merged ${relativeIsoAgo(lastMerge.createdAt)}. Undo puts main back while nothing on main has changed since.`
+                ? t('branch.review.lastMergedUndo', { when: relativeIsoAgo(lastMerge.createdAt) })
                 : ''
               : unresolvedCount > 0
-                ? `${unresolvedCount} conflict${unresolvedCount === 1 ? '' : 's'} still need${unresolvedCount === 1 ? 's' : ''} a decision.`
-                : `Merging writes ${changeCountLabel} to main's draft.`}
+                ? t('branch.unresolvedDecision', { count: unresolvedCount })
+                : t('branch.review.mergingWrites', { changes: changeCountLabel })}
           </span>
           {lastMerge && (
             <Button
@@ -93,16 +95,16 @@ export function ReviewFooter({
               size="sm"
               type="button"
               disabled={busy}
-              tooltip="Put main back the way it was before this merge"
+              tooltip={t('branch.review.undoTooltip')}
               onClick={onUndo}
               data-testid="review-undo-merge"
             >
-              Undo merge
+              {t('branch.review.undoMerge')}
             </Button>
           )}
           {open && (
             <Button variant="secondary" size="sm" type="button" disabled={busy} onClick={onDecline} data-testid="review-decline-open">
-              Decline…
+              {t('branch.review.declineEllipsis')}
             </Button>
           )}
           <Button
@@ -111,17 +113,17 @@ export function ReviewFooter({
             type="button"
             busy={busy}
             disabled={busy || plan.changes.length === 0 || unresolvedCount > 0}
-            tooltip={plan.changes.length === 0 ? 'Nothing to merge' : unresolvedCount > 0 ? `${unresolvedCount} conflict${unresolvedCount === 1 ? '' : 's'} still need a decision` : undefined}
+            tooltip={plan.changes.length === 0 ? t('branch.review.nothingToMerge') : unresolvedCount > 0 ? t('branch.unresolvedTooltip', { count: unresolvedCount }) : undefined}
             onClick={onMerge}
             data-testid="review-merge"
           >
             <GitMergeSolidIcon size={12} aria-hidden="true" />
-            <span>Merge {changeCountLabel}</span>
+            <span>{t('branch.review.mergeCount', { changes: changeCountLabel })}</span>
           </Button>
         </>
       ) : open ? (
         <>
-          <span className={styles.footerStatus}>Waiting for a branch manager to review.</span>
+          <span className={styles.footerStatus}>{t('branch.review.waitingForManager')}</span>
           {request.requestedBy?.id === userId && (
             <Button
               variant="secondary"
@@ -131,7 +133,7 @@ export function ReviewFooter({
               onClick={onWithdraw}
               data-testid="review-withdraw"
             >
-              Withdraw request
+              {t('branch.review.withdrawRequest')}
             </Button>
           )}
         </>
@@ -139,13 +141,13 @@ export function ReviewFooter({
         <>
           <span className={styles.footerStatus}>
             {request?.status === 'declined'
-              ? 'Fix what the note asks for, then request a merge again.'
+              ? t('branch.review.fixAndRequest')
               : request?.status === 'merged'
-                ? 'The last request was merged. New work on this branch can be requested again.'
-                : 'Request a merge when the branch is ready for review.'}
+                ? t('branch.review.lastRequestMerged')
+                : t('branch.review.requestWhenReady')}
           </span>
-          <Button variant="primary" size="sm" type="button" disabled={busy || plan.changes.length === 0} tooltip={plan.changes.length === 0 ? 'Nothing to merge yet' : undefined} onClick={onRequest} data-testid="review-request-open">
-            {request?.status === 'declined' ? 'Request merge again…' : 'Request merge…'}
+          <Button variant="primary" size="sm" type="button" disabled={busy || plan.changes.length === 0} tooltip={plan.changes.length === 0 ? t('branch.review.nothingToMergeYet') : undefined} onClick={onRequest} data-testid="review-request-open">
+            {request?.status === 'declined' ? t('branch.review.requestMergeAgain') : t('branch.review.requestMerge')}
           </Button>
         </>
       )}

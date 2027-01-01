@@ -7,11 +7,13 @@
 // surfaced under a generic "Other" category. See `mediaBucket` in
 // `mediaExplorerUtils.ts`.
 
+import type { TranslationKey } from '@admin/i18n'
+
 export type MediaBucket = 'images' | 'videos'
 export type MediaFilter = 'all' | MediaBucket
 export type MediaViewMode = 'list' | 'grid'
 
-export const BUCKET_LABELS: Record<MediaBucket, string> = {
-  images: 'Images',
-  videos: 'Videos',
+export const BUCKET_LABELS: Record<MediaBucket, TranslationKey> = {
+  images: 'site.media.buckets.images',
+  videos: 'site.media.buckets.videos',
 }

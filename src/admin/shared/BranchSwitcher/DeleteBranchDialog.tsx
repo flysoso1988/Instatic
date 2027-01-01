@@ -12,6 +12,7 @@ import { StepUpCancelledMessage, useStepUp } from '@admin/shared/StepUp'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 
 interface DeleteBranchDialogProps {
   branch: SiteBranch
@@ -19,6 +20,7 @@ interface DeleteBranchDialogProps {
 }
 
 export function DeleteBranchDialog({ branch, onClose }: DeleteBranchDialogProps) {
+  const t = useT()
   const { runStepUp } = useStepUp()
   const [busy, setBusy] = useState(false)
 
@@ -28,11 +30,11 @@ export function DeleteBranchDialog({ branch, onClose }: DeleteBranchDialogProps)
     try {
       await runStepUp(() => deleteBranch(branch.id))
       onClose()
-      pushToast({ kind: 'success', title: `Deleted ${branch.name}` })
+      pushToast({ kind: 'success', title: translateNow('branch.deleted', { name: branch.name }) })
     } catch (err) {
       if (err instanceof Error && err.message === StepUpCancelledMessage) return
       console.error('[branches] delete failed:', err)
-      pushToast({ kind: 'error', title: 'Could not delete branch', body: getErrorMessage(err, 'Unknown branch error') })
+      pushToast({ kind: 'error', title: translateNow('branch.deleteFailed'), body: getErrorMessage(err, translateNow('branch.unknownError')) })
     } finally {
       setBusy(false)
     }
@@ -43,13 +45,13 @@ export function DeleteBranchDialog({ branch, onClose }: DeleteBranchDialogProps)
       open
       onClose={onClose}
       tone="danger"
-      eyebrow="Delete branch"
-      title={`Delete ${branch.name}?`}
+      eyebrow={t('branch.deleteBranch')}
+      title={t('branch.deleteTitle', { name: branch.name })}
       size="sm"
       footer={(
         <>
           <Button variant="ghost" size="sm" type="button" onClick={onClose} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="destructive"
@@ -59,14 +61,13 @@ export function DeleteBranchDialog({ branch, onClose }: DeleteBranchDialogProps)
             onClick={() => { void confirmDelete() }}
             data-testid="branch-delete-confirm"
           >
-            Delete branch
+            {t('branch.deleteBranch')}
           </Button>
         </>
       )}
     >
       <p>
-        Every change made on <strong>{branch.name}</strong> that has not been merged into main is
-        discarded. Preview links for the branch stop working. This cannot be undone.
+        {t('branch.deleteBodyBefore')} <strong>{branch.name}</strong> {t('branch.deleteBodyAfter')}
       </p>
     </Dialog>
   )

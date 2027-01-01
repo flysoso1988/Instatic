@@ -5,14 +5,15 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 export function getBreakpointsCommands(): Command[] {
   return [
     // ── Switch viewport ──────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'breakpoints.switch',
-      title: 'Switch viewport…',
-      subtitle: 'Change the active canvas viewport',
+      titleKey: 'spotlight.commands.breakpoints.switch.title',
+      subtitleKey: 'spotlight.commands.breakpoints.switch.subtitle',
       group: 'editor',
       iconName: 'arrows-horizontal',
       keywords: ['breakpoint', 'switch', 'responsive', 'viewport', 'mobile', 'desktop', 'tablet'],
@@ -21,6 +22,6 @@ export function getBreakpointsCommands(): Command[] {
       run: (ctx) => {
         ctx.pushScope('breakpoints')
       },
-    },
+    }),
   ]
 }

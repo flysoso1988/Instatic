@@ -1,6 +1,7 @@
 import { type RefObject } from 'react'
 import { Select } from '@ui/components/Select'
 import { NumericInput } from './NumericInput'
+import { useT } from '@admin/i18n'
 
 /**
  * Renders just the ratio input — `Select` for preset ratios, `NumericInput`
@@ -37,12 +38,13 @@ export function RatioField({
     scaleRatioInputValue?: number
   }) => void
 }) {
+  const t = useT()
   if (isCustom) {
     return (
       <NumericInput
         inputId={inputId}
         value={customValue ?? Number(scaleRatio)}
-        ariaLabel={`Custom ${ariaLabel.toLowerCase()}`}
+        ariaLabel={t('site.framework.scale.customLabel', { label: ariaLabel.toLowerCase() })}
         onChange={(next) => onChange({ scaleRatioInputValue: next })}
       />
     )

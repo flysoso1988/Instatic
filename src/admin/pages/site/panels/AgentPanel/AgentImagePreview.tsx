@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, type MouseEvent } from 'react'
 import { FloatingWindow } from '@admin/shared/FloatingWindow'
+import { useT } from '@admin/i18n'
 import {
   isContextMenuKey,
   keyboardImageMenuPosition,
@@ -21,6 +22,7 @@ export function AgentImagePreview({
   onOpenImageMenu,
   onClose,
 }: AgentImagePreviewProps) {
+  const t = useT()
   const windowRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   const closeFromKeyboard = useEffectEvent(onClose)
@@ -88,8 +90,8 @@ export function AgentImagePreview({
       ref={windowRef}
       panelId="agentImagePreview"
       open={image !== null}
-      title={image?.title ?? 'Image preview'}
-      ariaLabel={image?.title ?? 'Image preview'}
+      title={image?.title ?? t('site.agentPanel.imagePreview')}
+      ariaLabel={image?.title ?? t('site.agentPanel.imagePreview')}
       testId="agent-image-preview"
       defaultPosition={{
         x: Math.max(16, (window.innerWidth - 820) / 2),

@@ -37,6 +37,7 @@ import { getErrorMessage } from '@core/utils/errorMessage'
 import { findCmsMediaByContentHash } from '@core/persistence/cmsMedia'
 import { isAbortError } from '@core/http'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow } from '@admin/i18n'
 
 /** Stable map key for a token conflict — the colour/font namespaces are joined. */
 export function tokenConflictKey(conflict: Pick<TokenConflict, 'kind' | 'desiredVariable'>): string {
@@ -96,13 +97,13 @@ export function classRenameProblems(
   const problems = new Map<string, string>()
   for (const target of targets) {
     if (validateCssClassName(target.name)) {
-      problems.set(target.key, `"${target.name}" is not a valid class name`)
+      problems.set(target.key, translateNow('site.import.conflicts.invalidClassName', { name: target.name }))
     } else if ((counts.get(target.name) ?? 0) > 1) {
-      problems.set(target.key, `Another conflict also renames to "${target.name}"`)
+      problems.set(target.key, translateNow('site.import.conflicts.conflictRenamesTo', { name: target.name }))
     } else if (siteClassNames.has(target.name) && !target.reusesSite) {
-      problems.set(target.key, `"${target.name}" is already a class in this site`)
+      problems.set(target.key, translateNow('site.import.conflicts.classAlreadyExists', { name: target.name }))
     } else if (importedNames.has(target.name)) {
-      problems.set(target.key, `The import already brings a "${target.name}" class`)
+      problems.set(target.key, translateNow('site.import.conflicts.importAlreadyBrings', { name: target.name }))
     }
   }
   return problems
@@ -346,12 +347,28 @@ function formatByteLimit(bytes: number): string {
 
 /** Turn an ingest-stage error into a human-readable message for the Drop step. */
 export function describeIngestError(err: unknown): string {
-  if (err instanceof EmptyImportError) return 'No importable files found. Drop at least one HTML or CSS file.'
-  if (err instanceof OversizeImportError) return `Import is too large (${Math.round(err.sizeBytes / 1024 / 1024)} MB). Maximum is ${formatByteLimit(err.limitBytes)}.`
-  if (err instanceof ZipBombError) return 'ZIP archive is too large when uncompressed. Maximum uncompressed size is 5 GB.'
-  if (err instanceof TooManyFilesError) return `Too many files (${err.count}). Maximum is ${err.limit}.`
-  if (err instanceof PathTraversalError) return `Unsafe path detected: "${err.path}".`
-  return getErrorMessage(err, 'Unknown import error')
+  if (err instanceof EmptyImportError) {
+    return translateNow('site.import.errors.emptyImport')
+  }
+  if (err instanceof OversizeImportError) {
+    return translateNow('site.import.errors.oversizeImport', {
+      size: Math.round(err.sizeBytes / 1024 / 1024),
+      limit: formatByteLimit(err.limitBytes),
+    })
+  }
+  if (err instanceof ZipBombError) {
+    return translateNow('site.import.errors.zipBomb')
+  }
+  if (err instanceof TooManyFilesError) {
+    return translateNow('site.import.errors.tooManyFiles', {
+      count: err.count,
+      limit: err.limit,
+    })
+  }
+  if (err instanceof PathTraversalError) {
+    return translateNow('site.import.errors.pathTraversal', { path: err.path })
+  }
+  return getErrorMessage(err, translateNow('site.import.toasts.unknownError'))
 }
 
 /**
@@ -372,8 +389,8 @@ export async function withMediaAlreadyInLibrary(plan: ImportPlan, signal?: Abort
     console.error('[SiteImportModal] media lookup failed:', err)
     pushToast({
       kind: 'warning',
-      title: 'Could not check the Media Library',
-      body: `Every file will be uploaded, including any already there. ${getErrorMessage(err, 'Unknown error')}`,
+      title: translateNow('site.import.errors.mediaLookupTitle'),
+      body: `${translateNow('site.import.errors.mediaLookupBody')} ${getErrorMessage(err, translateNow('site.import.errors.unknownError'))}`,
     })
     return plan
   }
@@ -396,7 +413,7 @@ export async function ensureCurrentSiteForStaticImport(): Promise<SiteDocument> 
 /** Persist the freshly-imported draft site and broadcast a reload. */
 export async function saveImportedDraftSite(): Promise<void> {
   const site = useEditorStore.getState().site
-  if (!site) throw new Error('Import completed, but no draft site is loaded.')
+  if (!site) throw new Error(translateNow('site.import.errors.noDraftSite'))
   // Replace-mode full save — an import deliberately replaces whatever is
   // stored. This is an out-of-relay write, so the collab relay resets the
   // affected docs and every connected editor rebinds to the imported state.

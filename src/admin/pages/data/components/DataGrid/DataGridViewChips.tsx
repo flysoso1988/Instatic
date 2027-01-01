@@ -3,6 +3,7 @@
  * publish-workflow tables (posts, pages, components).
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import type { StatusCounts, StatusFilter, StatusViewChip } from './dataGridRows'
 import styles from './DataGrid.module.css'
@@ -20,6 +21,7 @@ export function DataGridViewChips({
   counts,
   onSelect,
 }: DataGridViewChipsProps): ReactElement {
+  const t = useT()
   return (
     <div className={styles.viewChips}>
       {views.map((view) => {
@@ -42,7 +44,7 @@ export function DataGridViewChips({
             {showDot && (
               <span className={styles.pillDot} data-status={view.key} aria-hidden="true" />
             )}
-            <span>{view.label}</span>
+            <span>{t(view.labelKey)}</span>
             <span className={styles.pillCount}>{counts[view.key]}</span>
           </Button>
         )

@@ -15,6 +15,7 @@ import {
 import { EffectParams } from './EffectParams'
 import { SparklesSolidIcon } from 'pixel-art-icons/icons/sparkles-solid'
 import { BoxSolidIcon } from 'pixel-art-icons/icons/box-solid'
+import { useT } from '@admin/i18n'
 import styles from './EffectsSection.module.css'
 
 interface EffectsSectionProps {
@@ -72,9 +73,10 @@ interface EffectRowProps {
 }
 
 function EffectRow({ effect, onChangeShadow, onChangeBlur, onClearPreview }: EffectRowProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const label = EFFECT_LABELS[effect.kind]
+  const label = t(EFFECT_LABELS[effect.kind])
   const isShadow = effect.shadow !== undefined
 
   return (
@@ -91,7 +93,7 @@ function EffectRow({ effect, onChangeShadow, onChangeBlur, onClearPreview }: Eff
         className={styles.trigger}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`${label} — edit`}
+        aria-label={t('site.properties.effects.editAria', { effect: label })}
         onClick={() => setOpen((current) => !current)}
       >
         <span className={styles.glyph} aria-hidden="true">
@@ -104,8 +106,8 @@ function EffectRow({ effect, onChangeShadow, onChangeBlur, onClearPreview }: Eff
         size="micro"
         iconOnly
         className={styles.remove}
-        aria-label={`Remove ${label}`}
-        tooltip={`Remove ${label}`}
+        aria-label={t('site.properties.effects.removeAria', { effect: label })}
+        tooltip={t('site.properties.effects.removeAria', { effect: label })}
         onClick={() => {
           setOpen(false)
           if (isShadow) onChangeShadow(null)
@@ -118,7 +120,7 @@ function EffectRow({ effect, onChangeShadow, onChangeBlur, onClearPreview }: Eff
         onClose={() => setOpen(false)}
         anchorRef={triggerRef}
         title={label}
-        closeLabel={`Close ${label} settings`}
+        closeLabel={t('site.properties.effects.closeSettings', { effect: label })}
         width={286}
       >
         <EffectParams

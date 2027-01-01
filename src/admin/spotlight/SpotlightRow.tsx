@@ -64,9 +64,11 @@ import { ProportionsSolidIcon } from 'pixel-art-icons/icons/proportions-solid'
 import { PowerIcon } from 'pixel-art-icons/icons/power'
 import { DockSolidIcon } from 'pixel-art-icons/icons/dock-solid'
 import { ShortcutKeys } from '@ui/components/Kbd'
+import { useT } from '@admin/i18n'
 import styles from './Spotlight.module.css'
 import type { Command } from './types'
 import { getKeybindingForCommand, isPlatformMac } from './keybindings'
+import { commandSubtitle, commandTitle } from './localize'
 
 // ─── Icon registry ────────────────────────────────────────────────────────────
 // Maps iconName strings to pixel-art-icons components.
@@ -189,16 +191,19 @@ export function SpotlightRow({
   onSelect,
   onHighlight,
 }: SpotlightRowProps): ReactNode {
+  const t = useT()
+  const title = commandTitle(command, t)
+  const subtitle = commandSubtitle(command, t)
   // Shortcut is looked up from the keybindings registry — single source of truth.
   const keybinding = getKeybindingForCommand(command.id)
   const shortcutLabel = keybinding
     ? (isMac ? keybinding.shortcut.mac : keybinding.shortcut.win)
     : undefined
   const ariaLabel = isConfirming
-    ? `${command.title} — Press Enter again to confirm`
+    ? t('spotlight.confirm.rowAria', { title })
     : shortcutLabel
-      ? `${command.title} · ${shortcutLabel}`
-      : command.title
+      ? `${title} · ${shortcutLabel}`
+      : title
 
   return (
     <div
@@ -228,15 +233,15 @@ export function SpotlightRow({
       <span className={styles.rowContent}>
         {isConfirming ? (
           <span className={styles.rowLabel}>
-            <span className={styles.confirmText}>Press ↵ again to confirm</span>
+            <span className={styles.confirmText}>{t('spotlight.confirm.rowPrompt')}</span>
           </span>
         ) : (
           <>
             <span className={styles.rowLabel}>
-              <HighlightedLabel label={command.title} ranges={matchRanges} />
+              <HighlightedLabel label={title} ranges={matchRanges} />
             </span>
-            {command.subtitle && (
-              <span className={styles.rowSublabel}>{command.subtitle}</span>
+            {subtitle && (
+              <span className={styles.rowSublabel}>{subtitle}</span>
             )}
           </>
         )}

@@ -5,12 +5,13 @@
  */
 
 import type { Scope, Command } from '../types'
+import { defineCommand } from '../localize'
 
 const SETTINGS_COMMANDS: Command[] = [
-  {
+  defineCommand({
     id: 'scope.settings.general',
-    title: 'General',
-    subtitle: 'Site name, description, and general settings',
+    titleKey: 'spotlight.scopes.settings.commands.general.title',
+    subtitleKey: 'spotlight.scopes.settings.commands.general.subtitle',
     group: 'settings',
     iconName: 'settings-cog-solid',
     keywords: ['general', 'site', 'name', 'description'],
@@ -20,11 +21,11 @@ const SETTINGS_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('general')
     },
-  },
-  {
+  }),
+  defineCommand({
     id: 'scope.settings.publishing',
-    title: 'Publishing',
-    subtitle: 'Configure publishing and deployment settings',
+    titleKey: 'spotlight.scopes.settings.commands.publishing.title',
+    subtitleKey: 'spotlight.scopes.settings.commands.publishing.subtitle',
     group: 'settings',
     iconName: 'send-solid',
     keywords: ['publishing', 'deploy', 'production', 'domain'],
@@ -34,11 +35,11 @@ const SETTINGS_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('publishing')
     },
-  },
-  {
+  }),
+  defineCommand({
     id: 'scope.settings.preferences',
-    title: 'Preferences',
-    subtitle: 'Editor preferences and auto-save settings',
+    titleKey: 'spotlight.scopes.settings.commands.preferences.title',
+    subtitleKey: 'spotlight.scopes.settings.commands.preferences.subtitle',
     group: 'settings',
     iconName: 'sliders-horizontal',
     keywords: ['preferences', 'autosave', 'editor', 'behavior'],
@@ -48,11 +49,11 @@ const SETTINGS_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('preferences')
     },
-  },
-  {
+  }),
+  defineCommand({
     id: 'scope.settings.shortcuts',
-    title: 'Keyboard Shortcuts',
-    subtitle: 'View and customize keyboard shortcuts',
+    titleKey: 'spotlight.scopes.settings.commands.shortcuts.title',
+    subtitleKey: 'spotlight.scopes.settings.commands.shortcuts.subtitle',
     group: 'settings',
     iconName: 'command',
     keywords: ['shortcuts', 'keyboard', 'hotkeys', 'keybindings'],
@@ -62,12 +63,12 @@ const SETTINGS_COMMANDS: Command[] = [
       const { useEditorStore } = await import('@site/store/store')
       useEditorStore.getState().openSettings('shortcuts')
     },
-  },
+  }),
 ]
 
 export const settingsScope: Scope = {
   id: 'settings',
-  title: 'Settings',
-  placeholder: 'Search settings sections…',
+  titleKey: 'spotlight.scopes.settings.title',
+  placeholderKey: 'spotlight.scopes.settings.placeholder',
   commands: () => SETTINGS_COMMANDS,
 }

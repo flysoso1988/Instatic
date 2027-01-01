@@ -7,7 +7,8 @@ import type { resolveFrameworkPreferences } from '@core/framework'
 import { NumericInput } from './controls/NumericInput'
 import { RatioField } from './controls/RatioField'
 import { RatioModeToggle } from './controls/RatioModeToggle'
-import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
+import { scalePanelKey, type GeneratorShape, type GroupShape, type ScaleAdapter } from './adapter'
+import { useT } from '@admin/i18n'
 import styles from './BaseSettings.module.css'
 
 /**
@@ -36,6 +37,7 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
   fieldId: (key: string) => string
   preferences: ReturnType<typeof resolveFrameworkPreferences>
 }) {
+  const t = useT()
   const updateFrameworkPreferences = useEditorStore((s) => s.updateFrameworkPreferences)
 
   // Anchor element for the ratio Selects' dropdowns. Each Select trigger lives
@@ -43,7 +45,7 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
   // ("Augmented Fourth (1.414...)" etc.), so we let their menus span the full
   // width of `.baseSettings` instead of getting truncated to one column.
   const baseSettingsRef = useRef<HTMLDivElement>(null)
-  const baseSizeLabel = adapter.baseSizeLabel.toLowerCase()
+  const baseSizeLabel = t(scalePanelKey(adapter.panelId, 'baseSizeLower'))
 
   return (
     <div ref={baseSettingsRef} className={styles.baseSettings}>
@@ -51,21 +53,21 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
         <ControlRow
           propKey="min-base-size"
           inputId={fieldId('min-base-size')}
-          label={`Min ${baseSizeLabel}`}
+          label={t('site.framework.scale.minLabel', { label: baseSizeLabel })}
           layout="stacked"
         >
           <div className={styles.sizeAtWidth}>
             <NumericInput
               inputId={fieldId('min-base-size')}
               value={adapter.readBaseSize(group, 'min')}
-              ariaLabel={`Min ${baseSizeLabel}`}
+              ariaLabel={t('site.framework.scale.minLabel', { label: baseSizeLabel })}
               onChange={(next) => adapter.onUpdateGroup(group.id, adapter.patchBaseSize('min', next))}
               unit="px"
             />
-            <span className={styles.sizeAtSep}>at</span>
+            <span className={styles.sizeAtSep}>{t('site.framework.scale.at')}</span>
             <NumericInput
               value={preferences.minScreenWidth}
-              ariaLabel="Min screen width"
+              ariaLabel={t('site.framework.scale.minScreenWidth')}
               onChange={(next) => updateFrameworkPreferences({ minScreenWidth: next })}
               unit="px"
             />
@@ -76,21 +78,21 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
         <ControlRow
           propKey="max-base-size"
           inputId={fieldId('max-base-size')}
-          label={`Max ${baseSizeLabel}`}
+          label={t('site.framework.scale.maxLabel', { label: baseSizeLabel })}
           layout="stacked"
         >
           <div className={styles.sizeAtWidth}>
             <NumericInput
               inputId={fieldId('max-base-size')}
               value={adapter.readBaseSize(group, 'max')}
-              ariaLabel={`Max ${baseSizeLabel}`}
+              ariaLabel={t('site.framework.scale.maxLabel', { label: baseSizeLabel })}
               onChange={(next) => adapter.onUpdateGroup(group.id, adapter.patchBaseSize('max', next))}
               unit="px"
             />
-            <span className={styles.sizeAtSep}>at</span>
+            <span className={styles.sizeAtSep}>{t('site.framework.scale.at')}</span>
             <NumericInput
               value={preferences.maxScreenWidth}
-              ariaLabel="Max screen width"
+              ariaLabel={t('site.framework.scale.maxScreenWidth')}
               onChange={(next) => updateFrameworkPreferences({ maxScreenWidth: next })}
               unit="px"
             />
@@ -101,12 +103,12 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
       <ControlRow
         propKey="min-ratio"
         inputId={fieldId('min-ratio')}
-        label="Min ratio"
+        label={t('site.framework.scale.minRatio')}
         layout="stacked"
         labelSuffix={
           <RatioModeToggle
             isCustom={Boolean(group.min.isCustomScaleRatio)}
-            ariaLabel="Toggle custom min scale ratio"
+            ariaLabel={t('site.framework.scale.toggleCustomMinRatio')}
             onToggle={() =>
               adapter.onUpdateGroup(group.id, {
                 min: {
@@ -126,7 +128,7 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
           isCustom={group.min.isCustomScaleRatio}
           customValue={group.min.scaleRatioInputValue}
           options={adapter.ratioOptions}
-          ariaLabel="Min scale ratio"
+          ariaLabel={t('site.framework.scale.minScaleRatio')}
           menuAnchorRef={baseSettingsRef}
           onChange={(patch) =>
             adapter.onUpdateGroup(group.id, { min: { ...group.min, ...patch } })
@@ -136,12 +138,12 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
       <ControlRow
         propKey="max-ratio"
         inputId={fieldId('max-ratio')}
-        label="Max ratio"
+        label={t('site.framework.scale.maxRatio')}
         layout="stacked"
         labelSuffix={
           <RatioModeToggle
             isCustom={Boolean(group.max.isCustomScaleRatio)}
-            ariaLabel="Toggle custom max scale ratio"
+            ariaLabel={t('site.framework.scale.toggleCustomMaxRatio')}
             onToggle={() =>
               adapter.onUpdateGroup(group.id, {
                 max: {
@@ -161,7 +163,7 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
           isCustom={group.max.isCustomScaleRatio}
           customValue={group.max.scaleRatioInputValue}
           options={adapter.ratioOptions}
-          ariaLabel="Max scale ratio"
+          ariaLabel={t('site.framework.scale.maxScaleRatio')}
           menuAnchorRef={baseSettingsRef}
           onChange={(patch) =>
             adapter.onUpdateGroup(group.id, { max: { ...group.max, ...patch } })
@@ -173,13 +175,13 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
         <ControlRow
           propKey="base-step"
           inputId={fieldId('base-step')}
-          label="Base step"
+          label={t('site.framework.scale.baseStep')}
           layout="stacked"
         >
           <Select
             id={fieldId('base-step')}
             fieldSize="sm"
-            aria-label="Base scale index"
+            aria-label={t('site.framework.scale.baseScaleIndex')}
             value={String(baseScaleIndex)}
             options={stepLabels.map((label, idx) => ({ value: String(idx), label }))}
             onChange={(event) =>
@@ -190,13 +192,13 @@ export function BaseSettings<G extends GroupShape, C extends GeneratorShape>({
         <ControlRow
           propKey="steps"
           inputId={fieldId('steps')}
-          label="Steps"
+          label={t('site.framework.scale.steps')}
           layout="stacked"
         >
           <Input
             id={fieldId('steps')}
             fieldSize="sm"
-            aria-label="Step labels"
+            aria-label={t('site.framework.scale.stepLabels')}
             value={group.steps}
             onChange={(event) => adapter.onUpdateGroup(group.id, { steps: event.target.value })}
             monospace

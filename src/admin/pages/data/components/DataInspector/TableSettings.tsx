@@ -1,3 +1,4 @@
+import { t as translateNow, useT } from '@admin/i18n'
 import { Alert } from '@ui/components/Alert'
 import { useState, type ReactElement } from 'react'
 import { Button } from '@ui/components/Button'
@@ -65,7 +66,7 @@ async function saveTableField(
   } catch (err) {
     if (!isStepUpCancelled(err)) {
       console.error('[TableSettings] Save failed:', err)
-      setSaveError(getErrorMessage(err, 'Could not save'))
+      setSaveError(getErrorMessage(err, translateNow('data.table.saveFailed')))
     }
     // Revert the draft field to the last known-good value from the table.
     setDraft((prev) => ({
@@ -92,7 +93,7 @@ async function savePrimaryField(
   } catch (err) {
     if (!isStepUpCancelled(err)) {
       console.error('[TableSettings] Primary field save failed:', err)
-      setSaveError(getErrorMessage(err, 'Could not save'))
+      setSaveError(getErrorMessage(err, translateNow('data.table.saveFailed')))
     }
     setDraft((prev) => ({ ...prev, primaryFieldId: table.primaryFieldId }))
   } finally {
@@ -127,6 +128,7 @@ export function TableSettings({
   canEdit,
   canDelete,
 }: TableSettingsProps): ReactElement {
+  const t = useT()
   const confirmDelete = useConfirmDelete()
 
   const [draft, setDraft] = useState<SettingsDraft>(() => tableToDraft(table))
@@ -163,12 +165,12 @@ export function TableSettings({
 
   function requestDeleteTable() {
     const rowDescription = rows.length > 0
-      ? `This will permanently delete ${rows.length} row${rows.length === 1 ? '' : 's'} and cannot be undone.`
-      : 'This cannot be undone.'
+      ? t('data.table.deleteRowsWarning', { count: rows.length })
+      : t('data.table.deleteNoUndo')
     confirmDelete({
-      title: `Delete table "${table.name}"?`,
+      title: t('data.table.deleteTitle', { name: table.name }),
       description: rowDescription,
-      confirmLabel: 'Delete table',
+      confirmLabel: t('data.actions.deleteTable'),
       commit: () => {
         onDeleteTable().catch((err) => {
           if (isStepUpCancelled(err)) return
@@ -194,15 +196,15 @@ export function TableSettings({
       )}
       {saving && (
         <div className={styles.statusBanner}>
-          <p className={styles.savingText} aria-live="polite">Saving…</p>
+          <p className={styles.savingText} aria-live="polite">{t('data.common.saving')}</p>
         </div>
       )}
 
       {/* ── General (hidden for system tables — identity is frozen) ── */}
       {!isSystem && (
-      <Section title="General" icon={Settings2SolidIcon} defaultOpen>
+      <Section title={t('data.table.general')} icon={Settings2SolidIcon} defaultOpen>
         <div className={sectionStyles.sectionBody}>
-          <ControlRow propKey="name" label="Name">
+          <ControlRow propKey="name" label={t('data.table.name')}>
             <Input
               id="ctrl-name"
               fieldSize="sm"
@@ -217,8 +219,8 @@ export function TableSettings({
           {table.kind === 'postType' && (
             <ControlRow
               propKey="slug"
-              label="Slug"
-              description="Used in entry URLs. Changing it can break existing links."
+              label={t('data.table.slug')}
+              description={t('data.table.slugDescription')}
             >
               <Input
                 id="ctrl-slug"
@@ -232,7 +234,7 @@ export function TableSettings({
             </ControlRow>
           )}
 
-          <ControlRow propKey="singularLabel" label="Singular label">
+          <ControlRow propKey="singularLabel" label={t('data.table.singularLabel')}>
             <Input
               id="ctrl-singularLabel"
               fieldSize="sm"
@@ -244,7 +246,7 @@ export function TableSettings({
             />
           </ControlRow>
 
-          <ControlRow propKey="pluralLabel" label="Plural label">
+          <ControlRow propKey="pluralLabel" label={t('data.table.pluralLabel')}>
             <Input
               id="ctrl-pluralLabel"
               fieldSize="sm"
@@ -273,7 +275,7 @@ export function TableSettings({
 
       {/* ── Danger zone ── */}
       {canDelete && (
-        <Section title="Danger zone" icon={TrashSolidIcon}>
+        <Section title={t('data.table.dangerZone')} icon={TrashSolidIcon}>
           <div className={styles.dangerZoneBody}>
             <Button
               variant="destructive"
@@ -281,7 +283,7 @@ export function TableSettings({
               type="button"
               onClick={requestDeleteTable}
             >
-              Delete table
+              {t('data.actions.deleteTable')}
             </Button>
           </div>
         </Section>

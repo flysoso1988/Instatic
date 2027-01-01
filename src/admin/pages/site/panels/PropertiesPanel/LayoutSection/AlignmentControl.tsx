@@ -5,6 +5,7 @@
  */
 
 import { SegmentedControl } from '@ui/components/SegmentedControl'
+import { useT } from '@admin/i18n'
 import { LabeledControl } from './LabeledControl'
 import {
   CROSS_HORIZONTAL_OPTIONS,
@@ -34,6 +35,7 @@ export function AlignmentControl({
   onClear,
   label,
 }: AlignmentControlProps) {
+  const t = useT()
   // The icon set is keyed off the *main-axis* orientation:
   //   - direction: row | row-reverse        → main is horizontal, cross is vertical
   //   - direction: column | column-reverse  → main is vertical,   cross is horizontal
@@ -55,11 +57,13 @@ export function AlignmentControl({
       <SegmentedControl
         size="sm"
         fullWidth
-        aria-label={axis === 'main' ? 'Justify content' : 'Align items'}
+        aria-label={axis === 'main'
+          ? t('site.properties.layout.justifyContent')
+          : t('site.properties.layout.alignItems')}
         value={value}
         onChange={onChange}
         onClear={onClear}
-        options={options}
+        options={options.map((option) => ({ ...option, ariaLabel: t(option.ariaLabelKey) }))}
       />
     </LabeledControl>
   )

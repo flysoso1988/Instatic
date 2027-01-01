@@ -14,6 +14,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { useMobileViewport } from '@admin/lib/mobileViewport'
+import { t as translateNow, useT, type TranslationKey } from '@admin/i18n'
 import { SlidersHorizontalIcon } from 'pixel-art-icons/icons/sliders-horizontal'
 import { Button } from '@ui/components/Button'
 import { EmptyState } from '@ui/components/EmptyState'
@@ -75,21 +76,21 @@ interface MediaCanvasProps {
   mediaKind?: 'image' | 'svg' | 'video' | 'any'
 }
 
-const TYPE_FILTERS: FilterBarItem<MediaType>[] = [
-  { value: 'all', label: 'All' },
-  { value: 'image', label: 'Images' },
-  { value: 'svg', label: 'SVG' },
-  { value: 'video', label: 'Videos' },
-  { value: 'other', label: 'Other' },
+const TYPE_FILTER_KEYS: Array<{ value: MediaType; labelKey: TranslationKey }> = [
+  { value: 'all', labelKey: 'media.filters.type.all' },
+  { value: 'image', labelKey: 'media.filters.type.images' },
+  { value: 'svg', labelKey: 'media.filters.type.svg' },
+  { value: 'video', labelKey: 'media.filters.type.videos' },
+  { value: 'other', labelKey: 'media.filters.type.other' },
 ]
 
-const SORT_OPTIONS: Array<{ value: MediaSort; label: string }> = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'oldest', label: 'Oldest' },
-  { value: 'largest', label: 'Largest' },
-  { value: 'smallest', label: 'Smallest' },
-  { value: 'name-asc', label: 'Name A→Z' },
-  { value: 'name-desc', label: 'Name Z→A' },
+const SORT_OPTIONS: Array<{ value: MediaSort; labelKey: TranslationKey }> = [
+  { value: 'newest', labelKey: 'media.sort.newest' },
+  { value: 'oldest', labelKey: 'media.sort.oldest' },
+  { value: 'largest', labelKey: 'media.sort.largest' },
+  { value: 'smallest', labelKey: 'media.sort.smallest' },
+  { value: 'name-asc', labelKey: 'media.sort.nameAsc' },
+  { value: 'name-desc', labelKey: 'media.sort.nameDesc' },
 ]
 
 function keyboardMenuPosition(element: HTMLElement) {
@@ -116,7 +117,7 @@ function folderAssetCount(assets: CmsMediaAsset[], folderId: string): number {
 
 function folderItemMeta(folder: CmsMediaFolder, folders: CmsMediaFolder[], assets: CmsMediaAsset[]): string {
   const count = childFoldersForParent(folders, folder.id).length + folderAssetCount(assets, folder.id)
-  return `${count} ${count === 1 ? 'item' : 'items'}`
+  return translateNow('media.canvas.itemCount', { count })
 }
 
 function folderMatchesQuery(folder: CmsMediaFolder, query: string): boolean {
@@ -126,6 +127,7 @@ function folderMatchesQuery(folder: CmsMediaFolder, query: string): boolean {
 }
 
 export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind = 'any' }: MediaCanvasProps) {
+  const t = useT()
   const currentUser = useCurrentAdminUser()
   const confirmPurge = useConfirmMediaPurge(workspace.purgeAsset)
   const mobile = useMobileViewport()
@@ -153,7 +155,9 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
     : null
   const parentEntry: ParentFolderEntry | null = activeFolder
     ? {
-        label: activeFolder.parentId ? (parentFolder?.name ?? 'parent folder') : 'All files',
+        label: activeFolder.parentId
+          ? (parentFolder?.name ?? t('media.canvas.parentFolder'))
+          : t('media.canvas.allFiles'),
         targetFolderId: activeFolder.parentId,
         selection: activeFolder.parentId ?? FOLDER_ALL,
       }
@@ -274,14 +278,14 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
   function buildExtraMenuItems(asset: CmsMediaAsset): ExplorerContextMenuItem[] {
     const items: ExplorerContextMenuItem[] = [
       {
-        label: 'Copy URL',
+        label: t('media.actions.copyUrl'),
         action: () => { void copyAssetUrl(asset) },
         icon: <Copy2SolidIcon size={13} />,
       },
     ]
     if (trashView && canWrite) {
       items.unshift({
-        label: 'Restore',
+        label: t('media.actions.restore'),
         action: () => {
           setContextMenu(null)
           void workspace.restoreAsset(asset.id)
@@ -306,7 +310,7 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
     if (workspace.loading) return null
     if (workspace.error) return workspace.error
     if (contentMatching === 0) return null
-    return `${contentMatching} ${contentMatching === 1 ? 'item' : 'items'}`
+    return t('media.canvas.itemCount', { count: contentMatching })
   })()
 
   // Grid and list views render the same folders/assets with the same handlers —
@@ -317,7 +321,7 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
     : { Parent: ParentFolderRow, Folder: FolderRow, Asset: AssetRow }
 
   const viewControls = (
-    <div role="group" aria-label="Media view" className={styles.viewGroup}>
+    <div role="group" aria-label={t('media.canvas.viewLabel')} className={styles.viewGroup}>
       <SortMenu
         value={workspace.filters.sort}
         onChange={workspace.setSort}
@@ -327,8 +331,8 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
         size="xs"
         iconOnly
         pressed={viewMode === 'list'}
-        tooltip="List view"
-        aria-label="List view"
+        tooltip={t('media.canvas.listView')}
+        aria-label={t('media.canvas.listView')}
         onClick={() => setViewMode('list')}
       >
         <BulletlistSolidIcon size={13} />
@@ -338,8 +342,8 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
         size="xs"
         iconOnly
         pressed={viewMode === 'grid'}
-        tooltip="Grid view"
-        aria-label="Grid view"
+        tooltip={t('media.canvas.gridView')}
+        aria-label={t('media.canvas.gridView')}
         onClick={() => setViewMode('grid')}
       >
         <Grid2x22SolidIcon size={13} />
@@ -354,22 +358,22 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={(e) => void handleDrop(e)}
-      aria-label="Media library"
+      aria-label={t('media.library')}
       data-testid="media-canvas"
     >
       <header className={styles.toolbar}>
         <FilterBar<MediaType>
-          items={mediaKind === 'any' ? TYPE_FILTERS : TYPE_FILTERS.filter(({ value }) =>
+          items={(mediaKind === 'any' ? TYPE_FILTER_KEYS : TYPE_FILTER_KEYS.filter(({ value }) =>
             value === mediaKind || (mediaKind === 'image' && value === 'svg'),
-          )}
+          )).map((item): FilterBarItem<MediaType> => ({ value: item.value, label: t(item.labelKey) }))}
           value={workspace.filters.type}
           onValueChange={workspace.setFilterType}
           search={{
             value: workspace.filters.q,
             onValueChange: workspace.setQuery,
             onClear: () => workspace.setQuery(''),
-            placeholder: 'Search media',
-            ariaLabel: 'Search media',
+            placeholder: t('media.canvas.searchMedia'),
+            ariaLabel: t('media.canvas.searchMedia'),
           }}
           searchLeading={!trashView && canWrite && (
             <FileUpload
@@ -378,20 +382,20 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
               buttonProps={{
                 variant: 'primary',
                 size: 'sm',
-                'aria-label': 'Upload media',
+                'aria-label': t('media.canvas.uploadMedia'),
               }}
             >
               <UploadIcon size={13} />
-              <span>Upload</span>
+              <span>{t('media.canvas.upload')}</span>
             </FileUpload>
           )}
-          groupLabel="Filter media type"
+          groupLabel={t('media.canvas.filterType')}
           searchTrailing={mobile && (
             <Button
               variant="ghost"
               size="sm"
               iconOnly
-              aria-label="View options"
+              aria-label={t('media.canvas.viewOptions')}
               aria-expanded={viewOptionsOpen}
               aria-controls={viewOptionsId}
               active={viewOptionsOpen}
@@ -429,7 +433,7 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
               className={styles.grid}
               role="list"
               aria-busy="true"
-              aria-label="Loading media"
+              aria-label={t('media.canvas.loading')}
             >
               {Array.from({ length: 12 }, (_, i) => (
                 <li
@@ -458,7 +462,7 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
               className={styles.list}
               role="list"
               aria-busy="true"
-              aria-label="Loading media"
+              aria-label={t('media.canvas.loading')}
             >
               {Array.from({ length: 6 }, (_, i) => (
                 <li
@@ -487,19 +491,19 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
             icon={<ImagesSolidIcon size={28} />}
             title={
               trashView
-                ? 'Trash is empty'
+                ? t('media.empty.trashTitle')
                 : showingTotal > 0
-                  ? 'No matching media'
-                  : 'No media yet'
+                  ? t('media.empty.noMatchTitle')
+                  : t('media.empty.noMediaTitle')
             }
             description={
               trashView
-                ? 'Soft-deleted assets show up here.'
+                ? t('media.empty.trashDescription')
                 : showingTotal > 0
-                  ? 'Try a different search or filter.'
+                  ? t('media.empty.noMatchDescription')
                   : canWrite
-                    ? 'Drag files into this window or click Upload.'
-                    : 'No assets have been uploaded yet.'
+                    ? t('media.empty.dropHint')
+                    : t('media.empty.noAssets')
             }
           />
         ) : (
@@ -553,7 +557,7 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
         <ExplorerItemContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          ariaLabel="Media item options"
+          ariaLabel={t('media.canvas.itemOptions')}
           onClose={() => setContextMenu(null)}
           onRename={() => {
             setRenameTarget(contextMenu.asset)
@@ -573,8 +577,8 @@ export function MediaCanvas({ workspace, selectionMode = 'standard', mediaKind =
 
       {renameTarget && (
         <ExplorerRenameDialog
-          title="Rename media"
-          fieldLabel="Name"
+          title={t('media.canvas.renameTitle')}
+          fieldLabel={t('media.field.name')}
           initialValue={renameTarget.filename}
           onCancel={() => setRenameTarget(null)}
           onRename={async (payload) => {
@@ -593,17 +597,21 @@ interface SortMenuProps {
 }
 
 function SortMenu({ value, onChange }: SortMenuProps) {
+  const t = useT()
   return (
     <Select
-      aria-label="Sort media"
+      aria-label={t('media.sort.aria')}
       fieldSize="xs"
       value={value}
       onChange={(event) => onChange(event.target.value as MediaSort)}
-      options={SORT_OPTIONS.map((option) => ({
-        value: option.value,
-        label: `Sort ${option.label}`,
-        textValue: option.label,
-      }))}
+      options={SORT_OPTIONS.map((option) => {
+        const label = t(option.labelKey)
+        return {
+          value: option.value,
+          label: t('media.sort.option', { label }),
+          textValue: label,
+        }
+      })}
     />
   )
 }

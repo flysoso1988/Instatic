@@ -10,6 +10,7 @@
  */
 
 import { type CSSProperties } from 'react'
+import { useT } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import { selectActivePage, useEditorStore } from '@site/store/store'
 import { isTemplatePage, primaryTemplateTableSlug } from '@core/templates'
@@ -21,6 +22,7 @@ import { measureToolbarValueWidth } from './measureToolbarText'
 import styles from './TemplateModeControl.module.css'
 
 export default function TemplateModeControl() {
+  const t = useT()
   const activePage = useEditorStore(selectActivePage)
   const isVcMode = useEditorStore((s) => s.activeDocument?.kind === 'visualComponent')
 
@@ -30,7 +32,7 @@ export default function TemplateModeControl() {
 
   return (
     <div className={styles.control} data-testid="template-mode-control">
-      <span className={styles.modeLabel}>Editing template</span>
+      <span className={styles.modeLabel}>{t('site.canvas.templateMode.editingTemplate')}</span>
 
       <DocumentSwitcher current={{ kind: 'page', id: activePage.id, label: activePage.title }} />
 
@@ -61,6 +63,7 @@ const MAX_PREVIEW_PX = 150
 const CHEVRON_ALLOWANCE_PX = 20
 
 function PreviewSourceSelect({ templateId, page }: PreviewSourceSelectProps) {
+  const t = useT()
   const selection = useEditorStore((s) => s.templatePreviewSelection[templateId] ?? null)
   const setSelection = useEditorStore((s) => s.setTemplatePreviewSelection)
   // Select the stable pages array (not a freshly-filtered one) so unrelated
@@ -96,7 +99,10 @@ function PreviewSourceSelect({ templateId, page }: PreviewSourceSelectProps) {
 
   const options =
     everywherePages !== null
-      ? everywherePages.map((p) => ({ value: p.id, label: p.title || p.slug || 'Untitled page' }))
+      ? everywherePages.map((p) => ({
+          value: p.id,
+          label: p.title || p.slug || t('site.canvas.switcher.untitledPage'),
+        }))
       : (rows ?? EMPTY_ITEMS).map((item) => ({
           value: item.id,
           label: rowLabel(item),
@@ -118,13 +124,13 @@ function PreviewSourceSelect({ templateId, page }: PreviewSourceSelectProps) {
     // The width custom property is set here (the Select root inherits it) since
     // `Select`'s own `style` prop is forwarded to its hidden native <select>.
     <span className={styles.previewGroup} style={{ '--tpl-preview-w': `${triggerWidth}px` } as CSSProperties}>
-      <span className={styles.previewLabel}>Previewing</span>
+      <span className={styles.previewLabel}>{t('site.canvas.templateMode.previewing')}</span>
       <Select
         fieldSize="sm"
         emphasis="strong"
         className={styles.previewSelect}
         menuMinWidth={200}
-        aria-label="Preview source"
+        aria-label={t('site.canvas.templateMode.previewSourceAria')}
         data-testid="template-preview-source"
         value={value}
         options={options}

@@ -3,7 +3,7 @@ import { useEditorStore } from '@site/store/store'
 import type { SiteFile } from '@core/files/schemas'
 import { fileDiagnostics } from '@core/site-runtime'
 import { useRuntimeDiagnostics } from '@site/diagnostics'
-import type { ExplorerPathChangePlan, Page, SiteExplorerSectionId, StructuralSiteExplorerSectionId } from '@core/page-tree'
+import type { ExplorerPathChangePlan, Page, SiteExplorerSectionId } from '@core/page-tree'
 import { createUniquePageSlug, pagePublicPath, isHomePage } from '@core/page-tree'
 import { templateTargetLabel } from '@core/templates'
 import { flattenVCToVirtualPage } from '@core/visualComponents'
@@ -22,6 +22,7 @@ import { usePageSettingsDialogs } from './usePageSettingsDialogs'
 import { describeAccessRule } from '@admin/shared/AccessRuleEditor'
 import { useVCDeletionConfirm } from '@admin/shared/dialogs/VCDeletionConfirmDialog'
 import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
+import { t as translateNow, useT } from '@admin/i18n'
 import {
   buildSiteExplorerTreeSection,
   buildStructuralExplorerTreeSection,
@@ -30,7 +31,7 @@ import {
 } from './siteExplorerModel'
 import type { SiteExplorerInlineRenameTarget } from './SiteExplorerTreeSection'
 import { SiteExplorerDndScope, type SiteExplorerDndState } from './SiteExplorerDndScope'
-import { bulkDeleteConfirmDescription, bulkDeleteConfirmLabel, bulkDeleteConfirmTitle, bulkWrapLabel, fileName, groupSiteFiles, keyboardMenuPosition, pathFromRenameInput } from './siteExplorerPanelUtils'
+import { bulkDeleteConfirmDescription, bulkDeleteConfirmLabel, bulkDeleteConfirmTitle, bulkWrapLabel, fileName, folderTarget, groupSiteFiles, isStructuralSection, keyboardMenuPosition, pathFromRenameInput, planNeedsConfirmation, renamedFolderPath, renameValueForTarget } from './siteExplorerPanelUtils'
 import { useSiteExplorerSelection, type SiteExplorerMenuSelection } from './siteExplorerSelection'
 import { SiteExplorerContextMenu, type SiteExplorerContextMenuState } from './SiteExplorerContextMenu'
 import { SiteExplorerPathConfirmDialog } from './SiteExplorerPathConfirmDialog'
@@ -50,51 +51,11 @@ type ContextMenuState = SiteExplorerContextMenuState<SiteExplorerContextTarget>
 
 const EMPTY_FILES: SiteFile[] = []
 
-function renameValueForTarget(target: SiteExplorerContextTarget): string {
-  if (target.kind === 'page') return target.title
-  if (target.kind === 'component') return target.name
-  if (target.kind === 'folder') return target.name
-  return fileName(target.path)
-}
-
-function folderTarget(sectionId: SiteExplorerSectionId, folder: SiteExplorerTreeFolder): SiteExplorerContextTarget {
-  return { kind: 'folder', sectionId, id: folder.id, name: folder.name }
-}
-
-function isStructuralSection(sectionId: SiteExplorerSectionId): sectionId is StructuralSiteExplorerSectionId {
-  return sectionId === 'pages' || sectionId === 'styles' || sectionId === 'scripts'
-}
-
-function renamedFolderPath(
-  sectionId: StructuralSiteExplorerSectionId,
-  currentPath: string,
-  nextName: string,
-): string {
-  const index = currentPath.lastIndexOf('/')
-  const parentPath = index === -1 ? '' : currentPath.slice(0, index)
-  const segment = nextName
-    .trim()
-    .toLowerCase()
-    .replace(sectionId === 'pages' ? /[^a-z0-9-]+/g : /[^a-z0-9._-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'new-folder'
-  return parentPath ? `${parentPath}/${segment}` : segment
-}
-
-/**
- * A structural path plan warrants the confirm dialog only when it has a blocker
- * to explain or actually rewrites/removes page/file paths. Empty-folder
- * operations touch no content paths, so they skip the dialog and apply directly.
- */
-function planNeedsConfirmation(plan: ExplorerPathChangePlan): boolean {
-  if (plan.blockers.length > 0) return true
-  return plan.kind === 'rewrite' ? plan.changes.length > 0 : plan.deletedItems.length > 0
-}
-
 export function SiteExplorerPanel({
   sectionGroup,
   organizationDndEnabled = false,
 }: SiteExplorerPanelProps) {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const activePageId = useEditorStore((s) => s.activePageId)
   const activeDocument = useEditorStore((s) => s.activeDocument)
@@ -287,9 +248,9 @@ export function SiteExplorerPanel({
   function handleDelete(target: SiteExplorerContextTarget) {
     if (target.kind === 'page') {
       confirmDelete({
-        title: 'Delete page?',
-        description: `This will remove "${target.title}" from the site tree.`,
-        confirmLabel: 'Delete page',
+        title: translateNow('site.explorer.deletePageTitle'),
+        description: translateNow('site.explorer.deletePageDescription', { name: target.title }),
+        confirmLabel: translateNow('site.explorer.deletePageConfirm'),
         alwaysConfirm: true,
         commit: () => deletePage(target.id),
       })
@@ -356,16 +317,18 @@ export function SiteExplorerPanel({
 
   function handleWrapSelectionInFolder(selection: SiteExplorerMenuSelection) {
     if (selection.sectionId !== 'templates' && selection.sectionId !== 'components') return
-    const folderId = wrapExplorerItemsInFolder(selection.sectionId, selection.itemIds, 'New folder')
+    const folderName = translateNow('site.explorer.newFolderName')
+    const folderId = wrapExplorerItemsInFolder(selection.sectionId, selection.itemIds, folderName)
     setContextMenu(null)
     if (!folderId) return
-    setInlineRenameTarget({ kind: 'folder', sectionId: selection.sectionId, id: folderId, name: 'New folder' })
+    setInlineRenameTarget({ kind: 'folder', sectionId: selection.sectionId, id: folderId, name: folderName })
     explorerSelection.setSelectionForIds(selection.sectionId, selection.itemIds)
   }
 
   function handleCreateTemplate() {
-    const slug = createUniquePageSlug('Post Template', pages)
-    const page = addPage('Post Template', slug)
+    const templateName = translateNow('site.explorer.defaultTemplateName')
+    const slug = createUniquePageSlug(templateName, pages)
+    const page = addPage(templateName, slug)
     openPageInCanvas(page.id)
     openTemplateSettings(page)
   }
@@ -377,7 +340,7 @@ export function SiteExplorerPanel({
     if (page.template) {
       return [
         {
-          label: 'Template settings',
+          label: t('site.explorer.menu.templateSettings'),
           icon: <FileTextSolidIcon size={13} />,
           action: () => {
             openTemplateSettings(page)
@@ -385,7 +348,7 @@ export function SiteExplorerPanel({
           },
         },
         {
-          label: 'Convert to page',
+          label: t('site.explorer.menu.convertToPage'),
           icon: <FileTextSolidIcon size={13} />,
           action: () => {
             convertTemplateToPage(page.id)
@@ -396,7 +359,7 @@ export function SiteExplorerPanel({
     }
 
     return [{
-      label: 'Use as template',
+      label: t('site.explorer.menu.useAsTemplate'),
       icon: <FileTextSolidIcon size={13} />,
       action: () => {
         openTemplateSettings(page)
@@ -411,7 +374,7 @@ export function SiteExplorerPanel({
 
     return [
       ...(!page.template && !isHomePage(page) ? [{
-        label: 'Set as homepage',
+        label: t('site.explorer.menu.setAsHomepage'),
         icon: <GlobeSolidIcon size={13} />,
         action: () => {
           setPageAsHomepage(page.id)
@@ -419,7 +382,7 @@ export function SiteExplorerPanel({
         },
       }] : []),
       {
-        label: 'Open in new tab',
+        label: t('site.explorer.menu.openInNewTab'),
         icon: <ExternalLinkSolidIcon size={13} />,
         action: () => {
           window.open(pagePublicPath(page.slug), '_blank', 'noopener,noreferrer')
@@ -429,7 +392,7 @@ export function SiteExplorerPanel({
       // Templates get title+slug through "Template settings" already — avoid
       // a second, redundant slug editor for the same page.
       ...(!page.template ? [{
-        label: 'Page settings',
+        label: t('site.explorer.menu.pageSettings'),
         icon: <Settings2SolidIcon size={13} />,
         action: () => {
           openPageSettings(page)
@@ -462,7 +425,7 @@ export function SiteExplorerPanel({
     return [
       ...items,
       {
-        label: 'Wrap in folder',
+        label: t('site.explorer.menu.wrapInFolder'),
         icon: <FolderGlyphIcon size={13} />,
         action: () => handleWrapSelectionInFolder({ sectionId: selection.sectionId, itemIds: wrappableIds }),
       },
@@ -475,8 +438,9 @@ export function SiteExplorerPanel({
   }
 
   function handleCreateFolder(sectionId: SiteExplorerSectionId) {
-    const folderId = createExplorerFolder(sectionId, 'New folder')
-    setInlineRenameTarget({ kind: 'folder', sectionId, id: folderId, name: 'New folder' })
+    const folderName = translateNow('site.explorer.newFolderName')
+    const folderId = createExplorerFolder(sectionId, folderName)
+    setInlineRenameTarget({ kind: 'folder', sectionId, id: folderId, name: folderName })
   }
 
   function openExplorerItem(
@@ -546,9 +510,9 @@ export function SiteExplorerPanel({
         active: page.id === activePageId && activeDocument?.kind !== 'visualComponent',
         pinned: isHomePage(page),
         ...(page.access ? { access: describeAccessRule(page.access) } : {}),
-        ariaLabel: `Open page ${page.title}`,
+        ariaLabel: t('site.explorer.aria.openPage', { title: page.title }),
         target: { kind: 'page', id: page.id, title: page.title, slug: page.slug },
-        preview: { page, kindLabel: 'Page' },
+        preview: { page, kindLabel: t('site.explorer.kinds.page') },
       })),
     )
     : null
@@ -563,9 +527,9 @@ export function SiteExplorerPanel({
         meta: templateTargetLabel(page),
         icon: FileTextSolidIcon,
         active: page.id === activePageId && activeDocument?.kind !== 'visualComponent',
-        ariaLabel: `Open template ${page.title}`,
+        ariaLabel: t('site.explorer.aria.openTemplate', { title: page.title }),
         target: { kind: 'page', id: page.id, title: page.title, slug: page.slug },
-        preview: { page, kindLabel: 'Template' },
+        preview: { page, kindLabel: t('site.explorer.kinds.template') },
       })),
     )
     : null
@@ -577,12 +541,12 @@ export function SiteExplorerPanel({
       components.map((component) => ({
         id: component.id,
         label: component.name,
-        meta: `${component.params.length} props`,
+        meta: t('site.explorer.propsCount', { count: component.params.length }),
         icon: BracesIcon,
         active: activeDocument?.kind === 'visualComponent' && activeDocument.vcId === component.id,
-        ariaLabel: `Open component ${component.name}`,
+        ariaLabel: t('site.explorer.aria.openComponent', { name: component.name }),
         target: { kind: 'component', id: component.id, name: component.name },
-        preview: { page: flattenVCToVirtualPage(component), kindLabel: 'Component' },
+        preview: { page: flattenVCToVirtualPage(component), kindLabel: t('site.explorer.kinds.component') },
       })),
     )
     : null
@@ -597,7 +561,7 @@ export function SiteExplorerPanel({
         meta: file.path,
         icon: PaintBucketSolidIcon,
         active: activeEditorFileId === file.id,
-        ariaLabel: `Open ${fileName(file.path)}`,
+        ariaLabel: t('site.explorer.aria.openFile', { name: fileName(file.path) }),
         target: { kind: 'file', id: file.id, path: file.path },
         problems: fileDiagnostics(diagnostics, file.id) ?? undefined,
       })),
@@ -614,7 +578,7 @@ export function SiteExplorerPanel({
         meta: file.path,
         icon: CodeIcon,
         active: activeEditorFileId === file.id,
-        ariaLabel: `Open ${fileName(file.path)}`,
+        ariaLabel: t('site.explorer.aria.openFile', { name: fileName(file.path) }),
         target: { kind: 'file', id: file.id, path: file.path },
         problems: fileDiagnostics(diagnostics, file.id) ?? undefined,
       })),
@@ -625,7 +589,7 @@ export function SiteExplorerPanel({
     return (
       <div className={styles.panelBody} data-testid="site-explorer-panel">
         {!site ? (
-          <SkeletonBlock minHeight={160} ariaLabel="Loading site" />
+          <SkeletonBlock minHeight={160} ariaLabel={t('site.explorer.loadingSite')} />
         ) : (
           <SiteExplorerPanelSections
             sectionGroup={sectionGroup}

@@ -8,16 +8,15 @@
  * is the single source of truth — adding a new binding to keybindings.ts
  * automatically appears here.
  */
+import { useT } from '@admin/i18n'
 import { HelpKeybindingsList } from '@admin/spotlight/HelpKeybindingsList'
 import s from '../SettingsModal.module.css'
 
 export function ShortcutsSection() {
+  const t = useT()
   return (
     <div>
-      <p className={s.sectionDescription}>
-        All keyboard shortcuts, organized by context. Platform-specific hints
-        are shown automatically based on your operating system.
-      </p>
+      <p className={s.sectionDescription}>{t('shared.settings.shortcuts.description')}</p>
       <HelpKeybindingsList />
     </div>
   )

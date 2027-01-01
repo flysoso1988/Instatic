@@ -17,7 +17,7 @@ import { makeServerProvider } from './serverProvider'
 
 export const contentProvider = makeServerProvider({
   id: 'content',
-  label: 'Content',
+  labelKey: 'spotlight.providers.content',
   debounceMs: 150,
   endpoint: '/admin/api/cms/data/search',
   schema: DataSearchResponseSchema,

@@ -43,6 +43,7 @@ import {
 } from "@site/panels/FrameworkScalePanel";
 import { useFrameworkChangeConfirm } from "@admin/shared/dialogs/FrameworkChangeConfirmDialog";
 import { applySpacingGroupPatchPreview } from "@site/store/slices/site/framework/spacing";
+import { useT } from "@admin/i18n";
 import styles from "./SpacingPanel.module.css";
 
 const SPACING_CSS_PROPERTIES = [
@@ -115,6 +116,7 @@ function PillBarRow({
 }
 
 export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
+  const t = useT()
   const desktopHeights = points.map((p) => Math.max(0, p.maxPx))
   const mobileHeights = points.map((p) => Math.max(0, p.minPx))
 
@@ -131,7 +133,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
     <div
       className={styles.barChart}
       role="group"
-      aria-label="Spacing scale chart"
+      aria-label={t('site.spacing.chartAria')}
     >
       {/* Baseline-step highlight — a vertical pill in the base step's
        *  column that spans the full chart height (desktop bars + center
@@ -153,7 +155,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
       <div
         className={styles.barChartIcon}
         data-side="desktop"
-        aria-label="Desktop"
+        aria-label={t('site.spacing.desktop')}
       >
         <MonitorSolidIcon size={14} aria-hidden="true" />
       </div>
@@ -184,7 +186,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
                     transform: `translateY(${desktopBarHeight - Math.max(0, p.maxPx)}px)`,
                   } as CSSProperties
                 }
-                title={`${p.variableName}: desktop ${p.maxPx}px${p.isBase ? ' (base step)' : ''}`}
+                title={`${p.variableName}: ${t('site.spacing.barTitleDesktop', { px: p.maxPx })}${p.isBase ? t('site.spacing.baseStepSuffix') : ''}`}
               >
                 {formatBarValue(p.maxPx)}
               </span>
@@ -214,7 +216,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
       <div
         className={styles.barChartIcon}
         data-side="mobile"
-        aria-label="Mobile"
+        aria-label={t('site.spacing.mobile')}
       >
         <SmartphoneSolidIcon size={14} aria-hidden="true" />
       </div>
@@ -245,7 +247,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
                     transform: `translateY(${Math.max(0, p.minPx) - mobileBarHeight}px)`,
                   } as CSSProperties
                 }
-                title={`${p.variableName}: mobile ${p.minPx}px${p.isBase ? ' (base step)' : ''}`}
+                title={`${p.variableName}: ${t('site.spacing.barTitleMobile', { px: p.minPx })}${p.isBase ? t('site.spacing.baseStepSuffix') : ''}`}
               >
                 {formatBarValue(p.minPx)}
               </span>
@@ -258,6 +260,7 @@ export function SpacingBarChart({ points }: { points: ChartPoint[] }) {
 }
 
 export function SpacingTab() {
+  const t = useT()
   const onToggleDisabled = useEditorStore(
     (s) => s.toggleFrameworkSpacingDisabled,
   );
@@ -278,7 +281,7 @@ export function SpacingTab() {
 
   const wrappedToggleDisabled = () =>
     confirmFrameworkChange({
-      actionLabel: "Disable spacing framework",
+      actionLabel: t('site.spacing.actions.disableFramework'),
       applyChange: (draft) => {
         const sg = draft.settings.framework?.spacing;
         if (sg) sg.isDisabled = !sg.isDisabled;
@@ -288,7 +291,7 @@ export function SpacingTab() {
 
   const wrappedDeleteGroup = (groupId: string) =>
     confirmFrameworkChange({
-      actionLabel: "Delete spacing scale",
+      actionLabel: t('site.spacing.actions.deleteScale'),
       applyChange: (draft) => {
         const sg = draft.settings.framework?.spacing;
         if (!sg) return;
@@ -302,7 +305,7 @@ export function SpacingTab() {
     patch: Parameters<typeof onUpdateGroup>[1],
   ) =>
     confirmFrameworkChange({
-      actionLabel: "Update spacing scale",
+      actionLabel: t('site.spacing.actions.updateScale'),
       applyChange: (draft) =>
         applySpacingGroupPatchPreview(draft, groupId, patch),
       commit: () => onUpdateGroup(groupId, patch),
@@ -312,7 +315,7 @@ export function SpacingTab() {
     next: FrameworkSpacingClassGenerator[],
   ) =>
     confirmFrameworkChange({
-      actionLabel: "Update spacing class generators",
+      actionLabel: t('site.spacing.actions.updateClassGenerators'),
       applyChange: (draft) => {
         const sg = draft.settings.framework?.spacing;
         if (sg) sg.classes = next;
@@ -324,7 +327,6 @@ export function SpacingTab() {
     FrameworkSpacingGroup,
     FrameworkSpacingClassGenerator
   > = {
-    title: "Spacing",
     panelId: "spacing",
     selectGroups: (state) =>
       state.site?.settings.framework?.spacing?.groups ?? EMPTY_GROUPS,
@@ -335,7 +337,6 @@ export function SpacingTab() {
     ratioOptions: SPACING_RATIO_OPTIONS,
     classGeneratorProperties: SPACING_CSS_PROPERTIES,
     scalesSectionIcon: RulerDimensionSolidIcon,
-    baseSizeLabel: "Size",
     readBaseSize: (group, side) => Number(group[side].size),
     patchBaseSize: (side, value) => ({
       [side]: { size: value },

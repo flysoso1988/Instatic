@@ -5,6 +5,7 @@
  * navigation.
  */
 import { useEffect, useState } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { EmptyState } from '@ui/components/EmptyState'
 import { CheckIcon } from 'pixel-art-icons/icons/check'
@@ -30,6 +31,7 @@ interface UploadQueueWindowProps {
 }
 
 export function UploadQueueWindow({ queue, open, onClose, onRevealAsset }: UploadQueueWindowProps) {
+  const t = useT()
   const total = queue.items.length
   const succeeded = queue.items.filter((item) => item.status === 'succeeded').length
   const failed = queue.items.filter((item) => item.status === 'failed').length
@@ -48,28 +50,30 @@ export function UploadQueueWindow({ queue, open, onClose, onRevealAsset }: Uploa
       panelId="mediaUploadQueue"
       open={open}
       onClose={onClose}
-      title={`Uploads (${succeeded}/${total})`}
+      title={t('media.queue.title', { done: succeeded, total })}
       defaultPosition={{ x: 16, y: 80 }}
       width={360}
       maxHeight={420}
-      ariaLabel="Upload queue"
+      ariaLabel={t('media.queue.aria')}
       testId="media-upload-queue"
       headerActions={(
         <Button
           variant="ghost"
           size="xs"
-          aria-label="Clear finished uploads"
+          aria-label={t('media.queue.clearAria')}
           disabled={!finishedExists}
           onClick={handleClear}
         >
-          Clear
+          {t('media.queue.clear')}
         </Button>
       )}
     >
       <div className={styles.summary} role="status" aria-live="polite">
         {total === 0
-          ? 'No uploads yet'
-          : `${inFlight} in flight · ${succeeded} done${failed > 0 ? ` · ${failed} failed` : ''}`}
+          ? t('media.queue.empty')
+          : failed > 0
+            ? t('media.queue.summaryFailed', { inFlight, succeeded, failed })
+            : t('media.queue.summary', { inFlight, succeeded })}
       </div>
 
       {total === 0 ? (
@@ -77,8 +81,8 @@ export function UploadQueueWindow({ queue, open, onClose, onRevealAsset }: Uploa
           compact
           plain
           icon={<UploadIcon size={22} />}
-          title="Nothing here yet"
-          description="Drop files onto the media canvas to upload them."
+          title={t('media.queue.emptyTitle')}
+          description={t('media.queue.emptyDescription')}
         />
       ) : (
         <ul className={styles.list} role="list">
@@ -105,6 +109,7 @@ interface UploadRowProps {
 }
 
 function UploadRow({ item, onRetry, onRemove, onReveal }: UploadRowProps) {
+  const t = useT()
   // Mint the preview blob URL once via a lazy initializer — NOT in the render
   // body, which re-runs on every progress tick (patchItem replaces the item
   // object) and would leak a fresh URL each render. A row's item.file is fixed
@@ -156,8 +161,8 @@ function UploadRow({ item, onRetry, onRemove, onReveal }: UploadRowProps) {
             variant="ghost"
             size="xs"
             iconOnly
-            aria-label="Retry upload"
-            tooltip="Retry"
+            aria-label={t('media.queue.retryAria')}
+            tooltip={t('common.retry')}
             onClick={onRetry}
           >
             <ReloadIcon size={12} />
@@ -167,18 +172,18 @@ function UploadRow({ item, onRetry, onRemove, onReveal }: UploadRowProps) {
           <Button
             variant="ghost"
             size="xs"
-            aria-label={`Show ${item.file.name} in folder`}
+            aria-label={t('media.queue.showInFolder', { name: item.file.name })}
             onClick={onReveal}
           >
-            Show
+            {t('media.queue.show')}
           </Button>
         )}
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={item.status === 'uploading' ? 'Cancel upload' : 'Remove from queue'}
-          tooltip={item.status === 'uploading' ? 'Cancel' : 'Remove'}
+          aria-label={t(item.status === 'uploading' ? 'media.queue.cancelUpload' : 'media.queue.removeFromQueue')}
+          tooltip={t(item.status === 'uploading' ? 'common.cancel' : 'common.remove')}
           onClick={onRemove}
         >
           <CloseIcon size={12} />
@@ -189,11 +194,12 @@ function UploadRow({ item, onRetry, onRemove, onReveal }: UploadRowProps) {
 }
 
 function StatusBadge({ status }: { status: UploadItem['status'] }) {
+  const t = useT()
   if (status === 'uploading' || status === 'queued') {
     return (
       <span className={styles.badgeBusy}>
         <LoaderIcon size={11} />
-        {status === 'queued' ? 'Queued' : 'Uploading'}
+        {status === 'queued' ? t('media.queue.statusQueued') : t('media.queue.statusUploading')}
       </span>
     )
   }
@@ -201,12 +207,12 @@ function StatusBadge({ status }: { status: UploadItem['status'] }) {
     return (
       <span className={styles.badgeSuccess}>
         <CheckIcon size={11} />
-        Done
+        {t('media.queue.statusDone')}
       </span>
     )
   }
   if (status === 'failed') {
-    return <span className={styles.badgeError}>Failed</span>
+    return <span className={styles.badgeError}>{t('media.queue.statusFailed')}</span>
   }
-  return <span className={styles.badgeMuted}>Cancelled</span>
+  return <span className={styles.badgeMuted}>{t('media.queue.statusCancelled')}</span>
 }

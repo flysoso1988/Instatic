@@ -12,7 +12,7 @@ import { getPluginsCommands } from '../commands/plugins'
 
 export const pluginCommandsScope: Scope = {
   id: 'pluginCommands',
-  title: 'Run plugin command',
-  placeholder: 'Search plugin commands…',
+  titleKey: 'spotlight.scopes.pluginCommands.title',
+  placeholderKey: 'spotlight.scopes.pluginCommands.placeholder',
   commands: getPluginsCommands,
 }

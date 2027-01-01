@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'fs'
+import { en } from '../../admin/i18n/locales/en'
 
 describe('CanvasContextSelector labels', () => {
   const source = readFileSync(
@@ -12,9 +13,11 @@ describe('CanvasContextSelector labels', () => {
       new URL('../../admin/pages/site/canvas/CanvasContextDialog.tsx', import.meta.url),
       'utf-8',
     )
-    expect(dialog).toContain("label: 'Viewport'")
-    expect(dialog).toContain("label: 'Environment'")
+    expect(dialog).toContain("labelKey: 'site.canvas.contextDialog.kinds.breakpoint.label'")
+    expect(dialog).toContain("labelKey: 'site.canvas.contextDialog.kinds.media.label'")
     expect(dialog).not.toContain("label: 'Breakpoint'")
+    expect(en.site.canvas.contextDialog.kinds.breakpoint.label).toBe('Viewport')
+    expect(en.site.canvas.contextDialog.kinds.media.label).toBe('Environment')
   })
 
   it('uses the selector trigger as the only active-context summary', () => {

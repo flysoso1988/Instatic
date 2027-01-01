@@ -37,6 +37,7 @@ import { ReloadIcon } from 'pixel-art-icons/icons/reload'
 import { CircleAlertSolidIcon } from 'pixel-art-icons/icons/circle-alert-solid'
 import { CopySolidIcon } from 'pixel-art-icons/icons/copy-solid'
 import { pushToast } from '@ui/components/Toast'
+import { t as translateNow, useT } from '@admin/i18n'
 import {
   flattenErrorChain,
   formatErrorReport,
@@ -138,11 +139,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const head = chain[0]
       pushToast({
         kind: 'error',
-        title: `Render failed in ${this.props.location}`,
+        title: translateNow('errorBoundary.renderFailed', { location: this.props.location }),
         body: `${head.name}: ${head.message}`,
         location: prefix,
         action: {
-          label: 'Copy details',
+          label: translateNow('errorBoundary.copyDetails'),
           onSelect: () => {
             const text = formatErrorReport(this.props.location, chain, componentStack)
             void copyToClipboard(text)
@@ -179,6 +180,7 @@ function DefaultErrorFallback({
   componentStack,
   reset,
 }: ErrorBoundaryFallbackInfo) {
+  const t = useT()
   const isDev = import.meta.env?.DEV ?? false
   const head = chain[0]
 
@@ -199,7 +201,7 @@ function DefaultErrorFallback({
         </span>
         <div className={styles.headText}>
           <h2 id={`error-boundary-${location}-title`} className={styles.title}>
-            {isDev ? `Render failed in ${location}` : 'This part of the page failed to load.'}
+            {isDev ? t('errorBoundary.renderFailed', { location }) : t('errorBoundary.prodTitle')}
           </h2>
           {isDev ? (
             <p className={styles.message}>
@@ -207,7 +209,7 @@ function DefaultErrorFallback({
             </p>
           ) : (
             <p className={styles.message}>
-              We&apos;ve logged the error. You can try again, or refresh the page.
+              {t('errorBoundary.prodMessage')}
             </p>
           )}
         </div>
@@ -225,7 +227,7 @@ function DefaultErrorFallback({
 
       {isDev && componentStack && (
         <details className={styles.details}>
-          <summary>Component stack</summary>
+          <summary>{t('errorBoundary.componentStack')}</summary>
           <pre className={styles.stack}>{componentStack.trim()}</pre>
         </details>
       )}
@@ -233,12 +235,12 @@ function DefaultErrorFallback({
       <div className={styles.actions}>
         <Button variant="secondary" size="sm" onClick={reset}>
           <ReloadIcon size={13} aria-hidden="true" />
-          <span>Reset</span>
+          <span>{t('errorBoundary.reset')}</span>
         </Button>
         {isDev && (
           <Button variant="ghost" size="sm" onClick={() => void handleCopy()}>
             <CopySolidIcon size={13} aria-hidden="true" />
-            <span>Copy details</span>
+            <span>{t('errorBoundary.copyDetails')}</span>
           </Button>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useT } from '@admin/i18n'
 import type { Page, PageSeo } from '@core/page-tree'
 import {
   isHomePage,
@@ -54,6 +55,7 @@ export function PageSettingsDialog({
   onCancel,
   onSave,
 }: PageSettingsDialogProps) {
+  const t = useT()
   const [title, setTitle] = useState(page.title)
   const [slug, setSlug] = useState(page.slug)
   const [access, setAccess] = useState<AccessRule>(page.access ?? PUBLIC_ACCESS)
@@ -75,7 +77,7 @@ export function PageSettingsDialog({
   const seoProblem = pageSeoProblem(seo)
   // The Page tab shows its own errors next to the field; on the other tabs
   // the footer names whatever keeps Save disabled.
-  const pageProblem = !trimmedTitle ? 'Give the page a title.' : slugValidation
+  const pageProblem = !trimmedTitle ? t('shared.pageSettings.giveTitle') : slugValidation
   const footerProblem = seoProblem ?? (tab !== 'page' ? pageProblem : null)
   const saveDisabled = !trimmedTitle || Boolean(slugValidation) || !isCompleteAccessRule(access) || Boolean(seoProblem)
 
@@ -93,14 +95,14 @@ export function PageSettingsDialog({
     <Dialog
       open
       onClose={onCancel}
-      title="Page settings"
+      title={t('shared.pageSettings.title')}
       size="xl"
       initialFocusRef={inputRef}
       footer={
         <>
           {footerProblem && <p role="alert" className={dialogStyles.errorText}>{footerProblem}</p>}
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -109,21 +111,21 @@ export function PageSettingsDialog({
             form={FORM_ID}
             disabled={saveDisabled}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} className={dialogStyles.form} onSubmit={handleSubmit}>
         <Tabs value={tab} onChange={setTab}>
-          <TabList ariaLabel="Page settings sections">
-            <Tab value="page"><FileTextSolidIcon size={14} aria-hidden="true" />Page</Tab>
+          <TabList ariaLabel={t('shared.pageSettings.sectionsAria')}>
+            <Tab value="page"><FileTextSolidIcon size={14} aria-hidden="true" />{t('shared.pageSettings.tabPage')}</Tab>
             <PageSeoTabs />
           </TabList>
           <TabPanel value="page" keepMounted>
             <div className={dialogStyles.form}>
               <div className={dialogStyles.field}>
-                <label htmlFor={titleInputId} className={dialogStyles.label}>Title</label>
+                <label htmlFor={titleInputId} className={dialogStyles.label}>{t('shared.fields.title')}</label>
                 <Input
                   id={titleInputId}
                   ref={inputRef}
@@ -136,7 +138,7 @@ export function PageSettingsDialog({
               </div>
 
               <div className={dialogStyles.field}>
-                <label htmlFor={slugInputId} className={dialogStyles.label}>Slug</label>
+                <label htmlFor={slugInputId} className={dialogStyles.label}>{t('shared.fields.slug')}</label>
                 <Input
                   id={slugInputId}
                   fieldSize="sm"
@@ -148,24 +150,28 @@ export function PageSettingsDialog({
                   invalid={Boolean(slugValidation)}
                 />
                 {isHome ? (
-                  <p className={dialogStyles.label}>The homepage is always served at &ldquo;/&rdquo;.</p>
+                  <p className={dialogStyles.label}>{t('shared.pageSettings.homeSlugNote')}</p>
                 ) : slugValidation ? (
                   <p role="alert" className={dialogStyles.errorText}>{slugValidation}</p>
                 ) : null}
               </div>
 
               <fieldset className={dialogStyles.group}>
-                <legend className={dialogStyles.groupTitle}>Access</legend>
-                <AccessRuleEditor value={access} onChange={setAccess} subject="this page" />
+                <legend className={dialogStyles.groupTitle}>{t('shared.pageSettings.access')}</legend>
+                <AccessRuleEditor
+                  value={access}
+                  onChange={setAccess}
+                  subject={t('shared.pageSettings.subjectThisPage')}
+                />
                 <p className={dialogStyles.hint}>
                   {access.level === 'public'
-                    ? 'Anyone with the address can open this page.'
-                    : 'Takes effect when you publish. Until then the published page stays as it is.'}
+                    ? t('shared.pageSettings.accessPublicNote')
+                    : t('shared.pageSettings.accessPublishNote')}
                 </p>
               </fieldset>
             </div>
           </TabPanel>
-          <PageSeoTabPanels inherited={inherited} previewContext={previewContext} value={seo} onChange={setSeo} pageTitle={trimmedTitle || page.title} note="Empty fields inherit from the matching template and global head settings." />
+          <PageSeoTabPanels inherited={inherited} previewContext={previewContext} value={seo} onChange={setSeo} pageTitle={trimmedTitle || page.title} note={t('shared.pageSettings.seoNote')} />
         </Tabs>
       </form>
     </Dialog>

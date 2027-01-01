@@ -14,6 +14,7 @@ import { FilterBar, type FilterBarItem } from '@ui/components/FilterBar'
 import { FilePlusSolidIcon } from 'pixel-art-icons/icons/file-plus-solid'
 import { useFrameworkChangeConfirm } from '@admin/shared/dialogs/FrameworkChangeConfirmDialog'
 import { applyColorTokenPatchPreview } from '@site/store/slices/site/framework/colors'
+import { t as translateNow, useT } from '@admin/i18n'
 import { ColorTokenCard } from './ColorTokenCard'
 import { ColorTokenContextMenu } from './ColorTokenContextMenu'
 import { CreateColorDialog } from './CreateColorDialog'
@@ -32,6 +33,7 @@ interface TokenContextMenuState {
 }
 
 export function ColorsPanelBody() {
+  const t = useT()
   const site = useEditorStore((s) => s.site)
   const createFrameworkColorToken = useEditorStore((s) => s.createFrameworkColorToken)
   const updateFrameworkColorToken = useEditorStore((s) => s.updateFrameworkColorToken)
@@ -111,7 +113,7 @@ export function ColorsPanelBody() {
   function handleDeleteToken(token: FrameworkColorToken) {
     setContextMenu(null)
     confirmFrameworkChange({
-      actionLabel: `Delete token "${token.slug}"`,
+      actionLabel: translateNow('site.colors.actions.deleteToken', { slug: token.slug }),
       applyChange: (draft) => {
         const draftColors = draft.settings.framework?.colors
         if (!draftColors) return
@@ -136,7 +138,7 @@ export function ColorsPanelBody() {
     <>
       <FilterBar<string | null>
         items={[
-          { value: null, label: 'All' },
+          { value: null, label: t('site.colors.filters.all') },
           ...categories.map<FilterBarItem<string | null>>((category) => ({
             value: category,
             label: category,
@@ -148,35 +150,35 @@ export function ColorsPanelBody() {
           value: query,
           onValueChange: setQuery,
           onClear: () => setQuery(''),
-          placeholder: 'Search colors',
-          ariaLabel: 'Search colors',
+          placeholder: t('site.colors.search'),
+          ariaLabel: t('site.colors.search'),
         }}
         searchTrailing={
           <Button
             variant="secondary"
             size="sm"
             iconOnly
-            aria-label="Create color"
-            tooltip="Create color"
+            aria-label={t('site.colors.create')}
+            tooltip={t('site.colors.create')}
             onClick={() => setCreateDialogOpen(true)}
           >
             <FilePlusSolidIcon size={13} aria-hidden="true" />
           </Button>
         }
-        groupLabel="Color categories"
+        groupLabel={t('site.colors.categories')}
       />
 
       {colors.tokens.length === 0 ? (
         <EmptyState
-          title="No colors yet."
+          title={t('site.colors.empty.none')}
           action={
             <Button variant="secondary" size="sm" onClick={() => setCreateDialogOpen(true)}>
-              Create color
+              {t('site.colors.create')}
             </Button>
           }
         />
       ) : filteredTokens.length === 0 ? (
-        <EmptyState title="No colors match the current filters." />
+        <EmptyState title={t('site.colors.empty.filtered')} />
       ) : (
         <div className={styles.rows}>
           {filteredTokens.map((token) => (

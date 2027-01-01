@@ -20,6 +20,7 @@ import { ArrowsScaleIcon } from 'pixel-art-icons/icons/arrows-scale'
 import { SparklesSolidIcon } from 'pixel-art-icons/icons/sparkles-solid'
 import { PointerSolidIcon } from 'pixel-art-icons/icons/pointer-solid'
 import { hasStyleValue } from './styleValueUtils'
+import type { TranslationKey } from '@admin/i18n'
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -335,7 +336,7 @@ export function cssPropertyLabel(prop: string): string {
 
 export interface ClassStyleSectionDefinition {
   id: string
-  title: string
+  title: TranslationKey
   icon: IconComponent
   defaultOpen?: boolean
   properties: ReadonlyArray<keyof CSSPropertyBag>
@@ -344,7 +345,7 @@ export interface ClassStyleSectionDefinition {
 export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = [
   {
     id: 'position',
-    title: 'Position',
+    title: 'site.properties.sections.position',
     icon: MoveIcon,
     properties: [
       'position',
@@ -357,7 +358,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'size',
-    title: 'Size',
+    title: 'site.properties.sections.size',
     icon: ProportionsSolidIcon,
     defaultOpen: true,
     properties: [
@@ -373,7 +374,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'layout',
-    title: 'Layout',
+    title: 'site.properties.sections.layout',
     icon: LayoutSolidIcon,
     defaultOpen: true,
     properties: [
@@ -397,7 +398,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'spacing',
-    title: 'Spacing',
+    title: 'site.properties.sections.spacing',
     icon: RulerDimensionSolidIcon,
     defaultOpen: true,
     properties: [
@@ -413,7 +414,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'styles',
-    title: 'Styles',
+    title: 'site.properties.sections.styles',
     icon: PaintBucketSolidIcon,
     properties: [
       'opacity', 'visibility', 'backgroundColor', 'backgroundImage', 'overflow',
@@ -451,7 +452,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'typography',
-    title: 'Typography',
+    title: 'site.properties.sections.typography',
     icon: TextStartTIcon,
     properties: [
       'fontFamily',
@@ -470,7 +471,7 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'effects',
-    title: 'Effects',
+    title: 'site.properties.sections.effects',
     icon: SparklesSolidIcon,
     properties: [
       'boxShadow',
@@ -482,13 +483,13 @@ export const CLASS_STYLE_SECTIONS: ReadonlyArray<ClassStyleSectionDefinition> = 
   },
   {
     id: 'transforms',
-    title: 'Transforms',
+    title: 'site.properties.sections.transforms',
     icon: ArrowsScaleIcon,
     properties: ['transform', 'transformOrigin'],
   },
   {
     id: 'interaction',
-    title: 'Interaction',
+    title: 'site.properties.sections.interaction',
     icon: PointerSolidIcon,
     properties: [
       'cursor',

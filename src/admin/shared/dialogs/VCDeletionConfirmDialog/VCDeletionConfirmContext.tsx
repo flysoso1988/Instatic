@@ -24,6 +24,7 @@
  */
 
 import { type ReactNode } from 'react'
+import { t as translateNow } from '@admin/i18n'
 import { useEditorStore } from '@site/store/store'
 import { useConfirmDelete } from '@admin/shared/dialogs/ConfirmDeleteDialog'
 import { previewVCDeletion } from '@core/visualComponents'
@@ -52,8 +53,8 @@ export function VCDeletionConfirmProvider({ children }: { children: ReactNode })
         // No usages — fall through to the generic confirm-delete flow which
         // respects the confirmBeforeDelete editor preference.
         confirmDelete({
-          title: 'Delete component?',
-          confirmLabel: 'Delete component',
+          title: translateNow('shared.vcDeletion.title'),
+          confirmLabel: translateNow('shared.vcDeletion.confirm'),
           commit: request.commit,
         })
         return { status: 'handled' }

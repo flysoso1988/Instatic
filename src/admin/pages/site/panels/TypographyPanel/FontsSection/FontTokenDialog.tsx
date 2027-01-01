@@ -10,6 +10,7 @@ import {
   suggestFontTokenVariable,
 } from '@core/fonts'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { useT } from '@admin/i18n'
 import styles from './FontsSection.module.css'
 
 interface FontTokenDialogProps {
@@ -33,6 +34,7 @@ export function FontTokenDialog({
   onCancel,
   onSave,
 }: FontTokenDialogProps) {
+  const t = useT()
   const firstFont = fonts[0]
   const [name, setName] = useState(token?.name ?? defaultName)
   const [variable, setVariable] = useState(token?.variable ?? suggestFontTokenVariable(defaultName))
@@ -42,7 +44,7 @@ export function FontTokenDialog({
   const assigned = fonts.find((entry) => entry.id === familyId)
   const previewToken: FontToken = {
     id: token?.id ?? 'preview',
-    name: name.trim() || 'Font token',
+    name: name.trim() || t('site.typography.tokenDialog.nameFallback'),
     variable,
     ...(familyId ? { familyId } : {}),
     fallback,
@@ -63,22 +65,22 @@ export function FontTokenDialog({
         fallback,
       })
     } catch (err) {
-      setError(getErrorMessage(err, 'Could not save font token'))
+      setError(getErrorMessage(err, t('site.typography.tokenDialog.saveFailed')))
     }
   }
 
   return (
     <Dialog
       open
-      title={token ? 'Edit font token' : 'Create font token'}
+      title={token ? t('site.typography.tokenDialog.titleEdit') : t('site.typography.tokenDialog.titleCreate')}
       size="lg"
       onClose={onCancel}
       bodyClassName={styles.tokenDialogBody}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+          <Button variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
           <Button variant="primary" onClick={handleSave}>
-            {token ? 'Save token' : 'Create token'}
+            {token ? t('site.typography.tokenDialog.saveToken') : t('site.typography.fonts.createToken')}
           </Button>
         </>
       }
@@ -86,22 +88,22 @@ export function FontTokenDialog({
       <div className={styles.preview}>
         <div className={styles.previewMeta}>
           <span className={styles.previewFamilyName}>
-            {variable.trim() ? `--${variable.replace(/^-+/, '')}` : 'Font variable'}
+            {variable.trim() ? `--${variable.replace(/^-+/, '')}` : t('site.typography.tokenDialog.variableFallback')}
           </span>
           <span className={styles.previewCategory}>
-            {assigned?.family ?? 'Fallback'}
+            {assigned?.family ?? t('site.typography.tokenDialog.fallback')}
           </span>
         </div>
         <p
           className={styles.previewSample}
           style={{ fontFamily: previewFamily } as CSSProperties}
         >
-          Typography lives here
+          {t('site.typography.tokenDialog.sample')}
         </p>
       </div>
 
       <label className={styles.tokenField}>
-        <span className={styles.tokenFieldLabel}>Name</span>
+        <span className={styles.tokenFieldLabel}>{t('shared.fields.name')}</span>
         <Input
           type="text"
           fieldSize="md"
@@ -111,7 +113,7 @@ export function FontTokenDialog({
       </label>
 
       <label className={styles.tokenField}>
-        <span className={styles.tokenFieldLabel}>Variable</span>
+        <span className={styles.tokenFieldLabel}>{t('site.typography.tokenDialog.variable')}</span>
         <Input
           type="text"
           fieldSize="md"
@@ -125,12 +127,12 @@ export function FontTokenDialog({
 
       {variableChanged && (
         <p className={styles.tokenNotice}>
-          Existing var(--{token?.variable}) references will be rewritten to this variable.
+          {t('site.typography.tokenDialog.variableRewrite', { variable: token?.variable ?? '' })}
         </p>
       )}
 
       <label className={styles.tokenField}>
-        <span className={styles.tokenFieldLabel}>Assigned font</span>
+        <span className={styles.tokenFieldLabel}>{t('site.typography.tokenDialog.assignedFont')}</span>
         <Select
           fieldSize="md"
           value={familyId}
@@ -141,7 +143,7 @@ export function FontTokenDialog({
             if (nextFont) setFallback(defaultFontTokenFallback(nextFont))
           }}
         >
-          <option value="">Fallback only</option>
+          <option value="">{t('site.typography.tokenDialog.fallbackOnly')}</option>
           {fonts.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.family}
@@ -151,7 +153,7 @@ export function FontTokenDialog({
       </label>
 
       <label className={styles.tokenField}>
-        <span className={styles.tokenFieldLabel}>Fallback</span>
+        <span className={styles.tokenFieldLabel}>{t('site.typography.tokenDialog.fallback')}</span>
         <Input
           type="text"
           fieldSize="md"

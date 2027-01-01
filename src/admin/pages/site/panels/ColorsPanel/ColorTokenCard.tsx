@@ -3,6 +3,7 @@ import { ColorInput } from '@ui/components/ColorInput'
 import type { FrameworkColorToken } from '@core/framework-schema'
 import type { UpdateFrameworkColorTokenPatch } from '@site/store/slices/site/types'
 import { ColorTokenEditor } from './ColorTokenEditor'
+import { useT } from '@admin/i18n'
 import styles from './ColorTokenCard.module.css'
 
 interface ColorTokenCardProps {
@@ -22,6 +23,7 @@ export function ColorTokenCard({
   onPatch,
   onContextMenu,
 }: ColorTokenCardProps) {
+  const t = useT()
   return (
     <div className={styles.card}>
       <div className={styles.row} onContextMenu={onContextMenu}>
@@ -30,7 +32,7 @@ export function ColorTokenCard({
             value={token.lightValue}
             swatchValue={token.lightValue}
             fieldSize="xs"
-            aria-label={`Default color swatch ${token.slug}`}
+            aria-label={t('site.colors.swatches.default', { slug: token.slug })}
             onChange={(event) => onPatch({ lightValue: event.target.value })}
           />
           {token.darkModeEnabled && (
@@ -38,7 +40,7 @@ export function ColorTokenCard({
               value={token.darkValue}
               swatchValue={token.darkValue}
               fieldSize="xs"
-              aria-label={`Alternate color swatch ${token.slug}`}
+              aria-label={t('site.colors.swatches.alternate', { slug: token.slug })}
               onChange={(event) =>
                 onPatch({
                   darkValue: event.target.value,
@@ -54,14 +56,14 @@ export function ColorTokenCard({
           type="button"
           className={styles.rowToggle}
           aria-expanded={expanded}
-          aria-label={`Edit color ${token.slug}`}
+          aria-label={t('site.colors.editAria', { slug: token.slug })}
           onClick={onToggle}
           onContextMenu={onContextMenu}
         >
           <span className={styles.rowText}>
             <span className={styles.rowTitle}>--{token.slug}</span>
             <span className={styles.rowMeta}>
-              {token.category.trim() || 'Uncategorized'}
+              {token.category.trim() || t('site.colors.uncategorized')}
             </span>
           </span>
         </button>

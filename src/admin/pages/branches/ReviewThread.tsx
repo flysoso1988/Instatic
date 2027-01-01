@@ -10,6 +10,7 @@ import { Button } from '@ui/components/Button'
 import { Textarea } from '@ui/components/Input'
 import { pushToast } from '@ui/components/Toast'
 import { UserAvatar } from '@admin/shared/UserAvatar/UserAvatar'
+import { t as translateNow, useT } from '@admin/i18n'
 import { relativeIso } from './reviewFormat'
 import styles from './BranchReviewPage.module.css'
 
@@ -30,6 +31,7 @@ function submitOnCmdEnter(event: KeyboardEvent<HTMLTextAreaElement>, submit: () 
 }
 
 export function ReviewThread({ title, comments, me, placeholder, onPost, testId }: ReviewThreadProps) {
+  const t = useT()
   const [text, setText] = useState('')
   const [focused, setFocused] = useState(false)
   const [posting, setPosting] = useState(false)
@@ -45,7 +47,7 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
       setFocused(false)
     } catch (err) {
       console.error('[branch-review] comment failed:', err)
-      pushToast({ kind: 'error', title: 'Could not post the comment', body: getErrorMessage(err, 'Unknown review error') })
+      pushToast({ kind: 'error', title: translateNow('branch.review.commentPostFailed'), body: getErrorMessage(err, translateNow('branch.review.unknownReviewError')) })
     } finally {
       setPosting(false)
     }
@@ -57,7 +59,9 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
       <div className={styles.threadHead}>
         <span className={styles.threadTitle}>{title}</span>
         <span className={styles.spacer} />
-        <span className={styles.threadCount}>{count === 0 ? 'No comments' : `${count} ${count === 1 ? 'comment' : 'comments'}`}</span>
+        <span className={styles.threadCount}>
+          {count === 0 ? t('branch.review.noComments') : t('branch.counts.comments', { count })}
+        </span>
       </div>
       {count > 0 && (
         <div className={styles.threadItems}>
@@ -68,7 +72,7 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
               </span>
               <div>
                 <div className={styles.threadItemHead}>
-                  <strong>{comment.author?.displayName ?? 'Removed user'}</strong>
+                  <strong>{comment.author?.displayName ?? t('branch.review.removedUser')}</strong>
                   <span>{relativeIso(comment.createdAt)}</span>
                 </div>
                 <p className={styles.threadItemText}>{comment.body}</p>
@@ -97,7 +101,7 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
         </div>
         {expanded && (
           <div className={styles.threadComposerActions}>
-            <span className={styles.threadComposerHint}>Enter with Cmd or Ctrl posts</span>
+            <span className={styles.threadComposerHint}>{t('branch.review.composerHint')}</span>
             <span className={styles.spacer} />
             <Button
               variant="ghost"
@@ -109,7 +113,7 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
                 setFocused(false)
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               variant="secondary"
@@ -121,7 +125,7 @@ export function ReviewThread({ title, comments, me, placeholder, onPost, testId 
               onClick={() => { void submit() }}
               data-testid={`${testId}-submit`}
             >
-              Comment
+              {t('branch.review.commentSubmit')}
             </Button>
           </div>
         )}

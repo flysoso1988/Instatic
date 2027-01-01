@@ -4,6 +4,7 @@ import { ChevronDownIcon } from 'pixel-art-icons/icons/chevron-down'
 import { Button } from '@ui/components/Button'
 import { ContextMenu, ContextMenuItem } from '@ui/components/ContextMenu'
 import { cn } from '@ui/cn'
+import { useT } from '@admin/i18n'
 import toolbarStyles from '@site/toolbar/Toolbar.module.css'
 import type { AdminNavEntry } from './navEntry'
 
@@ -24,6 +25,7 @@ interface AdminNavMoreMenuProps {
  * needed; with nothing to show it is invisible and out of the tab order.
  */
 export function AdminNavMoreMenu({ triggerRef, entries, left, onNavigate }: AdminNavMoreMenuProps) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const needed = entries.length > 0
   const holdsActiveSection = entries.some((entry) => entry.active)
@@ -45,13 +47,13 @@ export function AdminNavMoreMenu({ triggerRef, entries, left, onNavigate }: Admi
         data-testid="admin-nav-more"
         onClick={() => setOpen((current) => !current)}
       >
-        <span>More</span>
+        <span>{t('nav.more')}</span>
         {badge}
         <ChevronDownIcon size={10} aria-hidden="true" />
       </Button>
       {open && needed && typeof document !== 'undefined' && createPortal(
         <ContextMenu
-          ariaLabel="More admin sections"
+          ariaLabel={t('nav.moreSections')}
           onClose={() => setOpen(false)}
           anchorRef={triggerRef}
           side="bottom"

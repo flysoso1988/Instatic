@@ -28,7 +28,7 @@ export interface SiteExplorerTreeItem<TTarget> {
 
 export interface SiteExplorerItemPreview {
   page: Page
-  kindLabel: 'Page' | 'Template' | 'Component'
+  kindLabel: string
 }
 
 export interface SiteExplorerTreeFolder {

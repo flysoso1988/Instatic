@@ -8,6 +8,7 @@
 import { Skeleton } from '@ui/components/Skeleton'
 import { cn } from '@ui/cn'
 import { TileGrid } from './PackageTiles'
+import { useT } from '@admin/i18n'
 import tileStyles from './PackageTiles.module.css'
 import resultStyles from './ResultsView.module.css'
 import styles from './PackageSkeletons.module.css'
@@ -42,8 +43,9 @@ function ResultSkeleton({ index }: { index: number }) {
 
 /** Placeholder result tiles, shaped like the ones that replace them. */
 export function ResultsSkeleton({ count = 5 }: { count?: number }) {
+  const t = useT()
   return (
-    <div role="status" aria-busy="true" aria-label="Searching the registry">
+    <div role="status" aria-busy="true" aria-label={t('site.dependencies.searchingRegistry')}>
       <TileGrid>
         {Array.from({ length: count }, (_, index) => (
           <ResultSkeleton key={`result-skeleton-${index}`} index={index} />
@@ -55,8 +57,9 @@ export function ResultsSkeleton({ count = 5 }: { count?: number }) {
 
 /** Placeholder package page: hero, badges, stat tiles, body. */
 export function PackageDetailSkeleton() {
+  const t = useT()
   return (
-    <div className={styles.detail} role="status" aria-busy="true" aria-label="Loading package">
+    <div className={styles.detail} role="status" aria-busy="true" aria-label={t('site.dependencies.loadingPackage')}>
       <div className={styles.hero}>
         {/* Same 40px square as `Monogram size="lg"`. */}
         <Skeleton width={40} height={40} radius="var(--radius)" />

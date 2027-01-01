@@ -1979,8 +1979,8 @@ describe('ContentPage', () => {
   it('uses the content publish button as the single published-state indicator', () => {
     const src = readFileSync(join(process.cwd(), 'src/admin/pages/content/components/ContentToolbar/ContentToolbar.tsx'), 'utf8')
 
-    expect(src).toContain("'Retry publish'")
-    expect(src).toContain("'Published'")
+    expect(src).toContain("'content.toolbar.publish.retry'")
+    expect(src).toContain("'content.toolbar.publish.published'")
     expect(src).toContain('isCleanPublished ? null : statusText}')
     expect(src).toContain('publishDisabled={!selectedEntry || !canPublish || isPublishing || isCleanPublished || branchGate.onBranch}')
     expect(src).not.toContain("'Live'")

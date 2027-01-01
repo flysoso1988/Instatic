@@ -1,12 +1,13 @@
+import { t as translateNow } from '@admin/i18n'
 import type { AccessRule } from '@core/members'
 
 /** One short line naming who may open something, for a marker or a tooltip. */
 export function describeAccessRule(rule: AccessRule): string {
-  if (rule.level === 'public') return 'Anyone'
-  if (rule.level === 'members') return 'Signed-in members only'
+  if (rule.level === 'public') return translateNow('shared.accessRule.describeAnyone')
+  if (rule.level === 'members') return translateNow('shared.accessRule.describeMembers')
   return rule.tags.length === 1
-    ? `Members with the tag ${rule.tags[0]}`
-    : `Members with one of the tags ${rule.tags.join(', ')}`
+    ? translateNow('shared.accessRule.describeTagOne', { tag: rule.tags[0] ?? '' })
+    : translateNow('shared.accessRule.describeTagMany', { tags: rule.tags.join(', ') })
 }
 
 /** A rule is ready to save once a tag rule names at least one tag. */

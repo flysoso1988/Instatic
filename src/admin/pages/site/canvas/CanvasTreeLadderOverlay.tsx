@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@admin/i18n'
 import type { StyleRuleRegistry } from '@core/page-tree'
 import type { VisualComponent } from '@core/visualComponents'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
@@ -53,6 +54,7 @@ export function useCanvasTreeLadderOverlay({
   hoveredNodeId,
   hoveredBreakpointOrigin,
 }: UseCanvasTreeLadderOverlayArgs): CanvasTreeLadderOverlayResult {
+  const t = useT()
   const activePage = useEditorStore(selectActiveCanvasPage)
   const styleRules = useEditorStore((s) => s.site?.styleRules ?? EMPTY_STYLE_RULES)
   const visualComponents = useEditorStore((s) => s.site?.visualComponents ?? EMPTY_VISUAL_COMPONENTS)
@@ -301,7 +303,7 @@ export function useCanvasTreeLadderOverlay({
     <div
       ref={treeLadderRef}
       role="group"
-      aria-label="Select canvas element from tree"
+      aria-label={t('site.canvas.treeLadder.overlayAria')}
       className={styles.treeLadder}
       data-canvas-tree-ladder="true"
       data-canvas-tree-ladder-mode={portalMode}

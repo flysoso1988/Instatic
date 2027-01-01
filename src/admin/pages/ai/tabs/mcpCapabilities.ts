@@ -2,30 +2,36 @@ import type { CmsCurrentUser } from '@core/persistence'
 import type { CoreCapability } from '@core/capabilities'
 import { hasCapability } from '@admin/access'
 import type { CapabilityPickerGroup } from '@admin/shared/CapabilityPicker'
+import type { TFunction, TranslationKey } from '@admin/i18n'
 
-export const MCP_CAPABILITY_GROUPS: readonly CapabilityPickerGroup[] = [
+interface McpCapabilityGroupDefinition {
+  titleKey: TranslationKey
+  capabilities: readonly CoreCapability[]
+}
+
+export const MCP_CAPABILITY_GROUPS: readonly McpCapabilityGroupDefinition[] = [
   {
-    title: 'Read',
+    titleKey: 'ai.mcp.capabilities.groups.read',
     capabilities: ['site.read', 'content.manage', 'data.custom.tables.read', 'data.system.tables.read', 'media.read'],
   },
   {
-    title: 'Allow writes',
+    titleKey: 'ai.mcp.capabilities.groups.allowWrites',
     capabilities: ['ai.tools.write'],
   },
   {
-    title: 'Site editing',
+    titleKey: 'ai.mcp.capabilities.groups.siteEditing',
     capabilities: ['site.structure.edit', 'site.content.edit', 'site.style.edit'],
   },
   {
-    title: 'Pages',
+    titleKey: 'ai.mcp.capabilities.groups.pages',
     capabilities: ['pages.edit', 'pages.publish'],
   },
   {
-    title: 'Content',
+    titleKey: 'ai.mcp.capabilities.groups.content',
     capabilities: ['content.create', 'content.edit.own', 'content.edit.any', 'content.publish.own', 'content.publish.any'],
   },
   {
-    title: 'Media',
+    titleKey: 'ai.mcp.capabilities.groups.media',
     capabilities: ['media.write', 'media.replace', 'media.delete'],
   },
 ]
@@ -34,10 +40,11 @@ const READ_CAPABILITIES = new Set<CoreCapability>(MCP_CAPABILITY_GROUPS[0].capab
 
 export function availableMcpCapabilityGroups(
   currentUser: CmsCurrentUser | null,
+  t: TFunction,
 ): CapabilityPickerGroup[] {
   return MCP_CAPABILITY_GROUPS
     .map((group) => ({
-      title: group.title,
+      title: t(group.titleKey),
       capabilities: group.capabilities.filter(
         (capability) => !currentUser || hasCapability(currentUser, capability),
       ),

@@ -28,6 +28,7 @@
  *   4. Re-run the architecture test: bun test src/__tests__/architecture/keybindings-registry-single-source.test.ts
  */
 
+import type { TranslationKey } from '@admin/i18n'
 import type { CommandId, CommandShortcut } from './types'
 
 // ─── Key event shape ──────────────────────────────────────────────────────────
@@ -53,6 +54,8 @@ export interface KeybindingDefinition {
   commandId: CommandId
   /** Fallback display title used in the help screen when no command matches commandId. */
   displayName?: string
+  /** Translation key for the fallback display title; resolves for the active locale. */
+  displayNameKey?: TranslationKey
   /** Human-readable shortcut labels rendered in the UI and help screen. */
   shortcut: CommandShortcut
   /**
@@ -104,7 +107,7 @@ export const KEYBINDINGS: ReadonlyArray<KeybindingDefinition> = [
 
   {
     commandId: 'spotlight.open',
-    displayName: 'Open Command Spotlight',
+    displayNameKey: 'spotlight.keybindings.openSpotlight',
     shortcut: { mac: '⌘K', win: 'Ctrl+K' },
     match: (e) => (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k',
     scope: 'global',

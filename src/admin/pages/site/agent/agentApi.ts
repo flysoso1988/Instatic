@@ -14,6 +14,7 @@ import { nanoid } from 'nanoid'
 import { INTERRUPTED_TOOL_RESULT_ERROR, aiToolError } from '@core/ai'
 import { Type, type Static } from '@core/utils/typeboxHelpers'
 import { apiRequest, isAbortError } from '@core/http'
+import { t as translateNow } from '@admin/i18n'
 import {
   AI_CONVERSATIONS_PATH,
   AI_DEFAULTS_PATH,
@@ -182,7 +183,7 @@ export async function createConversationForScope(
     method: 'POST',
     body: { scope, credentialId, modelId },
     schema: CreatedConversationEnvelopeSchema,
-    fallbackMessage: 'Conversation create failed',
+    fallbackMessage: translateNow('site.agent.conversationCreateFailed'),
     signal,
   })
   return body.conversation

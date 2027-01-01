@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { isAbortError } from '@core/http'
 import { validateCmsRuntimeScripts } from '@core/persistence'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow } from '@admin/i18n'
 import { normalizeSiteRuntimeConfig } from '@core/site-runtime'
 import type { SiteRuntimeDiagnostic } from '@core/site-runtime'
 import { useEditorStore } from '@site/store/store'
@@ -61,7 +62,7 @@ export function useRuntimeScriptDiagnostics(): RuntimeScriptValidationState {
       setValidation({
         status: 'unavailable',
         diagnostics: [],
-        errorMessage: getErrorMessage(err, 'Code validation is temporarily unavailable.'),
+        errorMessage: getErrorMessage(err, translateNow('site.notices.runtime.validationUnavailable')),
       })
     }
   })

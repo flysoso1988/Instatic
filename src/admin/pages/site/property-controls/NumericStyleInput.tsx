@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { Input, InputStepper } from '@ui/components/Input'
+import { useT } from '@admin/i18n'
 
 interface NumericStyleProps extends ComponentProps<typeof Input> {
   onAdjust?: (value: string) => void
@@ -12,6 +13,7 @@ interface NumericStyleProps extends ComponentProps<typeof Input> {
 
 /** Preserve authored CSS units. Keywords, token references and expressions remain text-editable. */
 export function NumericStyleInput({ onAdjust, onScrubPreview, onClearPreview, value, placeholder, increment = 1, defaultUnit = '', showStepper = true, min, max, ...props }: NumericStyleProps) {
+  const t = useT()
   const [preview, setPreview] = useState<string | null>(null)
   const gesture = useRef<{ x: number; id: number; start: string; result: string | null; clear?: () => void } | null>(null)
   useEffect(() => () => { gesture.current?.clear?.() }, [])
@@ -70,8 +72,11 @@ export function NumericStyleInput({ onAdjust, onScrubPreview, onClearPreview, va
       } else props.onKeyDown?.(event)
     }}
     trailingSlot={showStepper ? (
-      <InputStepper label={props['aria-label'] ?? 'value'} hidden={!adjustable}
-        onStep={(steps) => onAdjust(adjust(source, steps))} />
+      <InputStepper
+        label={props['aria-label'] ?? t('site.propertyControls.numericInput.valueFallback')}
+        hidden={!adjustable}
+        onStep={(steps) => onAdjust(adjust(source, steps))}
+      />
     ) : undefined}
   />
 }

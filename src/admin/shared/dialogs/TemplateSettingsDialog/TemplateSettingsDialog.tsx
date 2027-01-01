@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useT, type TFunction, type TranslationKey } from '@admin/i18n'
 import { useAsyncResource } from '@admin/lib/useAsyncResource'
 import type { Page, PageSeo, PageTemplateConfig, TemplateTarget } from '@core/page-tree'
 import {
@@ -30,11 +31,10 @@ export interface TemplateSettingsPayload {
 type SettingsTab = 'template' | 'search' | 'head'
 
 /** What a template's head settings mean, per target kind. */
-const SEO_NOTES: Record<TemplateTarget['kind'], string> = {
-  everywhere: 'Defaults for pages and entries using this template. For a title with a suffix, enter {page.title} | {site.name}. A page can override individual fields.',
-  postTypes:
-    'A pattern for every entry this template shows. Use {currentEntry.title}-style tokens for per-entry text. An entry\'s own SEO title and description win; a canonical without a token becomes each entry\'s own address; robots and other fixed values apply to every entry.',
-  notFound: 'The head of the page visitors get for an address that does not exist.',
+const SEO_NOTES: Record<TemplateTarget['kind'], TranslationKey> = {
+  everywhere: 'shared.templateSettings.seoNoteEverywhere',
+  postTypes: 'shared.templateSettings.seoNotePostTypes',
+  notFound: 'shared.templateSettings.seoNoteNotFound',
 }
 
 interface TemplateSettingsDialogProps {
@@ -46,29 +46,31 @@ interface TemplateSettingsDialogProps {
   onSave: (payload: TemplateSettingsPayload) => void
 }
 
-const FALLBACK_COLLECTIONS: DataTable[] = [{
-  id: 'posts',
-  name: 'Posts',
-  slug: 'posts',
-  kind: 'postType',
-  routeBase: '/posts',
-  singularLabel: 'Post',
-  pluralLabel: 'Posts',
-  primaryFieldId: 'title',
-  system: false,
-  fields: [],
-  createdByUserId: null,
-  updatedByUserId: null,
-  createdAt: '',
-  updatedAt: '',
-}]
+function fallbackCollections(t: TFunction): DataTable[] {
+  return [{
+    id: 'posts',
+    name: t('shared.templateSettings.fallbackPostsName'),
+    slug: 'posts',
+    kind: 'postType',
+    routeBase: '/posts',
+    singularLabel: t('shared.templateSettings.fallbackPostsSingular'),
+    pluralLabel: t('shared.templateSettings.fallbackPostsName'),
+    primaryFieldId: 'title',
+    system: false,
+    fields: [],
+    createdByUserId: null,
+    updatedByUserId: null,
+    createdAt: '',
+    updatedAt: '',
+  }]
+}
 
 const FORM_ID = 'template-settings-form'
 
-const TARGET_KIND_OPTIONS = [
-  { value: 'everywhere', label: 'Everywhere' },
-  { value: 'postTypes', label: 'Post types' },
-  { value: 'notFound', label: 'Not found (404)' },
+const TARGET_KIND_OPTIONS: Array<{ value: TemplateTarget['kind']; labelKey: TranslationKey }> = [
+  { value: 'everywhere', labelKey: 'shared.templateSettings.targetEverywhere' },
+  { value: 'postTypes', labelKey: 'shared.templateSettings.targetPostTypes' },
+  { value: 'notFound', labelKey: 'shared.templateSettings.targetNotFound' },
 ]
 
 export function TemplateSettingsDialog({
@@ -79,6 +81,11 @@ export function TemplateSettingsDialog({
   onCancel,
   onSave,
 }: TemplateSettingsDialogProps) {
+  const t = useT()
+  const targetKindOptions = TARGET_KIND_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
   const initialTarget = page.template?.target
   const [title, setTitle] = useState(page.title)
   const [slug, setSlug] = useState(page.slug)
@@ -96,13 +103,14 @@ export function TemplateSettingsDialog({
   const { data: loadedCollections } = useAsyncResource(
     async () => {
       const allTables = await listCmsDataTables()
-      const routable = allTables.filter((t) => t.routeBase.trim() !== '')
-      return routable.length > 0 ? routable : FALLBACK_COLLECTIONS
+      return allTables.filter((table) => table.routeBase.trim() !== '')
     },
     [],
     { swallowErrors: true },
   )
-  const collections: DataTable[] = loadedCollections ?? FALLBACK_COLLECTIONS
+  const collections: DataTable[] = loadedCollections && loadedCollections.length > 0
+    ? loadedCollections
+    : fallbackCollections(t)
   const inputRef = useRef<HTMLInputElement>(null)
   const nameInputId = useId()
   const slugInputId = useId()
@@ -116,7 +124,7 @@ export function TemplateSettingsDialog({
   const priorityInvalid = !Number.isFinite(priorityNumber)
   const postTypesEmpty = targetKind === 'postTypes' && selectedSlugs.length === 0
 
-  const seoNote = SEO_NOTES[targetKind]
+  const seoNote = t(SEO_NOTES[targetKind])
   const seoProblem = pageSeoProblem(seo)
 
   const saveDisabled = !trimmedTitle
@@ -159,14 +167,14 @@ export function TemplateSettingsDialog({
     <Dialog
       open
       onClose={onCancel}
-      title="Template settings"
+      title={t('shared.templateSettings.title')}
       size="xl"
       initialFocusRef={inputRef}
       footer={
         <>
           {seoProblem && <p role="alert" className={dialogStyles.errorText}>{seoProblem}</p>}
           <Button variant="secondary" size="sm" type="button" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -175,21 +183,21 @@ export function TemplateSettingsDialog({
             form={FORM_ID}
             disabled={saveDisabled}
           >
-            Save
+            {t('common.save')}
           </Button>
         </>
       }
     >
       <form id={FORM_ID} className={dialogStyles.form} onSubmit={handleSubmit}>
         <Tabs value={tab} onChange={setTab}>
-          <TabList ariaLabel="Template settings sections">
-            <Tab value="template"><LayoutSolidIcon size={14} aria-hidden="true" />Template</Tab>
+          <TabList ariaLabel={t('shared.templateSettings.sectionsAria')}>
+            <Tab value="template"><LayoutSolidIcon size={14} aria-hidden="true" />{t('shared.templateSettings.tabTemplate')}</Tab>
             <PageSeoTabs />
           </TabList>
           <TabPanel value="template" keepMounted>
             <div className={dialogStyles.form}>
               <div className={dialogStyles.field}>
-                <label htmlFor={nameInputId} className={dialogStyles.label}>Name</label>
+                <label htmlFor={nameInputId} className={dialogStyles.label}>{t('shared.fields.name')}</label>
                 <Input
                   id={nameInputId}
                   ref={inputRef}
@@ -202,7 +210,7 @@ export function TemplateSettingsDialog({
               </div>
 
               <div className={dialogStyles.field}>
-                <label htmlFor={slugInputId} className={dialogStyles.label}>Slug</label>
+                <label htmlFor={slugInputId} className={dialogStyles.label}>{t('shared.fields.slug')}</label>
                 <Input
                   id={slugInputId}
                   fieldSize="sm"
@@ -218,20 +226,20 @@ export function TemplateSettingsDialog({
               </div>
 
               <div className={dialogStyles.field}>
-                <label htmlFor={targetSelectId} className={dialogStyles.label}>Applies to</label>
+                <label htmlFor={targetSelectId} className={dialogStyles.label}>{t('shared.templateSettings.appliesTo')}</label>
                 <Select
                   id={targetSelectId}
-                  aria-label="Applies to"
+                  aria-label={t('shared.templateSettings.appliesTo')}
                   fieldSize="sm"
                   value={targetKind}
                   onChange={(event) => setTargetKind(event.target.value as TemplateTarget['kind'])}
-                  options={TARGET_KIND_OPTIONS}
+                  options={targetKindOptions}
                 />
               </div>
 
               {targetKind === 'postTypes' && (
                 <div className={dialogStyles.field}>
-                  <span className={dialogStyles.label}>Post types</span>
+                  <span className={dialogStyles.label}>{t('shared.templateSettings.postTypes')}</span>
                   {collections.map((collection) => (
                     <label key={collection.slug} className={dialogStyles.checkboxRow}>
                       <Checkbox
@@ -243,16 +251,16 @@ export function TemplateSettingsDialog({
                     </label>
                   ))}
                   {postTypesEmpty && (
-                    <p role="alert" className={dialogStyles.errorText}>Select at least one post type.</p>
+                    <p role="alert" className={dialogStyles.errorText}>{t('shared.templateSettings.selectPostType')}</p>
                   )}
                 </div>
               )}
 
               <div className={dialogStyles.field}>
-                <label htmlFor={priorityInputId} className={dialogStyles.label}>Priority</label>
+                <label htmlFor={priorityInputId} className={dialogStyles.label}>{t('shared.fields.priority')}</label>
                 <Input
                   id={priorityInputId}
-                  aria-label="Priority"
+                  aria-label={t('shared.fields.priority')}
                   fieldSize="sm"
                   type="number"
                   value={priority}

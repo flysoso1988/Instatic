@@ -5,6 +5,7 @@
  * convert raw CMS values into the strings the UI shows.
  */
 import type { CmsCurrentUser } from '@core/persistence'
+import { t as translateNow, type TFunction, type TranslationKey } from '@admin/i18n'
 import type { Tab } from '../types'
 
 export function isOwnerUser(user: CmsCurrentUser): boolean {
@@ -12,21 +13,23 @@ export function isOwnerUser(user: CmsCurrentUser): boolean {
 }
 
 export function statusLabel(status: CmsCurrentUser['status']): string {
-  return status === 'active' ? 'Active' : 'Suspended'
+  return status === 'active'
+    ? translateNow('users.status.active')
+    : translateNow('users.status.suspended')
 }
 
-export function formatDateTime(value: string | null): string {
-  return value ? new Date(value).toLocaleString() : 'Never'
+export function formatCapabilitySummary(capabilities: string[], t: TFunction): string {
+  if (capabilities.length === 0) return t('users.format.noCapabilities')
+  return t('users.format.capabilityCount', { count: capabilities.length })
 }
 
-export function formatCapabilitySummary(capabilities: string[]): string {
-  if (capabilities.length === 0) return 'No admin capabilities'
-  const capabilityLabel = capabilities.length === 1 ? 'capability' : 'capabilities'
-  return `${capabilities.length} ${capabilityLabel}`
+const TAB_LABEL_KEYS: Record<Tab, TranslationKey> = {
+  users: 'users.tabs.users',
+  members: 'users.tabs.members',
+  roles: 'users.tabs.roles',
+  audit: 'users.tabs.audit',
 }
 
-export function tabLabel(tab: Tab): string {
-  if (tab === 'users') return 'Admin users'
-  if (tab === 'members') return 'Site members'
-  return tab === 'roles' ? 'Roles' : 'Audit'
+export function tabLabel(tab: Tab, t: TFunction): string {
+  return t(TAB_LABEL_KEYS[tab])
 }

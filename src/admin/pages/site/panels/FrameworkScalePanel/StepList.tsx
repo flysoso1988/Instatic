@@ -3,6 +3,7 @@ import { MinusIcon } from 'pixel-art-icons/icons/minus'
 import { PlusIcon } from 'pixel-art-icons/icons/plus'
 import { declarationFromStep, type FluidScaleStep } from '@core/framework'
 import type { resolveFrameworkPreferences } from '@core/framework'
+import { useT } from '@admin/i18n'
 import type { GeneratorShape, GroupShape, ScaleAdapter } from './adapter'
 import styles from './StepList.module.css'
 
@@ -44,6 +45,7 @@ export function StepList<G extends GroupShape, C extends GeneratorShape>({
   onRemoveFirstStep,
   onRemoveLastStep,
 }: StepListProps<G, C>) {
+  const t = useT()
   return (
     <div className={styles.stepList}>
       <div className={styles.stepListHeader}>
@@ -51,17 +53,17 @@ export function StepList<G extends GroupShape, C extends GeneratorShape>({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label="Add step before"
+          aria-label={t('site.framework.scale.addStepBefore')}
           onClick={onPrependStep}
         >
           <PlusIcon size={12} />
         </Button>
-        <span className={styles.stepListHeaderLabel}>Steps</span>
+        <span className={styles.stepListHeaderLabel}>{t('site.framework.scale.steps')}</span>
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label="Remove first step"
+          aria-label={t('site.framework.scale.removeFirstStep')}
           disabled={stepLabels.length <= 1}
           onClick={onRemoveFirstStep}
         >
@@ -95,7 +97,7 @@ export function StepList<G extends GroupShape, C extends GeneratorShape>({
                   size="xs"
                   className={styles.stepName}
                   tooltip={tooltip}
-                  aria-label={`Copy ${variableName}`}
+                  aria-label={t('site.framework.scale.copyVariable', { variable: variableName })}
                   onClick={() => copyToClipboard(`var(${variableName})`)}
                 >
                   {variableName}
@@ -134,7 +136,7 @@ export function StepList<G extends GroupShape, C extends GeneratorShape>({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label="Add step after"
+          aria-label={t('site.framework.scale.addStepAfter')}
           onClick={onAppendStep}
         >
           <PlusIcon size={12} />
@@ -143,7 +145,7 @@ export function StepList<G extends GroupShape, C extends GeneratorShape>({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label="Remove last step"
+          aria-label={t('site.framework.scale.removeLastStep')}
           disabled={stepLabels.length <= 1}
           onClick={onRemoveLastStep}
         >

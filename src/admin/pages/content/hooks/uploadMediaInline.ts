@@ -13,6 +13,7 @@
  * the asset's `publicPath`.
  */
 
+import { t as translateNow } from '@admin/i18n'
 import { normalizeCmsMediaAsset } from '@core/persistence/cmsMedia'
 import { CmsMediaAssetEnvelopeSchema } from '@core/persistence/responseSchemas'
 import type { CmsMediaAsset } from '@core/persistence'
@@ -55,12 +56,14 @@ export async function uploadMediaInline({ file, onProgress, signal }: UploadOpti
     xhr.onload = () => {
       signal?.removeEventListener('abort', abortListener)
       if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(extractError(xhr) ?? `Upload failed with ${xhr.status}`))
+        reject(new Error(
+          extractError(xhr) ?? translateNow('content.errors.uploadFailedStatus', { status: xhr.status }),
+        ))
         return
       }
       const data = xhr.response as unknown
       if (!compiledCheck(CmsMediaAssetEnvelopeSchema, data)) {
-        reject(new Error('Server response did not match the expected shape'))
+        reject(new Error(translateNow('content.errors.badResponse')))
         return
       }
       const wire = (data as { asset: Parameters<typeof normalizeCmsMediaAsset>[0] }).asset
@@ -69,7 +72,7 @@ export async function uploadMediaInline({ file, onProgress, signal }: UploadOpti
 
     xhr.onerror = () => {
       signal?.removeEventListener('abort', abortListener)
-      reject(new Error('Upload network error'))
+      reject(new Error(translateNow('content.errors.uploadNetwork')))
     }
 
     xhr.onabort = () => {

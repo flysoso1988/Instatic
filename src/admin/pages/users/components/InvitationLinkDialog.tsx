@@ -4,6 +4,7 @@
  * inviting the same address once more makes a fresh one.
  */
 import { useId, useRef, useState } from 'react'
+import { useT } from '@admin/i18n'
 import dialogStyles from '@admin/shared/dialogs/SiteCreateDialog/SiteCreateDialog.module.css'
 import { Button } from '@ui/components/Button'
 import { Dialog } from '@ui/components/Dialog'
@@ -12,6 +13,7 @@ import { CopySolidIcon } from 'pixel-art-icons/icons/copy-solid'
 import styles from '../UsersPage.module.css'
 
 export function InvitationLinkDialog({ email, link, onClose }: { email: string; link: string; onClose: () => void }) {
+  const t = useT()
   const inputRef = useRef<HTMLInputElement>(null)
   const linkId = useId()
   const [copied, setCopied] = useState(false)
@@ -30,14 +32,16 @@ export function InvitationLinkDialog({ email, link, onClose }: { email: string; 
     <Dialog
       open
       onClose={onClose}
-      title="Invitation link"
+      title={t('users.invitationLink.title')}
       size="sm"
       initialFocusRef={inputRef}
-      footer={<Button variant="primary" size="sm" type="button" onClick={onClose}>Done</Button>}
+      footer={<Button variant="primary" size="sm" type="button" onClick={onClose}>{t('common.done')}</Button>}
     >
       <div className={dialogStyles.form}>
         <div className={dialogStyles.field}>
-          <label htmlFor={linkId} className={dialogStyles.label}>Link for {email}</label>
+          <label htmlFor={linkId} className={dialogStyles.label}>
+            {t('users.invitationLink.linkFor', { email })}
+          </label>
           <div className={styles.linkRow}>
             <Input
               id={linkId}
@@ -50,14 +54,15 @@ export function InvitationLinkDialog({ email, link, onClose }: { email: string; 
             />
             <Button type="button" variant="secondary" size="sm" onClick={() => void copy()}>
               <CopySolidIcon size={12} aria-hidden="true" />
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? t('users.shared.copied') : t('users.shared.copy')}
             </Button>
           </div>
-          <p className={dialogStyles.hint} role="status">{copied ? 'Copied to the clipboard.' : ''}</p>
+          <p className={dialogStyles.hint} role="status">
+            {copied ? t('users.invitationLink.copiedToClipboard') : ''}
+          </p>
         </div>
         <p className={dialogStyles.hint}>
-          No email was sent. Give this link to {email} yourself. Whoever opens it chooses the password for this
-          account, so send it only to them. It works once, lasts 7 days, and is not shown again.
+          {t('users.invitationLink.hint', { email })}
         </p>
       </div>
     </Dialog>

@@ -7,16 +7,17 @@
  */
 
 import type { Command } from '../types'
+import { defineCommand } from '../localize'
 
 const PREVIEW_CAPABILITY = 'site.read'
 
 export function getPreviewCommands(): Command[] {
   return [
     // ── Toggle preview ───────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.toggle',
-      title: 'Toggle preview',
-      subtitle: 'Switch between edit and preview mode',
+      titleKey: 'spotlight.commands.preview.toggle.title',
+      subtitleKey: 'spotlight.commands.preview.toggle.subtitle',
       group: 'preview',
       iconName: 'eye-solid',
       keywords: ['preview', 'toggle', 'view', 'live', 'read-only'],
@@ -36,13 +37,13 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] togglePreview failed:', err)
         }
       },
-    },
+    }),
 
     // ── Select mode ──────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.modeSelect',
-      title: 'Switch to Select mode',
-      subtitle: 'Use the pointer to select and edit layers',
+      titleKey: 'spotlight.commands.preview.modeSelect.title',
+      subtitleKey: 'spotlight.commands.preview.modeSelect.subtitle',
       group: 'preview',
       iconName: 'pointer-solid',
       keywords: ['mode', 'select', 'pointer', 'cursor', 'canvas'],
@@ -57,13 +58,13 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] setCanvasMode select failed:', err)
         }
       },
-    },
+    }),
 
     // ── Pan mode ─────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.modePan',
-      title: 'Switch to Pan mode',
-      subtitle: 'Use the hand tool to pan the canvas',
+      titleKey: 'spotlight.commands.preview.modePan.title',
+      subtitleKey: 'spotlight.commands.preview.modePan.subtitle',
       group: 'preview',
       iconName: 'hand-grab-solid',
       keywords: ['mode', 'pan', 'hand', 'drag', 'canvas', 'scroll'],
@@ -78,13 +79,13 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] setCanvasMode pan failed:', err)
         }
       },
-    },
+    }),
 
     // ── Zoom in ──────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.zoomIn',
-      title: 'Zoom in',
-      subtitle: 'Increase canvas zoom level',
+      titleKey: 'spotlight.commands.preview.zoomIn.title',
+      subtitleKey: 'spotlight.commands.preview.zoomIn.subtitle',
       group: 'preview',
       iconName: 'plus',
       keywords: ['zoom', 'in', 'enlarge', 'magnify', 'canvas'],
@@ -100,13 +101,13 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] zoomIn failed:', err)
         }
       },
-    },
+    }),
 
     // ── Zoom out ─────────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.zoomOut',
-      title: 'Zoom out',
-      subtitle: 'Decrease canvas zoom level',
+      titleKey: 'spotlight.commands.preview.zoomOut.title',
+      subtitleKey: 'spotlight.commands.preview.zoomOut.subtitle',
       group: 'preview',
       iconName: 'proportions-solid',
       keywords: ['zoom', 'out', 'shrink', 'canvas'],
@@ -122,13 +123,13 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] zoomOut failed:', err)
         }
       },
-    },
+    }),
 
     // ── Reset zoom ───────────────────────────────────────────────────────────
-    {
+    defineCommand({
       id: 'preview.zoomReset',
-      title: 'Reset zoom to 100%',
-      subtitle: 'Reset the canvas to 1:1 zoom',
+      titleKey: 'spotlight.commands.preview.zoomReset.title',
+      subtitleKey: 'spotlight.commands.preview.zoomReset.subtitle',
       group: 'preview',
       iconName: 'laptop-solid',
       keywords: ['zoom', 'reset', '100%', 'actual size', 'canvas'],
@@ -144,6 +145,6 @@ export function getPreviewCommands(): Command[] {
           console.error('[spotlight] setZoom reset failed:', err)
         }
       },
-    },
+    }),
   ]
 }

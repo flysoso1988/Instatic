@@ -1,4 +1,5 @@
 import { isUserVisibleClass, styleRuleSelector } from '@core/page-tree'
+import { t as translateNow } from '@admin/i18n'
 import type { StyleRule, SiteDocument } from '@core/page-tree'
 
 export function getReusableClasses(classes: Record<string, StyleRule>): StyleRule[] {
@@ -33,8 +34,8 @@ export function buildSelectorUsageMap(site: SiteDocument | null): Map<string, nu
 }
 
 export function formatSelectorUsage(count: number): string {
-  if (count === 0) return 'Unused'
-  return count === 1 ? 'Used 1 time' : `Used ${count} times`
+  if (count === 0) return translateNow('site.selectors.usage.unused')
+  return translateNow('site.selectors.usage.used', { count })
 }
 
 /**
@@ -118,7 +119,7 @@ export function resolveSelectorUsage(
 ): SelectorUsage {
   if (cls.kind === 'ambient') {
     const dead = isAmbientSelectorProvablyDead(cls, classTokenUsage)
-    return { label: dead ? 'Unused' : null, unused: dead }
+    return { label: dead ? translateNow('site.selectors.usage.unused') : null, unused: dead }
   }
   const count = usageById.get(cls.id) ?? 0
   return { label: formatSelectorUsage(count), unused: count === 0 }
@@ -197,10 +198,12 @@ export function getSelectorStyleSummary(cls: StyleRule): string {
     Object.values(styles).some(hasStyleValue),
   ).length
 
-  if (propCount === 0 && contextCount === 0) return 'No styles'
-  if (contextCount === 0) return propCount === 1 ? '1 prop' : `${propCount} props`
-  const propsLabel = propCount === 1 ? '1 prop' : `${propCount} props`
-  const ctxLabel = contextCount === 1 ? '1 context' : `${contextCount} contexts`
+  if (propCount === 0 && contextCount === 0) return translateNow('site.selectors.summary.noStyles')
+  if (contextCount === 0) {
+    return translateNow('site.selectors.summary.props', { count: propCount })
+  }
+  const propsLabel = translateNow('site.selectors.summary.props', { count: propCount })
+  const ctxLabel = translateNow('site.selectors.summary.contexts', { count: contextCount })
   return `${propsLabel} · ${ctxLabel}`
 }
 

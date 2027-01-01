@@ -9,13 +9,14 @@
 
 import type { Scope, Command } from '../types'
 import { pluginPagesProvider } from '../providers/pluginPagesProvider'
+import { defineCommand } from '../localize'
 
 function getPluginsScopeCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'plugins.install',
-      title: 'Install plugin…',
-      subtitle: 'Upload a plugin package (.zip)',
+      titleKey: 'spotlight.scopes.plugins.commands.install.title',
+      subtitleKey: 'spotlight.scopes.plugins.commands.install.subtitle',
       group: 'plugins',
       iconName: 'download-solid',
       keywords: ['install', 'add', 'plugin', 'package', 'zip'],
@@ -24,11 +25,11 @@ function getPluginsScopeCommands(): Command[] {
         ctx.closeSpotlight()
         ctx.navigate('/admin/plugins?action=install')
       },
-    },
-    {
+    }),
+    defineCommand({
       id: 'plugins.runCommand',
-      title: 'Run plugin command…',
-      subtitle: 'Browse and execute registered plugin commands',
+      titleKey: 'spotlight.scopes.plugins.commands.runCommand.title',
+      subtitleKey: 'spotlight.scopes.plugins.commands.runCommand.subtitle',
       group: 'plugins',
       iconName: 'play-solid',
       keywords: ['run', 'execute', 'plugin', 'command', 'action'],
@@ -36,14 +37,14 @@ function getPluginsScopeCommands(): Command[] {
       run: (ctx) => {
         ctx.pushScope('pluginCommands')
       },
-    },
+    }),
   ]
 }
 
 export const pluginsScope: Scope = {
   id: 'plugins',
-  title: 'Open plugin',
-  placeholder: 'Search plugins…',
+  titleKey: 'spotlight.scopes.plugins.title',
+  placeholderKey: 'spotlight.scopes.plugins.placeholder',
   commands: getPluginsScopeCommands,
   providers: [pluginPagesProvider],
 }

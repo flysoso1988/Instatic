@@ -9,6 +9,7 @@
 
 import { TokenAwareInput } from '@site/property-controls/TokenAwareInput'
 import { useSpacingTokens } from '@site/property-controls/tokenUtils'
+import { useT } from '@admin/i18n'
 import { LabeledControl } from './LabeledControl'
 
 interface GapInputProps {
@@ -21,11 +22,12 @@ interface GapInputProps {
 }
 
 export function GapInput({ value, isSet, onChange, onPreview, onClearPreview }: GapInputProps) {
+  const t = useT()
   const tokens = useSpacingTokens()
   return (
-    <LabeledControl label="Gap" isSet={isSet}>
+    <LabeledControl label={t('site.properties.layout.gap')} isSet={isSet}>
       <TokenAwareInput adjustable minimum={0}
-        aria-label="Gap"
+        aria-label={t('site.properties.layout.gap')}
         value={value}
         placeholder="0px"
         tokens={tokens}

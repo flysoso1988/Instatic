@@ -4,6 +4,7 @@ import { Button } from '@ui/components/Button'
 import { Input } from '@ui/components/Input'
 import { requestCmsPasswordReset } from '@core/persistence/auth'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 import panelStyles from '../AdminEntry.module.css'
 import styles from './AdminPreAuthForm.module.css'
 
@@ -18,6 +19,7 @@ interface ForgotPasswordFormProps {
  * note that reads the same whether or not the address has an account.
  */
 export function ForgotPasswordForm({ initialEmail, onBack }: ForgotPasswordFormProps) {
+  const t = useT()
   const [email, setEmail] = useState(initialEmail)
   const [submitting, setSubmitting] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -32,7 +34,7 @@ export function ForgotPasswordForm({ initialEmail, onBack }: ForgotPasswordFormP
       await requestCmsPasswordReset(email.trim())
       setSentTo(email.trim())
     } catch (err) {
-      setError(getErrorMessage(err, 'The reset link could not be requested'))
+      setError(getErrorMessage(err, translateNow('preauth.forgotRequestFailed')))
     } finally {
       setSubmitting(false)
     }
@@ -42,11 +44,10 @@ export function ForgotPasswordForm({ initialEmail, onBack }: ForgotPasswordFormP
     return (
       <div className={styles.form}>
         <p className={styles.note} role="status" data-testid="admin-reset-sent">
-          If <strong>{sentTo}</strong> has an account here, a reset link is on its way. The link
-          works once and expires in 1 hour.
+          {t('preauth.forgotSentBefore')} <strong>{sentTo}</strong> {t('preauth.forgotSentAfter')}
         </p>
         <Button variant="secondary" size="md" fullWidth onClick={onBack}>
-          Back to sign in
+          {t('preauth.backToSignIn')}
         </Button>
       </div>
     )
@@ -54,10 +55,10 @@ export function ForgotPasswordForm({ initialEmail, onBack }: ForgotPasswordFormP
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <p className={styles.note}>Enter your account's email address and we will send you a link to choose a new password.</p>
+      <p className={styles.note}>{t('preauth.forgotNote')}</p>
 
       <label className={styles.field} htmlFor={emailId}>
-        <span>Email</span>
+        <span>{t('preauth.email')}</span>
         <Input
           id={emailId}
           value={email}
@@ -75,10 +76,10 @@ export function ForgotPasswordForm({ initialEmail, onBack }: ForgotPasswordFormP
       )}
 
       <Button variant="primary" size="md" type="submit" fullWidth busy={submitting}>
-        Send reset link
+        {t('preauth.forgotSend')}
       </Button>
       <Button variant="ghost" size="md" fullWidth onClick={onBack}>
-        Back to sign in
+        {t('preauth.backToSignIn')}
       </Button>
     </form>
   )

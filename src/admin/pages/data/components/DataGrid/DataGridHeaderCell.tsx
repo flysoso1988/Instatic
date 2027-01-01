@@ -1,4 +1,5 @@
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { ArrowDownIcon } from 'pixel-art-icons/icons/arrow-down'
 import type { DataField } from '@core/data/schemas'
 import { getFieldIcon } from '@admin/pages/data/utils/fieldIcons'
@@ -43,6 +44,7 @@ export function DataGridHeaderCell({
   onClickHeader,
   onResizeStart,
 }: DataGridHeaderCellProps): ReactElement {
+  const t = useT()
   const sortedAttr = sortDir == null ? undefined : sortDir
   return (
     <button
@@ -62,7 +64,7 @@ export function DataGridHeaderCell({
       </span>
       <span className={styles.headerLabel}>{field.label}</span>
       {field.required && (
-        <span className={styles.requiredIndicator} aria-hidden="true" title="Required">
+        <span className={styles.requiredIndicator} aria-hidden="true" title={t('data.common.required')}>
           *
         </span>
       )}
@@ -74,7 +76,7 @@ export function DataGridHeaderCell({
           className={styles.resizeHandle}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize column"
+          aria-label={t('data.grid.resizeColumn')}
           onMouseDown={(e) => {
             // Stop the click from also toggling the column sort.
             e.stopPropagation()

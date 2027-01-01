@@ -24,6 +24,7 @@
 
 import { Alert } from '@ui/components/Alert'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t as translateNow, useFormat, useT, type TFunction, type TranslationKey } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { Select } from '@ui/components/Select'
 import { SkeletonBlock } from '@ui/components/Skeleton'
@@ -45,31 +46,28 @@ import {
 import styles from './MediaStoragePanel.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
 
-const ROLE_HINTS: Record<MediaAssetRole, string> = {
-  original: 'Originals uploaded via the Media library and the editor.',
-  variant: 'Responsive WebP variants generated for every image.',
-  avatar: 'User profile photos from the Account page.',
-  font: 'Self-hosted webfont files installed via the Fonts panel.',
-  'plugin-pack': 'Plugin-shipped static assets (icons, frontend bundles).',
+const ROLE_HINT_KEYS: Record<MediaAssetRole, TranslationKey> = {
+  original: 'media.storage.hints.original',
+  variant: 'media.storage.hints.variant',
+  avatar: 'media.storage.hints.avatar',
+  font: 'media.storage.hints.font',
+  'plugin-pack': 'media.storage.hints.pluginPack',
 }
 
-const ROLE_LABELS: Record<MediaAssetRole, string> = {
-  original: 'Originals',
-  variant: 'Variants',
-  avatar: 'Avatars',
-  font: 'Fonts',
-  'plugin-pack': 'Plugin assets',
+const ROLE_LABEL_KEYS: Record<MediaAssetRole, TranslationKey> = {
+  original: 'media.storage.roles.original',
+  variant: 'media.storage.roles.variant',
+  avatar: 'media.storage.roles.avatar',
+  font: 'media.storage.roles.font',
+  'plugin-pack': 'media.storage.roles.pluginPack',
 }
-
-const LOCAL_DISK_LABEL = 'Local disk (built-in)'
-const LOCAL_DELEGATE_LABEL = 'Local sharp ladder (built-in)'
 
 function buildAdapterOptions(
   role: MediaAssetRole,
   adapters: ReadonlyArray<CmsMediaAdapterSummary>,
 ): Array<{ value: string; label: string }> {
   const opts: Array<{ value: string; label: string }> = [
-    { value: '', label: LOCAL_DISK_LABEL },
+    { value: '', label: translateNow('media.storage.localDisk') },
   ]
   for (const adapter of adapters) {
     if (adapter.isBuiltIn) continue
@@ -111,7 +109,7 @@ async function runElect(
     await electFn({ role, adapterId })
     await reload()
   } catch (err) {
-    setError(getErrorMessage(err, 'Failed to elect adapter'))
+    setError(getErrorMessage(err, translateNow('media.storage.errors.electAdapter')))
   } finally {
     setPendingElection(null)
   }
@@ -128,13 +126,14 @@ async function runDelegate(
     await delegateFn({ delegateId })
     await reload()
   } catch (err) {
-    setError(getErrorMessage(err, 'Failed to update variant delegate'))
+    setError(getErrorMessage(err, translateNow('media.storage.errors.variantDelegate')))
   } finally {
     setPendingDelegate(false)
   }
 }
 
 export function MediaStoragePanel() {
+  const t = useT()
   const [state, setState] = useState<CmsMediaStorageState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -155,7 +154,7 @@ export function MediaStoragePanel() {
     try {
       setState(await getCmsMediaStorageState())
     } catch (err) {
-      setError(getErrorMessage(err, 'Unknown error'))
+      setError(getErrorMessage(err, translateNow('media.storage.errors.unknown')))
     } finally {
       setLoading(false)
     }
@@ -190,7 +189,7 @@ export function MediaStoragePanel() {
       const result = await verifyCmsMediaAdapter(adapterId)
       setVerify((prev) => ({ ...prev, [adapterId]: { loading: false, result } }))
     } catch (err) {
-      const message = getErrorMessage(err, 'Verify request failed')
+      const message = getErrorMessage(err, translateNow('media.storage.errors.verify'))
       setVerify((prev) => ({
         ...prev,
         [adapterId]: { loading: false, result: { ok: false, reason: message } },
@@ -228,7 +227,7 @@ export function MediaStoragePanel() {
               migrated: event.migrated,
               failed: prev.failed + (event.ok ? 0 : 1),
               total: event.total,
-              lastError: event.ok ? prev.lastError : (event.error ?? 'Unknown error'),
+              lastError: event.ok ? prev.lastError : (event.error ?? translateNow('media.storage.errors.unknown')),
             }
             : prev,
           )
@@ -248,10 +247,10 @@ export function MediaStoragePanel() {
         // Server closed the stream without sending any frames. Surface
         // it as a generic failure so the UI doesn't get stuck in
         // 'running' forever.
-        setMigration({ kind: 'failed', role, message: 'Server closed the migration stream without progress.' })
+        setMigration({ kind: 'failed', role, message: translateNow('media.storage.errors.streamClosed') })
       }
     } catch (err) {
-      const message = getErrorMessage(err, 'Migration request failed')
+      const message = getErrorMessage(err, translateNow('media.storage.errors.migrationRequest'))
       setMigration({ kind: 'failed', role, message })
     } finally {
       migrationCancelRef.current = null
@@ -267,7 +266,7 @@ export function MediaStoragePanel() {
   if (loading && !state) {
     return (
       <div className={styles.root}>
-        <SkeletonBlock minHeight={160} ariaLabel="Loading media storage" />
+        <SkeletonBlock minHeight={160} ariaLabel={t('media.storage.loading')} />
       </div>
     )
   }
@@ -321,17 +320,18 @@ function RoleSection({
   onMigrate: (role: MigrationRole) => void | Promise<void>
   onCancelMigration: () => void
 }) {
+  const t = useT()
+  const format = useFormat()
   const byRole = new Map<MediaAssetRole, CmsMediaElection>()
   for (const election of state.elections) byRole.set(election.role, election)
 
   return (
     <section className={styles.section} aria-labelledby="media-storage-roles">
       <h3 id="media-storage-roles" className={styles.sectionLabel}>
-        Backend per role
+        {t('media.storage.backendPerRole')}
       </h3>
       <p className={styles.sectionDescription}>
-        Reads dispatch through the adapter that wrote each asset, so changing the
-        elected backend never strands existing rows.
+        {t('media.storage.backendPerRoleDescription')}
       </p>
       <div className={styles.rows}>
         {state.roles.map((role) => {
@@ -353,25 +353,28 @@ function RoleSection({
           return (
             <div key={role} className={styles.row}>
               <div className={styles.rowHead}>
-                <span className={styles.rowLabel}>{ROLE_LABELS[role]}</span>
+                <span className={styles.rowLabel}>{t(ROLE_LABEL_KEYS[role])}</span>
                 <span className={styles.rowMeta}>
-                  {assetCount.toLocaleString()} asset{assetCount === 1 ? '' : 's'}
+                  {t('media.storage.assetCount', {
+                    count: assetCount,
+                    formatted: format.number(assetCount),
+                  })}
                 </span>
               </div>
               <Select
                 className={styles.rowSelect}
                 value={adapterId}
                 options={options}
-                aria-label={`Storage adapter for ${ROLE_LABELS[role]}`}
+                aria-label={t('media.storage.adapterAria', { role: t(ROLE_LABEL_KEYS[role]) })}
                 disabled={pendingElection === role || migration.kind === 'running'}
                 onChange={(e) => onElect(role, e.target.value)}
               />
               {!installed && adapterId !== '' ? (
                 <p className={styles.statusBad}>
-                  Adapter “{adapterId}” is no longer installed. Re-elect to keep new uploads working.
+                  {t('media.storage.adapterMissing', { id: adapterId })}
                 </p>
               ) : (
-                <p className={styles.rowHint}>{ROLE_HINTS[role]}</p>
+                <p className={styles.rowHint}>{t(ROLE_HINT_KEYS[role])}</p>
               )}
               {isMigratableRole && (
                 <MigrationAffordance
@@ -423,16 +426,22 @@ function MigrationAffordance({
   onMigrate: (role: MigrationRole) => void | Promise<void>
   onCancel: () => void
 }) {
+  const t = useT()
+  const format = useFormat()
   // Terminal states: render the summary, then offer "Migrate" again if
   // any backlog remains (e.g. a retry after partial failure).
   if (migration?.kind === 'done') {
     const failedNote = migration.failed > 0
-      ? `, ${migration.failed.toLocaleString()} failed`
+      ? t('media.storage.failedSuffix', { formatted: format.number(migration.failed) })
       : ''
     return (
       <div className={styles.migration}>
         <span className={styles.statusGood}>
-          Migrated {migration.migrated.toLocaleString()} / {migration.total.toLocaleString()}{failedNote}.
+          {t('media.storage.migratedSummary', {
+            migrated: format.number(migration.migrated),
+            total: format.number(migration.total),
+            failed: failedNote,
+          })}
         </span>
         {backlog > 0 && (
           <Button
@@ -441,7 +450,7 @@ function MigrationAffordance({
             onClick={() => onMigrate(role)}
             disabled={otherMigrationRunning}
           >
-            Retry · {backlog.toLocaleString()} pending
+            {t('media.storage.retryPending', { formatted: format.number(backlog) })}
           </Button>
         )}
       </div>
@@ -450,7 +459,9 @@ function MigrationAffordance({
   if (migration?.kind === 'failed') {
     return (
       <div className={styles.migration}>
-        <span className={styles.statusBad}>Migration failed: {migration.message}</span>
+        <span className={styles.statusBad}>
+          {t('media.storage.migrationFailed', { message: migration.message })}
+        </span>
         {backlog > 0 && (
           <Button
             variant="secondary"
@@ -458,7 +469,7 @@ function MigrationAffordance({
             onClick={() => onMigrate(role)}
             disabled={otherMigrationRunning}
           >
-            Retry
+            {t('media.storage.retry')}
           </Button>
         )}
       </div>
@@ -469,11 +480,17 @@ function MigrationAffordance({
     return (
       <div className={styles.migration}>
         <span className={styles.migrationProgress}>
-          Migrating… {migration.migrated.toLocaleString()} / {migration.total.toLocaleString()} ({ratio}%)
+          {t('media.storage.migrating', {
+            migrated: format.number(migration.migrated),
+            total: format.number(migration.total),
+            ratio,
+          })}
         </span>
-        <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
+        <Button variant="ghost" size="sm" onClick={onCancel}>{t('common.cancel')}</Button>
         {migration.lastError && (
-          <span className={styles.statusBad}>Last error: {migration.lastError}</span>
+          <span className={styles.statusBad}>
+            {t('media.storage.lastError', { message: migration.lastError })}
+          </span>
         )}
       </div>
     )
@@ -489,10 +506,10 @@ function MigrationAffordance({
         onClick={() => onMigrate(role)}
         disabled={otherMigrationRunning}
       >
-        Migrate {backlog.toLocaleString()} pending →
+        {t('media.storage.migratePending', { formatted: format.number(backlog) })}
       </Button>
       <span className={styles.rowHint}>
-        Move existing {role === 'variant' ? 'variants' : 'originals'} to the elected backend.
+        {t(role === 'variant' ? 'media.storage.moveExistingVariants' : 'media.storage.moveExistingOriginals')}
       </span>
     </div>
   )
@@ -507,8 +524,9 @@ function DelegateSection({
   pendingDelegate: boolean
   onChange: (delegateId: string | null) => void | Promise<void>
 }) {
+  const t = useT()
   const delegateOptions: Array<{ value: string; label: string }> = [
-    { value: '', label: LOCAL_DELEGATE_LABEL },
+    { value: '', label: t('media.storage.localDelegate') },
     ...state.delegates.map((d) => ({ value: d.id, label: d.id })),
   ]
   const elected = state.electedDelegate
@@ -522,11 +540,10 @@ function DelegateSection({
   return (
     <section className={styles.section} aria-labelledby="media-storage-delegate">
       <h3 id="media-storage-delegate" className={styles.sectionLabel}>
-        Variant delegate
+        {t('media.storage.variantDelegate')}
       </h3>
       <p className={styles.sectionDescription}>
-        When elected, the host skips local image resizing and emits responsive
-        variant URLs from the delegate's template.
+        {t('media.storage.variantDelegateDescription')}
       </p>
       <div className={styles.rows}>
         <div className={styles.row}>
@@ -534,7 +551,7 @@ function DelegateSection({
             className={styles.rowSelect}
             value={elected?.delegateId ?? ''}
             options={delegateOptions}
-            aria-label="Variant delegate"
+            aria-label={t('media.storage.variantDelegate')}
             disabled={pendingDelegate}
             onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
           />
@@ -543,14 +560,21 @@ function DelegateSection({
           ) : (
             <p className={styles.rowHint}>
               {state.delegates.length === 0
-                ? 'No variant delegate plugins installed yet.'
-                : `${state.delegates.length} installed delegate${state.delegates.length === 1 ? '' : 's'} — pick one to take over variant generation.`}
+                ? t('media.storage.noDelegates')
+                : t('media.storage.installedDelegates', { count: state.delegates.length })}
             </p>
           )}
         </div>
       </div>
     </section>
   )
+}
+
+function verifyFailureLabel(result: MediaStorageVerifyResult, t: TFunction): string {
+  const base = result.reason
+    ? t('media.storage.verifyFailedReason', { reason: result.reason })
+    : t('media.storage.verifyFailed')
+  return result.hint ? t('media.storage.verifyFailedHint', { message: base, hint: result.hint }) : base
 }
 
 function AdaptersSection({
@@ -562,17 +586,17 @@ function AdaptersSection({
   verify: Record<string, VerifyState>
   onVerify: (adapterId: string) => void | Promise<void>
 }) {
+  const t = useT()
   const external = state.adapters.filter((a) => !a.isBuiltIn)
 
   return (
     <section className={styles.section} aria-labelledby="media-storage-adapters">
       <h3 id="media-storage-adapters" className={styles.sectionLabel}>
-        Installed adapters
+        {t('media.storage.installedAdapters')}
       </h3>
       {external.length === 0 ? (
         <p className={styles.empty}>
-          No external storage adapters installed. The built-in local-disk adapter
-          handles every role until a plugin (S3, R2, …) is installed.
+          {t('media.storage.noAdapters')}
         </p>
       ) : (
         <div className={styles.rows}>
@@ -586,7 +610,7 @@ function AdaptersSection({
                 </div>
                 <div className={styles.adapterBadges}>
                   {adapter.roles.map((role) => (
-                    <span key={role} className={styles.badge}>{ROLE_LABELS[role]}</span>
+                    <span key={role} className={styles.badge}>{t(ROLE_LABEL_KEYS[role])}</span>
                   ))}
                 </div>
                 <div className={styles.adapterMeta}>{adapter.id}</div>
@@ -606,7 +630,7 @@ function AdaptersSection({
                     onClick={() => onVerify(adapter.id)}
                     disabled={v?.loading ?? false}
                   >
-                    {v?.loading ? 'Testing…' : 'Test connection'}
+                    {v?.loading ? t('media.storage.testing') : t('media.storage.testConnection')}
                   </Button>
                   {v?.result && (
                     <span
@@ -614,8 +638,8 @@ function AdaptersSection({
                       role={v.result.ok ? 'status' : 'alert'}
                     >
                       {v.result.ok
-                        ? 'OK'
-                        : `Failed${v.result.reason ? `: ${v.result.reason}` : ''}${v.result.hint ? ` — ${v.result.hint}` : ''}`}
+                        ? t('media.storage.verifyOk')
+                        : verifyFailureLabel(v.result, t)}
                     </span>
                   )}
                 </div>

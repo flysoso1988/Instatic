@@ -37,11 +37,13 @@ import { AddCustomFontDialog } from './AddCustomFontDialog'
 import { FontTokenDialog } from './FontTokenDialog'
 import styles from './FontsSection.module.css'
 import { getErrorMessage } from '@core/utils/errorMessage'
+import { t as translateNow, useT } from '@admin/i18n'
 
 const EMPTY_FONTS: FontEntry[] = []
 const EMPTY_TOKENS: FontToken[] = []
 
 export function FontsSection() {
+  const t = useT()
   const fonts = useEditorStore((s) => s.site?.settings.fonts?.items ?? EMPTY_FONTS)
   const fontTokens = useEditorStore((s) => s.site?.settings.fonts?.tokens ?? EMPTY_TOKENS)
   const addFont = useEditorStore((s) => s.addFont)
@@ -99,8 +101,8 @@ export function FontsSection() {
     if (!removed) {
       pushToast({
         kind: 'error',
-        title: 'Font still in use',
-        body: 'Reassign or delete the font tokens that reference this family before removing it.',
+        title: translateNow('site.typography.fonts.stillInUseTitle'),
+        body: translateNow('site.typography.fonts.stillInUseBody'),
       })
       return
     }
@@ -111,8 +113,8 @@ export function FontsSection() {
         console.error('[FontsSection] delete font files failed:', err)
         pushToast({
           kind: 'error',
-          title: 'Could not delete font files',
-          body: getErrorMessage(err, 'Unknown font deletion error'),
+          title: translateNow('site.typography.fonts.deleteFilesFailedTitle'),
+          body: getErrorMessage(err, translateNow('site.typography.fonts.deleteFilesFailedFallback')),
         })
       }
     }
@@ -141,14 +143,14 @@ export function FontsSection() {
   const addFontMenuItems: SplitButtonMenuItem[] = [
     {
       id: 'google',
-      label: 'Add Google font',
+      label: t('site.typography.fonts.addGoogle'),
       icon: PlusIcon,
       onSelect: () => setDialogOpen(true),
       testId: 'fonts-add-google-font-item',
     },
     {
       id: 'custom',
-      label: 'Upload custom font',
+      label: t('site.typography.fonts.uploadCustom'),
       icon: UploadIcon,
       onSelect: () => setCustomDialogOpen(true),
       testId: 'fonts-upload-custom-font-item',
@@ -157,11 +159,11 @@ export function FontsSection() {
 
   const addFontButton = (
     <SplitButton
-      label="Add Google font"
+      label={t('site.typography.fonts.addGoogle')}
       onClick={() => setDialogOpen(true)}
       menuItems={addFontMenuItems}
-      menuTriggerLabel="More font options"
-      menuLabel="Add a font"
+      menuTriggerLabel={t('site.typography.fonts.moreOptions')}
+      menuLabel={t('site.typography.fonts.addMenu')}
       primaryTestId="fonts-add-google-font-btn"
       menuTriggerTestId="fonts-add-font-trigger"
       menuTestId="fonts-add-font-menu"
@@ -178,13 +180,13 @@ export function FontsSection() {
         <EmptyState
           plain
           compact
-          title="No fonts installed yet."
+          title={t('site.typography.fonts.noFonts')}
           action={addFontButton}
         />
       ) : (
         <>
           <div className={styles.tokenToolbar}>
-            <span className={styles.tokenToolbarTitle}>Font tokens</span>
+            <span className={styles.tokenToolbarTitle}>{t('site.typography.fonts.tokens')}</span>
             {sortedTokens.length > 0 && (
               <Button
                 variant="secondary"
@@ -192,7 +194,7 @@ export function FontsSection() {
                 type="button"
                 onClick={openCreateTokenDialog}
               >
-                Create token
+                {t('site.typography.fonts.createToken')}
               </Button>
             )}
           </div>
@@ -201,7 +203,7 @@ export function FontsSection() {
             <EmptyState
               plain
               compact
-              title="No font tokens yet."
+              title={t('site.typography.fonts.noTokens')}
               action={
                 <Button
                   variant="secondary"
@@ -209,12 +211,12 @@ export function FontsSection() {
                   type="button"
                   onClick={openCreateTokenDialog}
                 >
-                  Create token
+                  {t('site.typography.fonts.createToken')}
                 </Button>
               }
             />
           ) : (
-            <ul className={styles.list} aria-label="Font tokens">
+            <ul className={styles.list} aria-label={t('site.typography.fonts.tokens')}>
               {sortedTokens.map((token) => (
                 <FontTokenRow
                   key={token.id}
@@ -228,14 +230,14 @@ export function FontsSection() {
           )}
 
           <div className={styles.tokenToolbar}>
-            <span className={styles.tokenToolbarTitle}>Installed fonts</span>
+            <span className={styles.tokenToolbarTitle}>{t('site.typography.fonts.installedFonts')}</span>
             {addFontButton}
           </div>
 
           {fonts.length === 0 ? (
-            <EmptyState plain compact title="No fonts installed yet." />
+            <EmptyState plain compact title={t('site.typography.fonts.noFonts')} />
           ) : (
-            <ul className={styles.assetList} aria-label="Installed fonts">
+            <ul className={styles.assetList} aria-label={t('site.typography.fonts.installedFonts')}>
               {fonts.map((entry) => (
                 <FontRow
                   key={entry.id}
@@ -318,6 +320,7 @@ function FontTokenRow({
   onEdit,
   onRemove,
 }: FontTokenRowProps) {
+  const t = useT()
   const familyStack = resolveFontTokenStack(token, { items: fonts, tokens: [token] })
   const assigned = token.familyId ? fonts.find((entry) => entry.id === token.familyId) : undefined
   const variable = `--${token.variable}`
@@ -342,8 +345,8 @@ function FontTokenRow({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Edit ${token.name}`}
-          tooltip={`Edit ${token.name}`}
+          aria-label={t('site.typography.fonts.editFont', { name: token.name })}
+          tooltip={t('site.typography.fonts.editFont', { name: token.name })}
           onClick={onEdit}
         >
           <EditSolidIcon size={12} aria-hidden="true" />
@@ -352,8 +355,8 @@ function FontTokenRow({
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Delete ${token.name}`}
-          tooltip={`Delete ${token.name}`}
+          aria-label={t('site.typography.fonts.deleteFont', { name: token.name })}
+          tooltip={t('site.typography.fonts.deleteFont', { name: token.name })}
           onClick={onRemove}
         >
           <TrashSolidIcon size={12} aria-hidden="true" />
@@ -370,6 +373,7 @@ interface FontRowProps {
 }
 
 function FontRow({ entry, onEdit, onRemove }: FontRowProps) {
+  const t = useT()
   const variants = entry.variants.toSorted(compareVariants)
   const variantSummary =
     variants.length === 0
@@ -388,9 +392,9 @@ function FontRow({ entry, onEdit, onRemove }: FontRowProps) {
           {entry.family}
         </span>
         <span className={styles.rowMeta}>
-          {entry.source === 'google' ? 'Google' : 'Custom'}
+          {entry.source === 'google' ? 'Google' : t('site.typography.fonts.sourceCustom')}
           {variantSummary && ` · ${variantSummary}`}
-          {entry.subsets.length > 0 && ` · ${entry.subsets.length} subset${entry.subsets.length === 1 ? '' : 's'}`}
+          {entry.subsets.length > 0 && ` · ${t('site.typography.fonts.subsetCount', { count: entry.subsets.length })}`}
         </span>
       </div>
       <div className={styles.rowActions}>
@@ -398,8 +402,8 @@ function FontRow({ entry, onEdit, onRemove }: FontRowProps) {
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Edit ${entry.family}`}
-          tooltip={`Edit ${entry.family}`}
+          aria-label={t('site.typography.fonts.editFont', { name: entry.family })}
+          tooltip={t('site.typography.fonts.editFont', { name: entry.family })}
           onClick={onEdit}
         >
           <EditSolidIcon size={12} aria-hidden="true" />
@@ -408,8 +412,8 @@ function FontRow({ entry, onEdit, onRemove }: FontRowProps) {
           variant="ghost"
           size="xs"
           iconOnly
-          aria-label={`Remove ${entry.family}`}
-          tooltip={`Remove ${entry.family}`}
+          aria-label={t('site.typography.fonts.removeFont', { name: entry.family })}
+          tooltip={t('site.typography.fonts.removeFont', { name: entry.family })}
           onClick={onRemove}
         >
           <TrashSolidIcon size={12} aria-hidden="true" />

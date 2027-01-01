@@ -16,9 +16,10 @@
  */
 
 import { nanoid } from 'nanoid'
+import { t as translateNow } from '@admin/i18n'
 import type { EditorStoreSliceCreator } from '@site/store/types'
 import type { VisualComponent, VCParam, VCNode } from '@core/visualComponents'
-import type { BaseNode, PageNode } from '@core/page-tree'
+import type { BaseNode } from '@core/page-tree'
 import { reindexNodeParents } from '@core/page-tree'
 import {
   validateComponentName,
@@ -27,6 +28,7 @@ import {
 } from '@core/visualComponents'
 import { buildSiteHelpers } from './site/helpers'
 import { syncAllVCRefSlotInstances, allTreeNodeMaps } from './vcSlotReconcile'
+import { findParentNodeContaining } from './visualComponentsTree'
 import {
   VisualComponentNameError,
   VisualComponentParamNameError,
@@ -361,7 +363,7 @@ export const createVisualComponentsSlice: EditorStoreSliceCreator<VisualComponen
       if (typeof componentId === 'string') {
         if (wouldCreateCycle(vcs, vcId, componentId)) {
           throw new VisualComponentRecursionError(
-            `Circular component reference: embedding "${componentId}" inside "${vcId}" would create a cycle.`,
+            translateNow('site.notices.visualComponents.circularReference', { componentId, vcId }),
           )
         }
       }
@@ -595,7 +597,7 @@ export const createVisualComponentsSlice: EditorStoreSliceCreator<VisualComponen
       const refExists = (site.visualComponents ?? []).some((v) => v.id === vcRefId)
       if (!refExists) {
         throw new VisualComponentRecursionError(
-          `Subtree references missing Visual Component "${vcRefId}" — data integrity error.`,
+          translateNow('site.notices.visualComponents.missingReference', { vcRefId }),
         )
       }
     }
@@ -669,14 +671,7 @@ export const createVisualComponentsSlice: EditorStoreSliceCreator<VisualComponen
         site.visualComponents.push(newVc)
 
         // 5e. Find the parent of the source node in the page
-        let parentNode: PageNode | undefined
-        for (const pNode of Object.values(draftPage.nodes)) {
-          if (pNode.children.includes(nodeId)) {
-            parentNode = pNode
-            break
-          }
-        }
-
+        const parentNode = findParentNodeContaining(draftPage.nodes, nodeId)
         if (!parentNode) {
           // nodeId has no parent — it is the page body; cannot convert
           throw new Error('convertNodeToComponent: cannot convert page body')

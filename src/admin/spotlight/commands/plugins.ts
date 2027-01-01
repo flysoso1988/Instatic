@@ -14,6 +14,7 @@ import type { Command, CommandArg } from '../types'
 import type { AdminWorkspace } from '@admin/workspace'
 import { pluginRuntime } from '@core/plugins/runtime'
 import { queuePendingAction } from '../pendingAction'
+import { defineCommand } from '../localize'
 
 /**
  * Built-in plugin-related commands (currently just Install plugin). Kept
@@ -22,10 +23,10 @@ import { queuePendingAction } from '../pendingAction'
  */
 export function getBuiltInPluginCommands(): Command[] {
   return [
-    {
+    defineCommand({
       id: 'plugins.install',
-      title: 'Install plugin…',
-      subtitle: 'Upload and install a plugin package',
+      titleKey: 'spotlight.commands.plugins.install.title',
+      subtitleKey: 'spotlight.commands.plugins.install.subtitle',
       group: 'plugins',
       iconName: 'package-solid',
       keywords: ['plugin', 'install', 'upload', 'extension', 'addon', 'new', 'add'],
@@ -35,7 +36,7 @@ export function getBuiltInPluginCommands(): Command[] {
         queuePendingAction('plugins.install')
         ctx.navigate('/admin/plugins')
       },
-    },
+    }),
   ]
 }
 

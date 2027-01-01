@@ -12,6 +12,7 @@
  * button is appended after the catalog-derived rows.
  */
 import { useEditorStore } from '@site/store/store'
+import { useT } from '@admin/i18n'
 import { Switch } from '@ui/components/Switch'
 import { Select } from '@ui/components/Select'
 import { Button } from '@ui/components/Button'
@@ -33,19 +34,18 @@ import { clearRecentCommands } from '@admin/spotlight/recentStore'
 import s from '../SettingsModal.module.css'
 
 export function PreferencesSection() {
+  const t = useT()
   const groups = preferencesByCategory()
 
   return (
     <div>
-      <p className={s.sectionDescription}>
-        Editor preferences are stored locally on this device and do not affect the site file.
-      </p>
+      <p className={s.sectionDescription}>{t('shared.settings.preferences.description')}</p>
 
       {groups.map((group) => (
         <section key={group.id} className={s.sectionBlock}>
-          <h4 className={s.subHeading}>{group.label}</h4>
-          {group.description && (
-            <p className={s.preferenceCategoryDesc}>{group.description}</p>
+          <h4 className={s.subHeading}>{t(group.labelKey)}</h4>
+          {group.descriptionKey && (
+            <p className={s.preferenceCategoryDesc}>{t(group.descriptionKey)}</p>
           )}
           <div className={s.cardGroup}>
             {group.preferences.map((pref) => (
@@ -71,6 +71,7 @@ function PreferenceRow({ pref }: { pref: CatalogPreferenceDef }) {
 }
 
 function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
+  const t = useT()
   const checked = useEditorPreference(pref.id)
   const id = `pref-${pref.id}`
 
@@ -78,9 +79,9 @@ function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Switch
         id={id}
@@ -94,6 +95,7 @@ function BooleanPreferenceRow({ pref }: { pref: BooleanCatalogDef }) {
 function SelectPreferenceRow({
   pref,
 }: { pref: Extract<SelectCatalogDef, { type: 'select' }> }) {
+  const t = useT()
   const value = useEditorSelectPreference(pref.id)
   const id = `pref-${pref.id}`
 
@@ -101,9 +103,9 @@ function SelectPreferenceRow({
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Select
         id={id}
@@ -111,10 +113,10 @@ function SelectPreferenceRow({
         value={value}
         options={pref.options.map((option) => ({
           value: option.value,
-          label: option.label,
+          label: t(option.labelKey),
         }))}
         onChange={(event) => setEditorSelectPreference(pref.id, event.target.value)}
-        aria-label={pref.label}
+        aria-label={t(pref.labelKey)}
         className={s.preferenceSelect}
       />
     </div>
@@ -154,14 +156,12 @@ function useDynamicSelectOptions(
  * Lives here (not in the catalog) because it is an action, not a stored value.
  */
 function SpotlightHistoryControls() {
+  const t = useT()
   return (
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
-        <span className={s.toggleRowLabel}>Clear command history</span>
-        <p className={s.toggleRowDesc}>
-          Removes the list of recently run commands shown when the palette opens
-          with an empty query, and erases any local usage counts.
-        </p>
+        <span className={s.toggleRowLabel}>{t('shared.settings.preferences.clearHistory')}</span>
+        <p className={s.toggleRowDesc}>{t('shared.settings.preferences.clearHistoryDesc')}</p>
       </div>
       <Button
         variant="secondary"
@@ -171,7 +171,7 @@ function SpotlightHistoryControls() {
           clearTelemetry()
         }}
       >
-        Clear
+        {t('shared.actions.clear')}
       </Button>
     </div>
   )
@@ -180,6 +180,7 @@ function SpotlightHistoryControls() {
 function DynamicSelectPreferenceRow({
   pref,
 }: { pref: Extract<SelectCatalogDef, { type: 'select-dynamic' }> }) {
+  const t = useT()
   const value = useEditorSelectPreference(pref.id)
   const dynamicOptions = useDynamicSelectOptions(pref.optionsSource)
   const id = `pref-${pref.id}`
@@ -192,23 +193,26 @@ function DynamicSelectPreferenceRow({
   const valueIsKnown = dynamicOptions.some((option) => option.value === value)
   const options = valueIsKnown
     ? dynamicOptions
-    : [{ value, label: `${value} (not in current site)` }, ...dynamicOptions]
+    : [
+        { value, label: t('shared.settings.preferences.notInCurrentSite', { value }) },
+        ...dynamicOptions,
+      ]
 
   // Empty state: site not loaded yet, or it has no items in the source.
   // Render a disabled select with a single placeholder to keep the row
   // shape stable. Copy into a mutable array for the Select primitive's API.
   const isEmpty = options.length === 0
   const renderOptions = isEmpty
-    ? [{ value: pref.default, label: 'No options available' }]
+    ? [{ value: pref.default, label: t('shared.settings.preferences.noOptions') }]
     : [...options]
 
   return (
     <div className={s.toggleRow}>
       <div className={s.toggleRowContent}>
         <label htmlFor={id} className={s.toggleRowLabel}>
-          {pref.label}
+          {t(pref.labelKey)}
         </label>
-        <p className={s.toggleRowDesc}>{pref.description}</p>
+        <p className={s.toggleRowDesc}>{t(pref.descriptionKey)}</p>
       </div>
       <Select
         id={id}
@@ -217,7 +221,7 @@ function DynamicSelectPreferenceRow({
         options={renderOptions}
         onChange={(event) => setEditorSelectPreference(pref.id, event.target.value)}
         disabled={isEmpty}
-        aria-label={pref.label}
+        aria-label={t(pref.labelKey)}
         className={s.preferenceSelect}
       />
     </div>

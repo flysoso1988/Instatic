@@ -9,6 +9,7 @@ import {
 import { clearCanvasPointerRelay, markCanvasPointerRelay } from '@site/canvas/canvasPointerRelay'
 import { useInsertModule } from '@site/hooks/useInsertModule'
 import { selectActiveCanvasPage, useEditorStore } from '@site/store/store'
+import { t as translateNow } from '@admin/i18n'
 import { mediaCanvasInsertionForAsset, type MediaCanvasInsertion } from './mediaCanvasInsertion'
 
 export interface MediaCanvasDragState {
@@ -57,7 +58,9 @@ export function useMediaCanvasInsertionDrag() {
         canvasPage,
         clientX,
         clientY,
-        label: `Drop ${insertion.name.toLowerCase()}`,
+        label: translateNow(insertion.moduleId === 'base.image'
+          ? 'site.media.dropImage'
+          : 'site.media.dropVideo'),
       })
     }
 

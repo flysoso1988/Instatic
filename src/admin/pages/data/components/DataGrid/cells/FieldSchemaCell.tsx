@@ -10,6 +10,7 @@
  * pattern that `RelationCell` uses for `onOpenPicker`.
  */
 import type { ReactElement } from 'react'
+import { useT } from '@admin/i18n'
 import { Button } from '@ui/components/Button'
 import { BracesIcon } from 'pixel-art-icons/icons/braces'
 import type { CellEditorProps } from '@admin/pages/data/types'
@@ -31,9 +32,10 @@ export function FieldSchemaCell({
   ariaLabel,
   onOpenFieldEditor,
 }: FieldSchemaCellProps): ReactElement {
+  const t = useT()
   const params = readFieldSchemaCell({ [field.id]: value }, field.id)
   const count = params.length
-  const label = count === 1 ? '1 param' : `${count} params`
+  const label = t('data.fields.paramCount', { count })
 
   return (
     <div className={styles.relationButton}>
@@ -41,13 +43,13 @@ export function FieldSchemaCell({
         variant="secondary"
         size="sm"
         disabled={readOnly || !onOpenFieldEditor}
-        aria-label={ariaLabel ?? `${field.label}: Edit ${label}`}
+        aria-label={ariaLabel ?? t('data.cells.editParamsAria', { field: field.label, label })}
         onClick={() => onOpenFieldEditor?.()}
         align="start"
         fullWidth
       >
         <BracesIcon size={14} />
-        <span>Edit {label}</span>
+        <span>{t('data.cells.editParams', { label })}</span>
       </Button>
     </div>
   )
